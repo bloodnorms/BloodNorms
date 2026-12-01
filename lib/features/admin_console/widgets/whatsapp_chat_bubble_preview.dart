@@ -1,6 +1,6 @@
 // ============================================================================
 // BloodNorms | whatsapp_chat_bubble_preview.dart
-// Simulated WhatsApp Verified Green Chat Bubble Preview Widget
+// WhatsApp Template Message Preview Widget
 // ============================================================================
 
 import 'package:flutter/material.dart';

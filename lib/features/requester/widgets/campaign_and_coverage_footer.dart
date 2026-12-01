@@ -1,6 +1,6 @@
 // ============================================================================
 // BloodNorms | campaign_and_coverage_footer.dart
-// Voluntary Blood Donation Campaign Banner & Live Pilot Regional Footer
+// Voluntary Blood Donation Campaign Banner & Pan-India Coverage Footer
 // ============================================================================
 
 import 'package:flutter/material.dart';

@@ -2,10 +2,9 @@
 // BloodNorms | app/app.dart
 //
 // Root application widget for BloodNorms. Configures routing, theming,
-// locale support, connectivity banner, and DevicePreview testing wrapper.
+// locale support, and connectivity banner.
 // ============================================================================
 
-import 'package:device_preview/device_preview.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
@@ -43,8 +42,10 @@ class _BloodNormsAppState extends State<BloodNormsApp> {
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.lightTheme, // Force white theme everywhere
       themeMode: ThemeMode.light,     // Pure white theme only
-      locale: DevicePreview.locale(context) ?? _locale,
-      builder: (context, child) => ConnectivityBanner(child: DevicePreview.appBuilder(context, child)),
+      locale: _locale,
+      builder: (context, child) => ConnectivityBanner(
+        child: child ?? const SizedBox.shrink(),
+      ),
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: const [
         AppLocalizationsDelegate(),

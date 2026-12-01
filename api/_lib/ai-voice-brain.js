@@ -227,7 +227,7 @@ async function converseVoiceTurn({
     `"full_name":string|null,"age":number|null,"gender":"male|female|other|null","weight_kg":number|null,` +
     `"blood_group":"O+|O-|A+|A-|B+|B-|AB+|AB-|null","platelets_ok":true|false|null,"health_clear":true|false|null,` +
     `"location_text":string|null,"travel_radius_km":number|null,"units":number|null,"hospital":string|null,"patient_name":string|null,` +
-    `"reply":"natural spoken sentence in chosen language guiding the next thing needed (or answering their question)"}`;
+    `"reply":"natural spoken sentence in chosen language guiding the next thing needed (or answering their question)"}. Note: set health_clear=true if they say no/none/healthy to symptom questions, and health_clear=false ONLY if they actually report a health condition.`;
 
   const ai = cleanSpeech ? await extractJsonWithAI(systemPrompt, cleanSpeech) : null;
   return {

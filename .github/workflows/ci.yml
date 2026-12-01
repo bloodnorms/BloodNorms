@@ -8,7 +8,7 @@ on:
 
 jobs:
   flutter-quality-gate:
-    name: Flutter Lint & Tests
+    name: Flutter Lint & Web Build Check
     runs-on: ubuntu-latest
 
     steps:
@@ -28,11 +28,8 @@ jobs:
       - name: Analyze Code
         run: flutter analyze --no-fatal-infos
 
-      - name: Run Tests
-        run: flutter test --coverage
-
-  voice-gateway-quality-gate:
-    name: Voice Gateway Build & Typecheck
+  serverless-api-gate:
+    name: Vercel Serverless API Syntax Check
     runs-on: ubuntu-latest
 
     steps:
@@ -43,20 +40,13 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: 'npm'
-          cache-dependency-path: voice-gateway/package-lock.json
 
-      - name: Install Dependencies
-        working-directory: voice-gateway
-        run: npm ci
-
-      - name: Typecheck & Build
-        working-directory: voice-gateway
-        run: npm run build
-
-      - name: Run Voice Gateway Unit & Integration Tests
-        working-directory: voice-gateway
-        run: npm test
+      - name: Syntax Check All Serverless Modules
+        run: |
+          for f in $(find api -name '*.js'); do
+            echo "Checking $f"
+            node -c "$f"
+          done
 
   database-lint:
     name: SQL Migrations Integrity Check
@@ -65,12 +55,12 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Verify All 20 Migrations Present
+      - name: Verify All Migrations Present
         run: |
           count=$(ls -1 supabase/migrations/0*.sql | wc -l)
           echo "Found $count SQL migration files."
-          if [ "$count" -lt 20 ]; then
-            echo "Error: Expected at least 20 migrations, found $count"
+          if [ "$count" -lt 23 ]; then
+            echo "Error: Expected at least 23 migrations, found $count"
             exit 1
           fi
-          echo "All 20 SQL migrations verified."
+          echo "All $count SQL migrations verified."

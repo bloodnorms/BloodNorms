@@ -1,11 +1,13 @@
 // ============================================================================
 // BloodNorms | api/voice-donor-outbound.js
-// Twilio Outbound Donor Alert Call Handler:
-// Plays request -> Captures confirmation & safety check -> Syncs WhatsApp immediately!
+// Twilio Outbound Human-Like AI Donor Call:
+// Picks up -> Asks Preferred Language -> Speaks Patient Emergency Naturally in
+// EN/HI/TE -> Handles Questions + Safety Check -> Syncs WhatsApp Immediately!
 // ============================================================================
 
 const { sbFetch, upsertVoiceCall } = require('./_lib/supabase');
-const { parseYesNo } = require('./_lib/ai-parser');
+const { parseYesNo, parseLanguageChoice } = require('./_lib/ai-parser');
+const { getCopy, converseVoiceTurn } = require('./_lib/ai-voice-brain');
 const {
   getTwilioConfig,
   gatherTwiml,
@@ -30,9 +32,10 @@ module.exports = async (req, res) => {
   const body = req.method === 'POST' ? parseBody(req) : req.query || {};
   const contactId = req.query?.contactId || body.contactId || '';
   const requestId = req.query?.requestId || body.requestId || '';
-  const step = req.query?.step || 'offer';
+  const step = req.query?.step || 'lang';
   const event = req.query?.event || '';
   const retry = Number(req.query?.retry || 0);
+  let lang = req.query?.lang || 'en';
   const callSid = body.CallSid || '';
   const twilioCfg = getTwilioConfig();
 
@@ -44,7 +47,7 @@ module.exports = async (req, res) => {
       callSid,
       phone: body.To || '+910000000000',
       direction: 'outbound',
-      mode: 'ivr',
+      mode: 'voice_ai',
       durationSeconds: duration,
       outcome: callStatus,
       meta: { contact_id: contactId, request_id: requestId },
@@ -69,8 +72,9 @@ module.exports = async (req, res) => {
     return res.status(200).json({ ok: true });
   }
 
+  let copy = getCopy(lang);
   if (!contactId) {
-    return sendTwiml(res, hangupTwiml('Thank you for answering BloodNorms. Goodbye.'));
+    return sendTwiml(res, hangupTwiml(copy.noInputBye, lang));
   }
 
   // 2. Load current contact + request + donor state from Supabase
@@ -78,13 +82,13 @@ module.exports = async (req, res) => {
     `/rest/v1/request_contacts?id=eq.${encodeURIComponent(contactId)}&select=*,requests(*),donors(id,first_name,full_name,blood_group,phone)&limit=1`
   );
   if (!cRes.ok || !Array.isArray(cRes.data) || cRes.data.length === 0) {
-    return sendTwiml(res, hangupTwiml('Thank you for answering BloodNorms. Take care.'));
+    return sendTwiml(res, hangupTwiml(copy.noInputBye, lang));
   }
 
   const contact = cRes.data[0];
   const reqRow = contact.requests || {};
   const donor = contact.donors || {};
-  const donorName = donor.first_name || donor.full_name || 'Hero';
+  const donorName = donor.first_name || donor.full_name || 'Friend';
   const bloodGroup = reqRow.blood_group || 'blood';
   const hospital = reqRow.hospital_name || reqRow.hospital_area || 'a nearby hospital';
   const distKm = Number(contact.distance_km ?? contact.ring_km ?? 1.0).toFixed(1);
@@ -94,26 +98,18 @@ module.exports = async (req, res) => {
 
   // Guard 1: Donor already replied on WhatsApp moments ago!
   if (['accepted', 'declined', 'ineligible', 'on_the_way', 'arrived', 'donated'].includes(contact.status)) {
-    const channelNote = contact.confirmed_channel === 'whatsapp' ? 'on WhatsApp' : 'earlier';
     return sendTwiml(
       res,
-      hangupTwiml(
-        `Namaste ${donorName}. We already received your response ${channelNote} for this BloodNorms emergency request, so no further action is needed on this call. Thank you!`
-      )
+      hangupTwiml(copy.alreadyResponded(donorName, contact.confirmed_channel), lang)
     );
   }
 
   // Guard 2: Request is already closed or has enough donors
   if (['enough_donors', 'fulfilled', 'cancelled', 'expired'].includes(reqRow.status)) {
-    return sendTwiml(
-      res,
-      hangupTwiml(
-        `Hello ${donorName} from BloodNorms. Good news, enough donors have already confirmed for this emergency request. Thank you for picking up!`
-      )
-    );
+    return sendTwiml(res, hangupTwiml(copy.enoughDonors(donorName), lang));
   }
 
-  const rawInput = (body.Digits || body.SpeechResult || '').trim();
+  const rawInput = (body.SpeechResult || body.Digits || '').trim();
   const isTimeout = req.query?.timeout === '1' && !rawInput;
 
   if (isTimeout && retry >= 1) {
@@ -122,72 +118,158 @@ module.exports = async (req, res) => {
       headers: { Prefer: 'return=minimal' },
       body: { channel_status_call: 'no_input_on_call', updated_at: new Date().toISOString() },
     }).catch(() => {});
-    return sendTwiml(
-      res,
-      hangupTwiml('We did not receive a selection on this call. You can also respond directly on our WhatsApp message anytime. Take care!')
-    );
+    return sendTwiml(res, hangupTwiml(copy.noInputOfferEnd, lang));
   }
 
-  // 3. Step 1 — Initial Offer Prompt or Process Offer Response
-  if (step === 'offer') {
+  // 3. Step 0 ('lang') — First thing when donor picks up: ask preferred language naturally!
+  if (step === 'lang') {
     if (!rawInput) {
       return sendTwiml(
         res,
         gatherTwiml({
-          actionUrl: `${baseUrl}&step=offer`,
-          promptText:
-            `Namaste ${donorName}. Urgent emergency blood request from BloodNorms. A critical patient at ${hospital}, ${distKm} kilometers away, urgently needs ${units} unit of ${bloodGroup} blood. Press 1 or say Yes if you can donate today. Press 2 or say No if you are not available.`,
-          numDigits: 1,
-          timeout: 8,
-          hints: 'yes, i can donate, confirm, no, not available',
+          actionUrl: `${baseUrl}&step=lang`,
+          promptText: `Namaste ${donorName}, this is Priya calling urgently from BloodNorms. Which language would you prefer to speak in — English, Hindi, or Telugu?`,
+          lang: 'en',
+          timeout: 6,
+          hints: 'English, Hindi, Telugu, తెలుగు, हिन्दी',
         })
       );
     }
 
-    const canDonate = parseYesNo(rawInput);
-    if (canDonate === true) {
+    // Detect chosen language (and check if caller also immediately gave availability)
+    let chosenLang = parseLanguageChoice(rawInput);
+    const immediateDecision = parseYesNo(rawInput);
+    if (!chosenLang) {
+      const turn = await converseVoiceTurn({
+        mode: 'outbound_language',
+        step: 'choose_language',
+        lang: 'en',
+        userSpeech: rawInput,
+        slots: { donorName },
+        defaultReply: '',
+      });
+      chosenLang = turn?.detectedLang || 'en';
+    }
+    lang = chosenLang;
+    copy = getCopy(lang);
+
+    if (callSid) {
+      await upsertVoiceCall({
+        callSid,
+        phone: donor.phone || '+910000000000',
+        direction: 'outbound',
+        mode: 'voice_ai',
+        language: lang,
+        outcome: 'in_progress',
+      }).catch(() => {});
+    }
+
+    if (immediateDecision === true) {
       return sendTwiml(
         res,
         gatherTwiml({
-          actionUrl: `${baseUrl}&step=eligibility`,
-          promptText:
-            `Thank you ${donorName}! Please confirm one quick safety check: Have you NOT donated blood in the last 90 days, and are you feeling healthy today with no fever or alcohol in 24 hours? Press 1 or say Yes to confirm your Donor Pass, or Press 2 if not eligible today.`,
-          numDigits: 1,
-          timeout: 8,
-          hints: 'yes, eligible, healthy, no, not eligible',
+          actionUrl: `${baseUrl}&step=eligibility&lang=${lang}`,
+          promptText: `${copy.offerIntro({ donorName, hospital, distKm, units, bloodGroup })} ${copy.offerSafetyCheck(donorName)}`,
+          lang,
+          timeout: 7,
         })
-      );
-    }
-
-    if (canDonate === false) {
-      await confirmContactByChannel({
-        contactId: contact.id,
-        requestId: resolvedRequestId,
-        decision: 'declined',
-        channel: 'voice',
-      });
-      return sendTwiml(
-        res,
-        hangupTwiml(
-          `Thank you for letting us know, ${donorName}. We have also updated your WhatsApp so you do not need to reply again, and we are alerting another nearby donor. Take care!`
-        )
       );
     }
 
     return sendTwiml(
       res,
       gatherTwiml({
-        actionUrl: `${baseUrl}&step=offer&retry=${retry + 1}`,
-        promptText: `Sorry, I did not catch that. Press 1 or say Yes if you can donate ${bloodGroup} blood at ${hospital}, or Press 2 if unavailable.`,
-        numDigits: 1,
+        actionUrl: `${baseUrl}&step=offer&lang=${lang}`,
+        promptText: copy.offerIntro({ donorName, hospital, distKm, units, bloodGroup }),
+        lang,
+        timeout: 7,
+        hints: 'yes, sure, I can donate, where, how far, no, busy',
+      })
+    );
+  }
+
+  // 4. Step 1 ('offer') — Conversational Offer & Questions (Zero "Press 1 / Press 2")
+  if (step === 'offer') {
+    if (!rawInput) {
+      return sendTwiml(
+        res,
+        gatherTwiml({
+          actionUrl: `${baseUrl}&step=offer&lang=${lang}`,
+          promptText: copy.offerIntro({ donorName, hospital, distKm, units, bloodGroup }),
+          lang,
+          timeout: 7,
+        })
+      );
+    }
+
+    let decision = parseYesNo(rawInput);
+    let aiTurn = null;
+    if (decision === null) {
+      aiTurn = await converseVoiceTurn({
+        mode: 'outbound_donor_offer',
+        step: 'asking_if_donor_can_donate',
+        lang,
+        userSpeech: rawInput,
+        slots: { donorName, hospital, distKm, units, bloodGroup },
+        contextSummary: `Patient is at ${hospital} (${distKm} km away), needs ${units} unit(s) of ${bloodGroup} blood urgently right now. Answer any donor question concisely and ask kindly if they can donate today.`,
+        defaultReply: copy.offerIntro({ donorName, hospital, distKm, units, bloodGroup }),
+      });
+      if (aiTurn?.ai?.intent === 'accept') decision = true;
+      else if (aiTurn?.ai?.intent === 'decline') decision = false;
+    }
+
+    if (decision === true) {
+      return sendTwiml(
+        res,
+        gatherTwiml({
+          actionUrl: `${baseUrl}&step=eligibility&lang=${lang}`,
+          promptText: copy.offerSafetyCheck(donorName),
+          lang,
+          timeout: 7,
+          hints: 'yes, healthy, fine, no fever, eligible, haan, avunu, no',
+        })
+      );
+    }
+
+    if (decision === false) {
+      await confirmContactByChannel({
+        contactId: contact.id,
+        requestId: resolvedRequestId,
+        decision: 'declined',
+        channel: 'voice',
+      });
+      return sendTwiml(res, hangupTwiml(copy.offerDeclined(donorName), lang));
+    }
+
+    // Donor asked a question or spoke ambiguously -> AI responds warmly like a real human!
+    return sendTwiml(
+      res,
+      gatherTwiml({
+        actionUrl: `${baseUrl}&step=offer&lang=${lang}&retry=${retry + 1}`,
+        promptText: aiTurn?.reply || copy.offerIntro({ donorName, hospital, distKm, units, bloodGroup }),
+        lang,
         timeout: 7,
       })
     );
   }
 
-  // 4. Step 2 — Clinical Eligibility Confirmation -> Confirm & Sync WhatsApp!
+  // 5. Step 2 ('eligibility') — Natural Clinical Check -> Confirm & Sync WhatsApp!
   if (step === 'eligibility') {
-    const eligible = parseYesNo(rawInput);
+    let eligible = parseYesNo(rawInput);
+    let aiTurn = null;
+    if (eligible === null) {
+      aiTurn = await converseVoiceTurn({
+        mode: 'outbound_donor_safety',
+        step: 'confirming_healthy_to_donate',
+        lang,
+        userSpeech: rawInput,
+        slots: { donorName, hospital },
+        contextSummary: 'Donor already offered to help; confirm they are healthy (no fever, no alcohol in 24h, waited 90 days since last donation) so we can issue their Donor Pass.',
+        defaultReply: copy.offerSafetyCheck(donorName),
+      });
+      if (aiTurn?.ai?.intent === 'accept' || aiTurn?.ai?.health_clear === true) eligible = true;
+      else if (aiTurn?.ai?.intent === 'decline' || aiTurn?.ai?.health_clear === false) eligible = false;
+    }
 
     if (eligible === true) {
       const confirmed = await confirmContactByChannel({
@@ -196,18 +278,18 @@ module.exports = async (req, res) => {
         decision: 'accepted',
         channel: 'voice',
         answers: {
-          channel: 'voice',
+          channel: 'voice_ai',
+          language: lang,
           ninety_days_clear: true,
-          healthy_today: true,
+          feeling_healthy: true,
         },
       });
-
-      const spokenCode = String(confirmed.code || '').split('').join(' ');
+      const spacedCode = String(confirmed.code || contact.donation_code || '123456')
+        .split('')
+        .join(' ');
       return sendTwiml(
         res,
-        hangupTwiml(
-          `Wonderful! Your Donor Pass is confirmed for ${hospital}. Your 6 digit verification code is ${spokenCode}. We have sent a thank you confirmation and hospital directions to your WhatsApp right now, so you do not need to reply on WhatsApp again. Thank you for saving a life!`
-        )
+        hangupTwiml(copy.offerConfirmed(donorName, spacedCode, hospital), lang)
       );
     }
 
@@ -217,25 +299,21 @@ module.exports = async (req, res) => {
         requestId: resolvedRequestId,
         decision: 'ineligible',
         channel: 'voice',
+        answers: { channel: 'voice_ai', language: lang, failed_voice_check: true },
       });
-      return sendTwiml(
-        res,
-        hangupTwiml(
-          `Thank you for putting patient safety first, ${donorName}. We have updated your WhatsApp so no further reply is needed. Take care!`
-        )
-      );
+      return sendTwiml(res, hangupTwiml(copy.offerIneligible(donorName), lang));
     }
 
     return sendTwiml(
       res,
       gatherTwiml({
-        actionUrl: `${baseUrl}&step=eligibility&retry=${retry + 1}`,
-        promptText: 'Press 1 or say Yes to confirm you feel healthy and have not donated in 90 days, or Press 2 if not eligible today.',
-        numDigits: 1,
-        timeout: 7,
+        actionUrl: `${baseUrl}&step=eligibility&lang=${lang}&retry=${retry + 1}`,
+        promptText: aiTurn?.reply || copy.offerSafetyCheck(donorName),
+        lang,
+        timeout: 6,
       })
     );
   }
 
-  return sendTwiml(res, hangupTwiml('Thank you for answering BloodNorms. Goodbye.'));
+  return sendTwiml(res, hangupTwiml(copy.noInputOfferEnd, lang));
 };

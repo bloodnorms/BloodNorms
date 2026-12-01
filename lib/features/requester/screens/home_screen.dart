@@ -147,7 +147,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(height: 20),
 
-            // 6 & 7. Voluntary Campaign Banner & Regional Pilot Footer
+            // 6 & 7. Voluntary Campaign Banner & Pan-India Coverage Footer
             const CampaignAndCoverageFooter(),
             const SizedBox(height: 16),
           ],

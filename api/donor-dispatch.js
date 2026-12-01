@@ -172,7 +172,7 @@ async function notifySingleDonor({ contact, donor, request }) {
         callSid: callRes.callSid,
         phone: toCall,
         direction: 'outbound',
-        mode: 'ivr',
+        mode: 'voice_ai',
         language: 'en',
         outcome: callRes.status || 'initiated',
         meta: { request_id: request.id, contact_id: contact.id, donor_id: donor.id },

@@ -2,11 +2,10 @@
 // BloodNorms | main.dart
 //
 // Entry point for BloodNorms application.
-// Initializes bindings, loads environment configuration, initializes Supabase,
-// and starts the app with Riverpod and DevicePreview.
+// Initializes bindings, optional env configuration, initializes Supabase,
+// and starts the app with Riverpod.
 // ============================================================================
 
-import 'package:device_preview/device_preview.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -30,12 +29,8 @@ void main() async {
   await SupabaseService().initialize();
 
   runApp(
-    DevicePreview(
-      enabled: const bool.fromEnvironment('DEVICE_PREVIEW', defaultValue: true),
-      defaultDevice: Devices.ios.iPhone13,
-      builder: (context) => const ProviderScope(
-        child: BloodNormsApp(),
-      ),
+    const ProviderScope(
+      child: BloodNormsApp(),
     ),
   );
 }

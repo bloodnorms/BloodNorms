@@ -79,19 +79,28 @@ function parseRole(raw) {
  * Parses Yes / No confirmation across DTMF ('1'/'2'), English, Telugu, and Hindi.
  */
 function parseYesNo(raw) {
-  const s = String(raw || '').trim().toLowerCase();
+  const original = String(raw || '').trim();
+  const s = original.toLowerCase();
   if (!s) return null;
   if (
     s === '1' ||
-    /^(yes|y|yeah|yup|sure|ok|okay|confirm|confirmed|agree|agreed|accept|healthy|none|eligible|avunu|haan|han)\b/i.test(s) ||
-    /\b(yes|can donate|am eligible|no problem|none apply|all clear|agree all)\b/i.test(s)
+    /^(yes|y|yeah|yup|sure|ok|okay|confirm|confirmed|agree|agreed|accept|healthy|none|eligible|avunu|ha|haan|han|haa)\b/i.test(s) ||
+    /\b(yes|can donate|i can|am eligible|no problem|none apply|all clear|agree all|will come|will donate|i agree)\b/i.test(s) ||
+    /^(हाँ|हां|जी हाँ|जी हां|जी|बिल्कुल|ठीक|ठीक है|स्वस्थ|तैयार)/.test(original) ||
+    /(हाँ|हां|बिल्कुल|स्वस्थ हूँ|स्वस्थ हूं|दे सकता|दे सकती|तैयार हूँ|तैयार हूं)/.test(original) ||
+    /^(అవును|సరే|ఓకే|తప్పకుండా|బాగున్నాను|వస్తాను)/.test(original) ||
+    /(అవును|ఇవ్వగలను|సహాయం చేస్తాను|బాగానే ఉన్నాను)/.test(original)
   ) {
     return true;
   }
   if (
     s === '2' ||
-    /^(no|n|nope|nah|cancel|decline|declined|not|busy|unavailable|ineligible|kadu|nahi|nahin)\b/i.test(s) ||
-    /\b(not available|not eligible|cannot|can't|don't|have fever|yes apply|some apply)\b/i.test(s)
+    /^(no|n|nope|nah|cancel|decline|declined|not|busy|unavailable|ineligible|kadu|ledu|nahi|nahin)\b/i.test(s) ||
+    /\b(not available|not eligible|cannot|can't|don't|have fever|yes apply|some apply)\b/i.test(s) ||
+    /^(नहीं|नही|ना)/.test(original) ||
+    /(नहीं आ सकता|नहीं दे सकता|नहीं कर सकता|व्यस्त हूँ|बुखार है)/.test(original) ||
+    /^(కాదు|లేదు|లేను)/.test(original) ||
+    /(రాలేను|ఇవ్వలేను|వీలు కాదు|కుదరదు)/.test(original)
   ) {
     return false;
   }
@@ -157,7 +166,7 @@ async function extractJsonWithAI(systemPrompt, userText) {
     try {
       const model = (process.env.OPENROUTER_MODEL || '').trim() || 'nvidia/nemotron-3.5-lightning:free';
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 4500);
+      const timer = setTimeout(() => controller.abort(), 2800);
       const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
         method: 'POST',
         headers: {
@@ -189,7 +198,7 @@ async function extractJsonWithAI(systemPrompt, userText) {
   if (geminiKey) {
     try {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 4500);
+      const timer = setTimeout(() => controller.abort(), 2800);
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(geminiKey)}`,
         {
