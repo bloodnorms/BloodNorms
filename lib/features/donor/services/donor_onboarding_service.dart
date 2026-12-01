@@ -19,6 +19,8 @@ class DonorOnboardingService {
     required String city,
     required String area,
     required int travelLimitKm,
+    String gender = 'male',
+    int age = 25,
     String? email,
     bool plateletsOk = true,
     bool healthClear = true,
@@ -27,13 +29,16 @@ class DonorOnboardingService {
     double? lat,
     double? lng,
   }) async {
-    final chosenArea = area.trim().isEmpty ? city : area.trim();
+    final chosenCity = city.trim().isEmpty ? AppConstants.defaultCity : city.trim();
+    final chosenArea = area.trim().isEmpty ? chosenCity : area.trim();
+    final safeAge = age.clamp(18, 65);
     double dLat = lat ?? AppConstants.defaultLat;
     double dLng = lng ?? AppConstants.defaultLng;
 
     if (lat == null || lng == null) {
       try {
-        final places = await LocationService.searchPlace('$chosenArea, $city');
+        final query = chosenArea == chosenCity ? chosenCity : '$chosenArea, $chosenCity';
+        final places = await LocationService.searchPlace(query);
         if (places.isNotEmpty) {
           dLat = places.first.lat;
           dLng = places.first.lng;
@@ -46,13 +51,13 @@ class DonorOnboardingService {
         fullName: fullName.trim(),
         phone: phone.trim(),
         bloodGroup: bloodGroup.label,
-        gender: 'male',
-        dob: DateTime.now().subtract(const Duration(days: 365 * 25)),
+        gender: gender.toLowerCase(),
+        dob: DateTime(DateTime.now().year - safeAge, 6, 15),
         weightKg: weightKg,
         lat: dLat,
         lng: dLng,
         area: chosenArea,
-        city: city,
+        city: chosenCity,
         email: email,
         plateletsOk: plateletsOk,
         healthClear: healthClear,
@@ -71,7 +76,7 @@ class DonorOnboardingService {
 
       await SupabaseService().updateDonorLocationPreferences(
         donorId: donorId,
-        city: city,
+        city: chosenCity,
         area: chosenArea,
         travelRadiusKm: travelLimitKm.toDouble(),
         isAway: !healthClear,

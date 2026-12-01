@@ -45,8 +45,25 @@ extension SupabaseServiceDonorExtension on SupabaseService {
         travelLimitKm: travelLimitKm,
       );
 
-  Future<List<RequestAlertModel>> getDonorAlerts({String? bloodGroup}) =>
-      DonorService().getDonorAlerts(bloodGroup: bloodGroup);
+  Future<List<RequestAlertModel>> getDonorAlerts({
+    String? bloodGroup,
+    double? lat,
+    double? lng,
+    double? maxRadiusKm,
+    String? donorId,
+    String? excludePhone,
+  }) =>
+      DonorService().getDonorAlerts(
+        bloodGroup: bloodGroup,
+        lat: lat,
+        lng: lng,
+        maxRadiusKm: maxRadiusKm,
+        donorId: donorId,
+        excludePhone: excludePhone,
+      );
+
+  Future<Map<String, dynamic>?> findDonorByPhone(String phone) =>
+      DonorService().findDonorByPhone(phone);
 
   Future<String?> acceptDonorAlert({
     required String requestId,

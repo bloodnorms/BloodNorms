@@ -46,7 +46,7 @@ class AlgorithmSettingsView extends StatelessWidget {
           _buildParamTile('Wave 3 Expansion', '+2.0 km (Total 5.5 km ring)'),
           _buildParamTile('Max Geofence Cap', '15.0 km maximum search radius'),
           _buildParamTile('Telephony Outbound Gates', 'Gates enforced at 70 km, 90 km, 100 km'),
-          _buildParamTile('Donor Cooldown Period', '90 days between blood donations'),
+          _buildParamTile('Donor Cooldown Period', 'None — consecutive requests allowed anytime'),
         ],
       ),
     );

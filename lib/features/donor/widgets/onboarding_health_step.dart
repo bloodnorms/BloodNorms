@@ -1,246 +1,227 @@
 // ============================================================================
 // BloodNorms | onboarding_health_step.dart
-// Clean, minimalist Rapid Health Screening Step matching the modern reference UI
+// Fast 1-screen gender-aware Rapid Health Quick-Check checklist
+// Excludes pregnancy/breastfeeding for male donors; lets healthy donors pass in 1 tap.
 // ============================================================================
 
 import 'package:flutter/material.dart';
 import 'onboarding_assist_card.dart';
 
+class HealthQuestionItem {
+  final int storageIndex;
+  final String label;
+  final IconData icon;
+  final bool femaleOnly;
+
+  const HealthQuestionItem({
+    required this.storageIndex,
+    required this.label,
+    required this.icon,
+    this.femaleOnly = false,
+  });
+}
+
 class OnboardingHealthStep extends StatelessWidget {
-  final int healthIndex;
-  final List<String> questions;
-  final VoidCallback onAnswer;
-  final ValueChanged<bool>? onDecision;
-  final VoidCallback? onPrevious;
+  final String gender;
+  final List<bool> healthClearList;
+  final void Function(int storageIndex, bool isClear) onToggleItem;
+  final VoidCallback onConfirmAllClear;
 
   const OnboardingHealthStep({
     super.key,
-    required this.healthIndex,
-    this.questions = standardHealthQuestions,
-    required this.onAnswer,
-    this.onDecision,
-    this.onPrevious,
+    required this.gender,
+    required this.healthClearList,
+    required this.onToggleItem,
+    required this.onConfirmAllClear,
   });
 
-  static const List<String> standardHealthQuestions = [
-    'Do you have a fever, persistent cough, or active cold today?',
-    'Any acute viral illness in the past 4 weeks (jaundice, malaria, dengue, typhoid)?',
-    'Are you currently taking any prescription antibiotics or steroids?',
-    'Have you received any vaccine in the past 4 weeks?',
-    'Any major surgery or dental extraction in the past 6 months?',
-    'Any tattoo, body piercing, or acupuncture in the past 6 months?',
-    'Are you pregnant or currently breastfeeding an infant?',
-    'Have you consumed alcohol in the past 24 hours?',
-    'Any history of chronic heart, kidney, epilepsy, or bleeding disorders?',
-    'Have you travelled to a high-risk endemic zone in the last 30 days?',
+  static const List<HealthQuestionItem> allQuestions = [
+    HealthQuestionItem(
+      storageIndex: 0,
+      label: 'Fever, persistent cough, or active cold today',
+      icon: Icons.thermostat_outlined,
+    ),
+    HealthQuestionItem(
+      storageIndex: 1,
+      label: 'Acute illness in last 4 weeks (jaundice, malaria, dengue, typhoid)',
+      icon: Icons.coronavirus_outlined,
+    ),
+    HealthQuestionItem(
+      storageIndex: 2,
+      label: 'Currently taking antibiotics or steroids',
+      icon: Icons.medication_outlined,
+    ),
+    HealthQuestionItem(
+      storageIndex: 3,
+      label: 'Vaccination in past 4 weeks, or major surgery/dental work in 6 months',
+      icon: Icons.vaccines_outlined,
+    ),
+    HealthQuestionItem(
+      storageIndex: 4,
+      label: 'Tattoo, body piercing, or acupuncture in past 6 months',
+      icon: Icons.brush_outlined,
+    ),
+    HealthQuestionItem(
+      storageIndex: 5,
+      label: 'Alcohol consumed in the past 24 hours',
+      icon: Icons.no_drinks_outlined,
+    ),
+    HealthQuestionItem(
+      storageIndex: 6,
+      label: 'Currently pregnant or breastfeeding an infant',
+      icon: Icons.child_care_outlined,
+      femaleOnly: true,
+    ),
+    HealthQuestionItem(
+      storageIndex: 7,
+      label: 'Heart, kidney, epilepsy, or bleeding disorder, or high-risk endemic travel',
+      icon: Icons.favorite_border_rounded,
+    ),
   ];
 
-  static const List<IconData> questionIcons = [
-    Icons.thermostat_outlined,
-    Icons.coronavirus_outlined,
-    Icons.medication_outlined,
-    Icons.vaccines_outlined,
-    Icons.healing_outlined,
-    Icons.brush_outlined,
-    Icons.child_care_outlined,
-    Icons.no_drinks_outlined,
-    Icons.favorite_border_rounded,
-    Icons.flight_takeoff_outlined,
-  ];
+  static List<HealthQuestionItem> questionsForGender(String gender) {
+    final isFemale = gender.trim().toLowerCase() == 'female';
+    return allQuestions.where((q) => !q.femaleOnly || isFemale).toList();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final currentQ = questions[healthIndex.clamp(0, questions.length - 1)];
-    final currentIcon = questionIcons[healthIndex.clamp(0, questionIcons.length - 1)];
+    final visibleQuestions = questionsForGender(gender);
+    final flaggedCount = visibleQuestions
+        .where((q) => q.storageIndex < healthClearList.length && !healthClearList[q.storageIndex])
+        .length;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Md3AssistCard(
           icon: Icons.health_and_safety_outlined,
-          title: 'Rule BR-15: Clinical Safety',
+          title: 'Fast 1-Screen Health Check',
           description:
-              'Answers are encrypted and evaluated against National Blood Transfusion Council (NBTC) donor deferral criteria.',
-          badgeText: 'Encrypted',
+              'Tap an item ONLY if it currently applies to you. If none apply, tap All Clear below or Continue.',
+          badgeText: 'Quick-Check',
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 20),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Health Quick-Check',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF181C2E),
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Question ${healthIndex + 1} of ${questions.length}',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFFE53935),
-                  ),
-                ),
-              ],
+            const Text(
+              'Health Quick-Check',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF181C2E),
+              ),
             ),
-            if (healthIndex > 0 && onPrevious != null)
-              GestureDetector(
-                onTap: onPrevious,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF1F3F5),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.undo_rounded, size: 14, color: Color(0xFF181C2E)),
-                      SizedBox(width: 4),
-                      Text(
-                        'Previous',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF181C2E),
-                        ),
-                      ),
-                    ],
-                  ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: flaggedCount == 0 ? const Color(0xFFE8F8F0) : const Color(0xFFFEECEC),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                flaggedCount == 0
+                    ? '${visibleQuestions.length} checks · All clear'
+                    : '$flaggedCount flagged (paused)',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: flaggedCount == 0 ? const Color(0xFF008A4B) : const Color(0xFFE53935),
                 ),
               ),
+            ),
           ],
         ),
-        const SizedBox(height: 14),
-        // Progress bar
-        Row(
-          children: List.generate(questions.length, (i) {
-            final isCompleted = i < healthIndex;
-            final isCurrent = i == healthIndex;
-            return Expanded(
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 150),
-                height: 4,
-                margin: const EdgeInsets.symmetric(horizontal: 2),
-                decoration: BoxDecoration(
-                  color: isCurrent
-                      ? const Color(0xFF181C2E)
-                      : isCompleted
-                          ? const Color(0xFF181C2E).withValues(alpha: 0.3)
-                          : const Color(0xFFE9ECEF),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            );
-          }),
-        ),
-        const SizedBox(height: 20),
-        // Question Container Card
+        const SizedBox(height: 12),
         Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: const Color(0xFFE9ECEF), width: 1.0),
           ),
           child: Column(
-            children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFEECEC),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Icon(
-                  currentIcon,
-                  size: 26,
-                  color: const Color(0xFFE53935),
-                ),
-              ),
-              const SizedBox(height: 20),
-              Text(
-                currentQ,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF181C2E),
-                  height: 1.4,
-                ),
-              ),
-              const SizedBox(height: 10),
-              const Text(
-                'A temporary deferral protects both you and the patient receiving blood.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Color(0xFF757575),
-                ),
-              ),
-              const SizedBox(height: 28),
-              // Dual action buttons matching Screenshot 2's bottom buttons style
-              Row(
+            children: visibleQuestions.asMap().entries.map((entry) {
+              final i = entry.key;
+              final item = entry.value;
+              final isClear = item.storageIndex >= healthClearList.length ||
+                  healthClearList[item.storageIndex];
+              final hasIssue = !isClear;
+
+              return Column(
                 children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: const Color(0xFF181C2E),
-                        side: const BorderSide(color: Color(0xFFE0E0E0), width: 1.5),
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      onPressed: () {
-                        onDecision?.call(true);
-                        onAnswer();
-                      },
-                      child: const Text(
-                        'No (Healthy)',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                        ),
+                  InkWell(
+                    onTap: () => onToggleItem(item.storageIndex, !isClear),
+                    borderRadius: BorderRadius.vertical(
+                      top: i == 0 ? const Radius.circular(18) : Radius.zero,
+                      bottom: i == visibleQuestions.length - 1 ? const Radius.circular(18) : Radius.zero,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              color: hasIssue ? const Color(0xFFFEECEC) : const Color(0xFFF1F3F5),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Icon(
+                              item.icon,
+                              size: 18,
+                              color: hasIssue ? const Color(0xFFE53935) : const Color(0xFF495057),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              item.label,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: hasIssue ? FontWeight.w600 : FontWeight.w500,
+                                color: hasIssue ? const Color(0xFFB71C1C) : const Color(0xFF181C2E),
+                                height: 1.35,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Icon(
+                            hasIssue
+                                ? Icons.warning_amber_rounded
+                                : Icons.check_circle_rounded,
+                            size: 20,
+                            color: hasIssue
+                                ? const Color(0xFFE53935)
+                                : const Color(0xFF00BA66),
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF181C2E),
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      onPressed: () {
-                        onDecision?.call(false);
-                        onAnswer();
-                      },
-                      child: const Text(
-                        'Yes',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
+                  if (i < visibleQuestions.length - 1)
+                    const Divider(height: 1, indent: 64, color: Color(0xFFF1F3F5)),
                 ],
-              ),
-            ],
+              );
+            }).toList(),
+          ),
+        ),
+        const SizedBox(height: 16),
+        SizedBox(
+          width: double.infinity,
+          height: 48,
+          child: ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF00BA66),
+              foregroundColor: Colors.white,
+              elevation: 0,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            ),
+            onPressed: onConfirmAllClear,
+            icon: const Icon(Icons.verified_rounded, size: 19),
+            label: const Text(
+              'None Apply — I Am Healthy & Fit',
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+            ),
           ),
         ),
       ],

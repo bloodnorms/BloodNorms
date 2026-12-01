@@ -38,8 +38,43 @@ class _DonorAlertsScreenState extends State<DonorAlertsScreen> {
     setState(() => _isLoading = true);
     final prefs = await SharedPreferences.getInstance();
     final donorId = prefs.getString('current_donor_id');
+    String? bloodGroup = prefs.getString('current_donor_blood_group');
+    String? donorPhone = prefs.getString('current_donor_phone');
+    double? dLat;
+    double? dLng;
+    double? maxKm;
 
-    final results = await SupabaseService().getDonorAlerts();
+    if (donorId != null && donorId.isNotEmpty) {
+      final donor = await SupabaseService().getDonor(donorId);
+      if (donor != null) {
+        bloodGroup = donor['blood_group']?.toString() ?? bloodGroup;
+        final p = donor['phone']?.toString();
+        final wa = donor['whatsapp_number']?.toString();
+        if (p != null && p.isNotEmpty) {
+          donorPhone = p;
+        } else if (wa != null && wa.isNotEmpty) {
+          donorPhone = wa;
+        }
+        maxKm = (donor['max_travel_km'] ?? donor['travel_radius_km'] as num?)?.toDouble();
+        final locs = donor['donor_location'];
+        if (locs is List && locs.isNotEmpty) {
+          dLat = (locs.first['home_lat'] as num?)?.toDouble();
+          dLng = (locs.first['home_lng'] as num?)?.toDouble();
+        } else if (locs is Map) {
+          dLat = (locs['home_lat'] as num?)?.toDouble();
+          dLng = (locs['home_lng'] as num?)?.toDouble();
+        }
+      }
+    }
+
+    final results = await SupabaseService().getDonorAlerts(
+      bloodGroup: bloodGroup,
+      lat: dLat,
+      lng: dLng,
+      maxRadiusKm: maxKm,
+      donorId: donorId,
+      excludePhone: donorPhone,
+    );
     final history = (donorId != null && donorId.isNotEmpty)
         ? await SupabaseService().getDonorPastHistory(donorId)
         : <Map<String, dynamic>>[];

@@ -39,7 +39,9 @@ class DonorService {
   }) async {
     String formattedPhone = phone.replaceAll(RegExp(r'[^0-9+]'), '');
     if (!formattedPhone.startsWith('+')) {
-      if (formattedPhone.length == 10) {
+      if (formattedPhone.length == 11 && formattedPhone.startsWith('0')) {
+        formattedPhone = '+91${formattedPhone.substring(1)}';
+      } else if (formattedPhone.length == 10) {
         formattedPhone = '+91$formattedPhone';
       } else if (formattedPhone.startsWith('91') && formattedPhone.length == 12) {
         formattedPhone = '+$formattedPhone';
@@ -101,8 +103,22 @@ class DonorService {
   }
 
   /// Get live emergency alerts for donor
-  Future<List<RequestAlertModel>> getDonorAlerts({String? bloodGroup}) =>
-      DonorAlertService().getDonorAlerts(bloodGroup: bloodGroup);
+  Future<List<RequestAlertModel>> getDonorAlerts({
+    String? bloodGroup,
+    double? lat,
+    double? lng,
+    double? maxRadiusKm,
+    String? donorId,
+    String? excludePhone,
+  }) =>
+      DonorAlertService().getDonorAlerts(
+        bloodGroup: bloodGroup,
+        lat: lat,
+        lng: lng,
+        maxRadiusKm: maxRadiusKm,
+        donorId: donorId,
+        excludePhone: excludePhone,
+      );
 
   /// Accept emergency donor alert
   Future<String?> acceptDonorAlert({
@@ -114,6 +130,26 @@ class DonorService {
   /// Get past donation history
   Future<List<Map<String, dynamic>>> getDonorPastHistory(String donorId) =>
       DonorAlertService().getDonorPastHistory(donorId);
+
+  /// Find an already-registered donor by 10-digit Indian mobile / WhatsApp number
+  Future<Map<String, dynamic>?> findDonorByPhone(String rawPhone) async {
+    final digits = rawPhone.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.length < 10) return null;
+    final tail10 = digits.substring(digits.length - 10);
+    final client = _client;
+    if (client == null) return null;
+    try {
+      return await client
+          .from('donors')
+          .select('id, full_name, first_name, phone, blood_group, city, area, state')
+          .or('phone.ilike.*$tail10*,whatsapp_number.ilike.*$tail10*')
+          .limit(1)
+          .maybeSingle();
+    } catch (e) {
+      debugPrint('findDonorByPhone error: $e');
+      return null;
+    }
+  }
 
   /// Get single donor profile by ID
   Future<Map<String, dynamic>?> getDonor(String donorId) async {

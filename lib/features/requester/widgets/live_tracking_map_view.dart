@@ -6,6 +6,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
+import '../../../shared/models/blood_bank_model.dart';
+import '../../../shared/services/location_service.dart';
 import '../../../shared/services/supabase_service.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
@@ -15,7 +17,9 @@ class LiveTrackingMapView extends StatelessWidget {
   final LatLng centerPoint;
   final double currentRingKm;
   final List<DonorCardModel> donors;
+  final List<BloodBankModel> nearbyBanks;
   final ValueChanged<DonorCardModel> onCallDonor;
+  final ValueChanged<BloodBankModel>? onTapBank;
   final int needUnits;
 
   const LiveTrackingMapView({
@@ -24,15 +28,16 @@ class LiveTrackingMapView extends StatelessWidget {
     required this.centerPoint,
     required this.currentRingKm,
     required this.donors,
+    this.nearbyBanks = const [],
     required this.onCallDonor,
+    this.onTapBank,
     this.needUnits = 2,
   });
 
   @override
   Widget build(BuildContext context) {
-    final agreed = donors
-        .where((d) => d.status == 'accepted' || d.status == 'on_the_way' || d.status == 'arrived')
-        .toList();
+    final agreed = donors.where((d) => d.isAccepted).toList();
+    final waiting = donors.where((d) => !d.isAccepted && !d.isDeclined).toList();
 
     return SizedBox(
       height: 260,
@@ -43,11 +48,11 @@ class LiveTrackingMapView extends StatelessWidget {
             mapController: mapController,
             options: MapOptions(
               initialCenter: centerPoint,
-              initialZoom: 13.8,
+              initialZoom: 13.2,
             ),
             children: [
               TileLayer(
-                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                urlTemplate: LocationService.osmTileUrl,
                 userAgentPackageName: 'com.arkiolabs.bloodnorms',
               ),
               MarkerLayer(
@@ -55,8 +60,8 @@ class LiveTrackingMapView extends StatelessWidget {
                   // Center Hospital / Requester Red Beacon with concentric halo
                   Marker(
                     point: centerPoint,
-                    width: 32,
-                    height: 32,
+                    width: 34,
+                    height: 34,
                     child: Container(
                       decoration: BoxDecoration(
                         color: const Color(0xFFEF4444).withOpacity(0.18),
@@ -82,33 +87,89 @@ class LiveTrackingMapView extends StatelessWidget {
                       ),
                     ),
                   ),
-                  // Donor markers
+                  // Real Nearby Blood Bank Markers (OpenStreetMap / Partner)
+                  ...nearbyBanks
+                      .where((b) => b.latitude != null && b.longitude != null)
+                      .map((b) {
+                    return Marker(
+                      point: LatLng(b.lat, b.lng),
+                      width: 34,
+                      height: 34,
+                      child: GestureDetector(
+                        onTap: () => onTapBank?.call(b),
+                        child: Tooltip(
+                          message: '${b.name} (${b.distanceKm.toStringAsFixed(1)} km)',
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: BrandColors.statusError, width: 1.5),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withOpacity(0.14),
+                                  blurRadius: 4,
+                                  offset: const Offset(0, 1),
+                                ),
+                              ],
+                            ),
+                            child: const Center(
+                              child: Icon(
+                                Icons.local_hospital_rounded,
+                                size: 17,
+                                color: BrandColors.statusError,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
+                  // Donor markers (bright/clear once accepted; faded person pins while waiting)
                   ...donors
-                      .where((d) => d.latitude != null && d.longitude != null)
+                      .where((d) =>
+                          !d.isDeclined &&
+                          d.latitude != null &&
+                          d.longitude != null)
                       .map((d) {
-                    final isAcc = d.status == 'accepted' || d.status == 'on_the_way';
+                    final isAcc = d.isAccepted;
+                    final distLabel = d.distanceBand.replaceAll('< ', '').replaceAll(' away', '').trim();
+                    final markerPin = Container(
+                      decoration: BoxDecoration(
+                        color: isAcc
+                            ? const Color(0xFF10B981)
+                            : const Color(0xFF6B7280),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: isAcc ? Colors.white : const Color(0xFFE5E7EB),
+                          width: isAcc ? 2.5 : 1.5,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(isAcc ? 0.20 : 0.10),
+                            blurRadius: isAcc ? 6 : 3,
+                            offset: const Offset(0, 1),
+                          ),
+                        ],
+                      ),
+                      child: Icon(
+                        Icons.person_rounded,
+                        size: isAcc ? 18 : 15,
+                        color: Colors.white,
+                      ),
+                    );
                     return Marker(
                       point: LatLng(d.lat, d.lng),
-                      width: 26,
-                      height: 26,
+                      width: isAcc ? 32 : 26,
+                      height: isAcc ? 32 : 26,
                       child: GestureDetector(
                         onTap: () => onCallDonor(d),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: isAcc ? const Color(0xFF4B4C55) : Colors.grey.shade400,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: isAcc ? const Color(0xFF8E909D).withOpacity(0.4) : Colors.white,
-                              width: isAcc ? 4.0 : 2.0,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withOpacity(0.15),
-                                blurRadius: 4,
-                                offset: const Offset(0, 1),
-                              ),
-                            ],
-                          ),
+                        child: Tooltip(
+                          message: isAcc
+                              ? '${d.firstName} (${d.bloodGroup}) · $distLabel — Confirmed'
+                              : '${d.firstName} (${d.bloodGroup}) · $distLabel — Waiting to accept',
+                          child: isAcc
+                              ? markerPin
+                              : Opacity(opacity: 0.45, child: markerPin),
                         ),
                       ),
                     );
@@ -117,8 +178,8 @@ class LiveTrackingMapView extends StatelessWidget {
               ),
             ],
           ),
-          // Floating Pill Callout matching reference screenshot
-          if (agreed.isNotEmpty)
+          // Floating Pill Callout
+          if (agreed.isNotEmpty || waiting.isNotEmpty)
             Positioned(
               top: 14,
               left: 20,
@@ -138,9 +199,11 @@ class LiveTrackingMapView extends StatelessWidget {
                     ],
                   ),
                   child: Text(
-                    agreed.length == 1
-                        ? '${agreed.first.firstName} accepted your request'
-                        : '${agreed.length} of $needUnits accepted',
+                    agreed.isNotEmpty
+                        ? (agreed.length == 1
+                            ? '${agreed.first.firstName} accepted your request'
+                            : '${agreed.length} of $needUnits accepted')
+                        : '${waiting.length} matching ${waiting.length == 1 ? 'donor' : 'donors'} nearby · awaiting response',
                     style: const TextStyle(
                       fontFamily: BrandTypography.fontFamily,
                       fontSize: 13,
@@ -151,22 +214,22 @@ class LiveTrackingMapView extends StatelessWidget {
                 ),
               ),
             ),
-          // Mapbox Watermark styling
+          // OpenStreetMap attribution pill
           Positioned(
             bottom: 8,
             left: 10,
             child: Row(
               children: [
-                Icon(Icons.near_me_rounded, size: 13, color: Colors.black.withOpacity(0.35)),
-                const SizedBox(width: 3),
+                Icon(Icons.public_rounded, size: 13, color: Colors.black.withOpacity(0.45)),
+                const SizedBox(width: 4),
                 Text(
-                  'mapbox',
+                  '© OpenStreetMap',
                   style: TextStyle(
                     fontFamily: BrandTypography.fontFamily,
                     fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.black.withOpacity(0.35),
-                    letterSpacing: -0.4,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.black.withOpacity(0.45),
+                    letterSpacing: -0.2,
                   ),
                 ),
               ],

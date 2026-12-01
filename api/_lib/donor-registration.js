@@ -13,29 +13,49 @@ const {
   parseNumber,
   parseGender,
   cleanSpokenName,
+  isQuestionOrConditional,
 } = require('./ai-parser');
 const {
   getCopy,
   converseVoiceTurn,
+  mergeAnswerAndNextPrompt,
   localizeVoiceAnnouncement,
 } = require('./ai-voice-brain');
 const { sendWhatsAppMessage } = require('../whatsapp-sender');
 
+function voiceHintsForDonorState(state) {
+  switch (state) {
+    case 'donor_consents':
+    case 'donor_platelets':
+    case 'donor_health':
+      return 'yes, agree, healthy, fit, all clear, no, not well, అవును, కాదు, బాగున్నాను, हाँ, नहीं, स्वस्थ';
+    case 'donor_gender':
+      return 'male, female, other, man, woman, పురుషుడు, మహిళ, पुरुष, महिला';
+    case 'donor_blood_group':
+      return 'O positive, O negative, A positive, A negative, B positive, B negative, AB positive, AB negative';
+    case 'donor_city':
+      return 'Hyderabad, Visakhapatnam, Vizag, Vijayawada, Rajahmundry, Bengaluru, Chennai, Mumbai, Delhi, pincode';
+    case 'donor_radius':
+      return '3, 5, 10, 25, 50, 100, kilometers, km';
+    default:
+      return '';
+  }
+}
+
 const BLOOD_GROUPS = ['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'];
 const TRAVEL_OPTIONS = [3, 5, 10, 25, 50, 100];
 
-const HEALTH_QUESTIONS = [
-  'Fever, persistent cough, or active cold today',
-  'Jaundice, malaria, dengue, or typhoid in the past 4 weeks',
-  'Currently taking prescription antibiotics or steroids',
-  'Any vaccination in the past 4 weeks',
-  'Major surgery or dental extraction in the past 6 months',
-  'Tattoo, body piercing, or acupuncture in the past 6 months',
-  'Pregnant or currently breastfeeding an infant',
-  'Alcohol consumed in the past 24 hours',
-  'Chronic heart, kidney, epilepsy, or bleeding disorders',
-  'Travelled to a high-risk endemic zone in the past 30 days',
+const HEALTH_ITEMS = [
+  { id: 'fever_infection', label: 'Fever, cold, antibiotics, or viral illness (jaundice/malaria/dengue)', femaleOnly: false },
+  { id: 'surgery_tattoo', label: 'Major surgery, dental extraction, or tattoo/piercing (past 6 months)', femaleOnly: false },
+  { id: 'alcohol_chronic', label: 'Alcohol in past 24 hrs, or heart/epilepsy/bleeding disorder', femaleOnly: false },
+  { id: 'pregnancy_nursing', label: 'Currently pregnant or breastfeeding an infant', femaleOnly: true },
 ];
+
+function getHealthQuestionsForGender(gender) {
+  const isFemale = String(gender || '').toLowerCase() === 'female';
+  return HEALTH_ITEMS.filter((item) => !item.femaleOnly || isFemale).map((item) => item.label);
+}
 
 const CONSENT_SUMMARY_WA =
   `📜 *Step 2 of 7: Donor Charter & Ethics (6 Terms)*\n━━━━━━━━━━━━━━━━━━━━\n` +
@@ -89,26 +109,28 @@ async function startDonorRegistration({ sessionKey, channel, phone, lang = 'en' 
   });
   return {
     voicePrompt: copy.askConsent,
+    hints: voiceHintsForDonorState('donor_consents'),
+    speechTimeout: '1',
+    lang,
     nextState: 'donor_consents',
   };
 }
 
-function buildHealthBatchPrompt(batchIndex, isVoice, lang = 'en') {
+function buildHealthCheckPrompt(gender, isVoice, lang = 'en') {
   const copy = getCopy(lang);
   if (isVoice) {
-    return batchIndex === 1 ? copy.askHealth1 : copy.askHealth2;
+    return copy.askHealth(gender);
   }
-  const start = batchIndex === 1 ? 0 : 5;
-  const slice = HEALTH_QUESTIONS.slice(start, start + 5);
-  const lines = slice.map((q, i) => `${start + i + 1}️⃣ ${q}?`).join('\n');
+  const questions = getHealthQuestionsForGender(gender);
+  const lines = questions.map((q, i) => `${i + 1}. ${q}`).join('\n');
   return {
     text:
-      `🩺 *Step 6 of 7 — Health Quick-Check (${batchIndex}/2)*\n━━━━━━━━━━━━━━━━━━━━\n` +
-      `Do *ANY* of these apply to you?\n\n${lines}\n\n` +
-      `Tap *No to All* if none apply, or tap *Yes (Some Apply)*:`,
+      `🩺 *Step 6 of 7 — Quick Safety Check*\n━━━━━━━━━━━━━━━━━━━━\n` +
+      `Please confirm you are *free from* these right now:\n\n${lines}\n\n` +
+      `Tap *All Clear — I'm Fit* if none apply:`,
     buttons: [
-      { id: `btn_health_${batchIndex}_clear`, title: '✅ No to All 5' },
-      { id: `btn_health_${batchIndex}_yes`, title: '⚠️ Yes, Some Apply' },
+      { id: 'btn_health_clear', title: "✅ All Clear — I'm Fit" },
+      { id: 'btn_health_issue', title: '⚠️ Yes, One Applies' },
     ],
   };
 }
@@ -216,26 +238,34 @@ async function persistDonorProfile(slots) {
   return { donorId, ...donorPayload, lat: resolvedLoc.lat, lng: resolvedLoc.lng };
 }
 
-function parseHealthBatchChoice(cleanText, buttonId, batchNo, aiObj = null) {
-  if (buttonId === `btn_health_${batchNo}_clear`) return 'clear';
-  if (buttonId === `btn_health_${batchNo}_yes`) return 'issue';
-  const s = String(cleanText || '').trim().toLowerCase();
+function parseHealthChoice(cleanText, buttonId, aiObj = null) {
+  if (buttonId === 'btn_health_clear' || buttonId === 'btn_health_1_clear' || buttonId === 'btn_health_2_clear') {
+    return 'clear';
+  }
+  if (buttonId === 'btn_health_issue' || buttonId === 'btn_health_1_yes' || buttonId === 'btn_health_2_yes') {
+    return 'issue';
+  }
+  const original = String(cleanText || '').trim();
+  const s = original.toLowerCase();
+  if (aiObj?.health_clear === true) return 'clear';
+  if (aiObj?.health_clear === false) return 'issue';
   if (
     s === '1' ||
-    /\b(no|none|nothing|never|healthy|all clear|fine|good|ok|okay|nope|nah|no issues|not applying|kadu|ledu|emi ledu|nahi|nahin|bilkul theek|sab theek)\b/i.test(s) ||
-    /^(నెవర్|లేదు|లేవు|ఏమీ లేవు|బాగున్నాను|నహి|नहीं|कुछ नहीं|ठीक हूँ)/.test(String(cleanText || '').trim())
+    /\b(fit|clear|all clear|free from|i am fit|im fit|healthy|fine|good|no issues|none|nothing|never|ok|okay|yes|yeah|haan|ha|avunu|kadu|ledu|emi ledu|nahi|nahin|bilkul theek|sab theek)\b/i.test(s) &&
+      !/\b(have fever|got fever|took alcohol|pregnant|antibiotic|malaria|dengue|jaundice|surgery|tattoo)\b/i.test(s) ||
+    /^(నెవర్|లేదు|లేవు|ఏమీ లేవు|బాగున్నాను|ఫిట్|అవును|నహి|नहीं|कुछ नहीं|ठीक हूँ|स्वस्थ हूँ|हाँ)/.test(original)
   ) {
+    // Wait: guard against saying "no I am NOT fit" or "yes I have fever"
+    if (/\b(not fit|not healthy|not fine|have a|got a)\b/i.test(s)) return 'issue';
     return 'clear';
   }
   if (
     s === '2' ||
-    /\b(yes|yeah|yup|some|apply|fever|cold|cough|jaundice|malaria|dengue|surgery|tattoo|alcohol|pregnant|medicine|vaccine|haan|ha|avunu|undi)\b/i.test(s) ||
-    /^(అవును|ఉంది|హా|हां|हाँ)/.test(String(cleanText || '').trim())
+    /\b(fever|cold|cough|jaundice|malaria|dengue|surgery|tattoo|alcohol|pregnant|breastfeed|medicine|antibiotic|vaccine|undi)\b/i.test(s) ||
+    /^(ఉంది|జ్వరం|बुखार|हाँ मुझे)/.test(original)
   ) {
     return 'issue';
   }
-  if (aiObj?.health_clear === true) return 'clear';
-  if (aiObj?.health_clear === false) return 'issue';
   return null;
 }
 
@@ -249,8 +279,7 @@ function resolveNextVoiceDonorState(slots) {
   if (!slots.weight_kg) return 'donor_weight';
   if (!slots.blood_group) return 'donor_blood_group';
   if (slots.platelets_ok === undefined || slots.platelets_ok === null) return 'donor_platelets';
-  if (!slots.health_answers || slots.health_answers.batch1_clear === undefined) return 'donor_health_1';
-  if (slots.health_answers.batch2_clear === undefined) return 'donor_health_2';
+  if (slots.health_clear === undefined || slots.health_clear === null) return 'donor_health';
   if (!slots.location?.lat) return 'donor_city';
   if (!slots.travel_radius_km) return 'donor_radius';
   return 'donor_completed';
@@ -271,10 +300,8 @@ function defaultVoiceQuestionForState(nextState, slots, lang) {
       return copy.askBloodGroup;
     case 'donor_platelets':
       return copy.askPlatelets(slots.blood_group || '');
-    case 'donor_health_1':
-      return copy.askHealth1;
-    case 'donor_health_2':
-      return copy.askHealth2;
+    case 'donor_health':
+      return copy.askHealth(slots.gender);
     case 'donor_city':
       return copy.askLocation;
     case 'donor_radius':
@@ -300,8 +327,8 @@ async function handleDonorRegistrationTurn({
   const slots = { ...(session?.slots || {}) };
   const state = session?.state || 'donor_email';
   const cleanText = String(text || '').trim();
-  const lang = session?.language || 'en';
-  const copy = getCopy(lang);
+  let lang = session?.language || 'en';
+  let copy = getCopy(lang);
 
   const save = (nextState, nextSlots = slots) =>
     saveSession({
@@ -313,51 +340,129 @@ async function handleDonorRegistrationTurn({
       language: lang,
     });
 
-  // Run AI extraction pass for free-form multi-clause speech or unrecognized phrasing
+  const wordCount = cleanText.split(/\s+/).filter(Boolean).length;
+  const askedQuestion = isQuestionOrConditional(cleanText);
   const hasQuickAnswer =
-    (state === 'donor_consents' && parseYesNo(cleanText) !== null) ||
-    (state === 'donor_age' && parseNumber(cleanText) !== null) ||
-    (state === 'donor_gender' && parseGender(cleanText) !== null) ||
-    (state === 'donor_weight' && parseNumber(cleanText) !== null) ||
-    (state === 'donor_blood_group' && parseBloodGroup(cleanText, false) !== null) ||
-    (state === 'donor_platelets' && parseYesNo(cleanText) !== null) ||
-    (state === 'donor_health_1' && parseHealthBatchChoice(cleanText, buttonId, 1) !== null) ||
-    (state === 'donor_health_2' && parseHealthBatchChoice(cleanText, buttonId, 2) !== null) ||
-    (state === 'donor_city' && cleanText.split(/\s+/).length <= 3) ||
-    (state === 'donor_radius' && parseNumber(cleanText) !== null);
+    !askedQuestion &&
+    wordCount <= 3 &&
+    ((state === 'donor_consents' && parseYesNo(cleanText) !== null) ||
+      (state === 'donor_age' && parseNumber(cleanText) !== null) ||
+      (state === 'donor_gender' && parseGender(cleanText) !== null) ||
+      (state === 'donor_weight' && parseNumber(cleanText) !== null) ||
+      (state === 'donor_blood_group' && parseBloodGroup(cleanText, false) !== null) ||
+      (state === 'donor_platelets' && parseYesNo(cleanText) !== null) ||
+      ((state === 'donor_health' || state === 'donor_health_1' || state === 'donor_health_2') &&
+        parseHealthChoice(cleanText, buttonId) !== null) ||
+      (state === 'donor_radius' && parseNumber(cleanText) !== null));
 
   let aiRes = null;
-  if (isVoice && cleanText && (!hasQuickAnswer || cleanText.split(/\s+/).length >= 6)) {
+  if (isVoice && cleanText && (!hasQuickAnswer || askedQuestion || wordCount >= 3)) {
     aiRes = await converseVoiceTurn({
       mode: 'donor_onboarding',
       step: state,
       lang,
       userSpeech: cleanText,
       slots,
-      contextSummary: 'Only extract fields explicitly stated by the speaker; never guess gender or age from a name alone.',
+      history: slots.history,
+      contextSummary: 'Extract every explicit field stated (name, age, gender, weight, blood_group, platelets_ok, health_clear, location_text, travel_radius_km). Allow updates when correction=true. Never ask males pregnancy questions. Put direct 1-sentence answers to caller questions in direct_answer.',
       defaultReply: '',
     });
     const ai = aiRes?.ai;
     if (ai) {
-      if (ai.full_name && !slots.full_name && state === 'donor_name') {
+      const allowUpdate = ai.correction === true;
+      if (ai.lang && ['en', 'hi', 'te'].includes(ai.lang)) {
+        lang = ai.lang;
+        copy = getCopy(lang);
+      }
+      if (ai.full_name && (allowUpdate || !slots.full_name) && (state === 'donor_name' || wordCount >= 4)) {
         const cleaned = cleanSpokenName(ai.full_name);
         if (cleaned.length >= 2) slots.full_name = cleaned;
       }
-      if (Number(ai.age) >= 18 && Number(ai.age) <= 65 && !slots.age && (state === 'donor_age' || /\b(age|year|yrs|old|साल|ఏళ్ళు)\b/i.test(cleanText))) {
+      if (Number(ai.age) >= 18 && Number(ai.age) <= 65 && (allowUpdate || !slots.age)) {
         slots.age = Math.round(Number(ai.age));
       }
-      if (ai.gender && ['male', 'female', 'other'].includes(ai.gender) && !slots.gender && (state === 'donor_gender' || /\b(male|female|man|woman|boy|girl|gender|पुरुष|महिला|పురుష|మహిళ)\b/i.test(cleanText))) {
+      if (ai.gender && ['male', 'female', 'other'].includes(ai.gender) && (allowUpdate || !slots.gender)) {
         slots.gender = ai.gender;
       }
-      if (Number(ai.weight_kg) >= 45 && Number(ai.weight_kg) <= 220 && !slots.weight_kg && (state === 'donor_weight' || /\b(kg|kilo|weight|वजन|బరువు)\b/i.test(cleanText))) {
+      if (Number(ai.weight_kg) >= 45 && Number(ai.weight_kg) <= 220 && (allowUpdate || !slots.weight_kg) && (state === 'donor_weight' || /\b(kg|kilo|weight|वजन|బరువు)\b/i.test(cleanText))) {
         slots.weight_kg = Number(ai.weight_kg);
       }
-      if (ai.blood_group && BLOOD_GROUPS.includes(ai.blood_group) && !slots.blood_group) slots.blood_group = ai.blood_group;
-      if (typeof ai.platelets_ok === 'boolean' && state === 'donor_platelets') {
+      if (ai.blood_group && BLOOD_GROUPS.includes(ai.blood_group) && (allowUpdate || !slots.blood_group)) {
+        slots.blood_group = ai.blood_group;
+      }
+      if (typeof ai.platelets_ok === 'boolean' && (state === 'donor_platelets' || /platelet|ప్లేట్|प्लेटलेट/i.test(cleanText))) {
         slots.platelets_ok = ai.platelets_ok;
+      }
+      if (ai.location_text && (allowUpdate || !slots.location?.lat)) {
+        const earlyLoc = await resolveLocation(null, ai.location_text);
+        if (earlyLoc.resolved && earlyLoc.lat) {
+          slots.location = earlyLoc;
+          slots.city = earlyLoc.city || earlyLoc.name;
+          slots.area = earlyLoc.area || ai.location_text || earlyLoc.city;
+        }
+      }
+      if (Number(ai.travel_radius_km) > 0 && (allowUpdate || !slots.travel_radius_km) && /\b(km|kilometer|kilometre|కిలోమీటర్|किलोमीटर)\b/i.test(cleanText)) {
+        slots.travel_radius_km = Number(ai.travel_radius_km);
       }
     }
   }
+
+  const finishVoiceDonorRegistration = async () => {
+    const saved = await persistDonorProfile(slots);
+    await save('donor_completed', { ...slots, donor_id: saved.donorId });
+
+    const statusLine = saved.health_clear
+      ? '🟢 *Status: ACTIVE* — Ready for live emergency alerts!'
+      : '⏸️ *Status: PAUSED (Health Hold)* — You can reactivate once fit.';
+
+    const waSuccessCard =
+      `🎉 *DONOR REGISTRATION COMPLETE!* 🩸\n━━━━━━━━━━━━━━━━━━━━\n` +
+      `Welcome to BloodNorms, *${saved.full_name}*!\n\n` +
+      `• 🩸 *Blood Group:* *${saved.blood_group}*${saved.platelets_ok ? ' (+ Platelets)' : ''}\n` +
+      `• 📍 *Area:* ${saved.area}, ${saved.city}\n` +
+      `• 🚗 *Travel Radius:* ${saved.travel_radius_km} KM\n` +
+      `• ${statusLine}\n\n` +
+      `You will receive emergency alerts via both *WhatsApp & Phone Call* whenever a nearby patient needs you.\n\n` +
+      `📱 *Manage Donor Profile:* https://bloodnorms.vercel.app/#/donor?donorId=${encodeURIComponent(saved.donorId || '')}`;
+
+    sendWhatsAppMessage(toWhatsAppDigits(phone), { text: waSuccessCard }).catch(() => {});
+    const spokenStatus = saved.health_clear
+      ? 'Your profile is now active for emergency alerts.'
+      : 'Your profile is saved with a temporary health pause until cleared.';
+    const englishFinale =
+      `Congratulations ${saved.full_name}! You are now registered as a BloodNorms ${saved.blood_group} donor in ${saved.area}, ${saved.city} within ${saved.travel_radius_km} kilometers. ${spokenStatus} We have sent your digital donor card to your WhatsApp right now. Thank you for saving lives!`;
+    const finalSpeech = await localizeVoiceAnnouncement(englishFinale, lang);
+    return {
+      hangup: true,
+      voicePrompt: mergeAnswerAndNextPrompt(aiRes?.directAnswer, finalSpeech),
+      lang,
+    };
+  };
+
+  const buildVoiceNext = async (nextState) => {
+    if (nextState === 'donor_completed') {
+      return finishVoiceDonorRegistration();
+    }
+    const prompt = mergeAnswerAndNextPrompt(
+      aiRes?.directAnswer,
+      defaultVoiceQuestionForState(nextState, slots, lang)
+    );
+    slots.history = [...(Array.isArray(slots.history) ? slots.history : []), { role: 'priya', text: prompt }].slice(-6);
+    await saveSession({
+      sessionKey,
+      channel: 'voice_ai',
+      phone,
+      state: nextState,
+      slots,
+      language: lang,
+    });
+    return {
+      voicePrompt: prompt,
+      hints: voiceHintsForDonorState(nextState),
+      speechTimeout: nextState === 'donor_name' || nextState === 'donor_city' ? 'auto' : '1',
+      lang,
+    };
+  };
 
   // 1. Optional Email (WhatsApp only)
   if (state === 'donor_email') {
@@ -400,14 +505,17 @@ async function handleDonorRegistrationTurn({
       if (isVoice) {
         return {
           hangup: true,
-          voicePrompt: copy.consentCancelled,
+          voicePrompt: aiRes?.directAnswer || copy.consentCancelled,
         };
       }
       return { text: 'Registration cancelled under DPDP Act 2023. Reply *Hi* anytime if you would like to join later!' };
     }
     if (!agreed) {
       if (isVoice) {
-        return { voicePrompt: aiRes?.reply || copy.askConsent };
+        const prompt = aiRes?.reply || copy.askConsent;
+        slots.history = [...(Array.isArray(slots.history) ? slots.history : []), { role: 'priya', text: prompt }].slice(-6);
+        await save('donor_consents');
+        return { voicePrompt: prompt, hints: voiceHintsForDonorState('donor_consents'), speechTimeout: '1', lang };
       }
       return {
         text: 'Please tap *Agree All* to continue registering as a BloodNorms volunteer donor:',
@@ -419,11 +527,7 @@ async function handleDonorRegistrationTurn({
     }
 
     if (isVoice) {
-      const next = resolveNextVoiceDonorState(slots);
-      await save(next);
-      return {
-        voicePrompt: defaultVoiceQuestionForState(next, slots, lang),
-      };
+      return buildVoiceNext(resolveNextVoiceDonorState(slots));
     }
     await save('donor_name');
     return {
@@ -433,22 +537,25 @@ async function handleDonorRegistrationTurn({
 
   // 3. Full Name
   if (state === 'donor_name') {
-    const directClean = cleanSpokenName(cleanText);
+    const directClean = askedQuestion ? '' : cleanSpokenName(cleanText);
     const aiName = aiRes?.ai?.full_name ? cleanSpokenName(aiRes.ai.full_name) : '';
     const name =
       directClean.length >= aiName.length && directClean.length >= 2 && directClean.length <= 45
         ? directClean
-        : (slots.full_name || aiName || directClean);
+        : (aiName || slots.full_name || directClean);
     if (!name || name.length < 2) {
+      const p = aiRes?.reply || copy.askName;
+      if (isVoice) {
+        slots.history = [...(Array.isArray(slots.history) ? slots.history : []), { role: 'priya', text: p }].slice(-6);
+        await save('donor_name');
+      }
       return isVoice
-        ? { voicePrompt: aiRes?.reply || copy.askName }
+        ? { voicePrompt: p, lang }
         : { text: 'Please enter your full name (at least 2 characters):' };
     }
     slots.full_name = name;
     if (isVoice) {
-      const next = resolveNextVoiceDonorState(slots);
-      await save(next);
-      return { voicePrompt: defaultVoiceQuestionForState(next, slots, lang) };
+      return buildVoiceNext(resolveNextVoiceDonorState(slots));
     }
     await save('donor_age');
     return {
@@ -459,23 +566,25 @@ async function handleDonorRegistrationTurn({
   // 4. Age (18–65 Rule BR-01)
   if (state === 'donor_age') {
     const rawAge = aiRes?.ai?.age ?? parseNumber(cleanText);
-    const age = slots.age || (rawAge ? Number(rawAge) : null);
+    const age = (rawAge ? Number(rawAge) : null) || slots.age;
     if (!age || age < 18 || age > 65) {
       if (rawAge && (Number(rawAge) < 18 || Number(rawAge) > 65)) {
         await save('ineligible_age');
         return isVoice
-          ? { hangup: true, voicePrompt: copy.ageIneligible(slots.full_name || 'friend') }
+          ? { hangup: true, voicePrompt: copy.ageIneligible(slots.full_name || 'friend'), lang }
           : { text: `🙏 ${copy.ageIneligible(slots.full_name || 'friend')}` };
       }
-      return isVoice
-        ? { voicePrompt: aiRes?.reply || copy.askAge(slots.full_name || 'friend') }
-        : { text: 'Please reply with your valid age in years (18–65), e.g. *26*:' };
+      if (isVoice) {
+        const p = aiRes?.reply || copy.askAge(slots.full_name || 'friend');
+        slots.history = [...(Array.isArray(slots.history) ? slots.history : []), { role: 'priya', text: p }].slice(-6);
+        await save('donor_age');
+        return { voicePrompt: p, speechTimeout: '1', lang };
+      }
+      return { text: 'Please reply with your valid age in years (18–65), e.g. *26*:' };
     }
     slots.age = Math.round(age);
     if (isVoice) {
-      const next = resolveNextVoiceDonorState(slots);
-      await save(next);
-      return { voicePrompt: defaultVoiceQuestionForState(next, slots, lang) };
+      return buildVoiceNext(resolveNextVoiceDonorState(slots));
     }
     await save('donor_gender');
     return {
@@ -490,24 +599,26 @@ async function handleDonorRegistrationTurn({
 
   // 5. Gender
   if (state === 'donor_gender') {
-    const g = slots.gender || aiRes?.ai?.gender || parseGender(buttonId || cleanText);
+    const g = aiRes?.ai?.gender || parseGender(buttonId || cleanText) || slots.gender;
     if (!g) {
-      return isVoice
-        ? { voicePrompt: aiRes?.reply || copy.askGender }
-        : {
-            text: 'Please choose your gender:',
-            buttons: [
-              { id: 'btn_gender_male', title: 'Male' },
-              { id: 'btn_gender_female', title: 'Female' },
-              { id: 'btn_gender_other', title: 'Other' },
-            ],
-          };
+      if (isVoice) {
+        const p = aiRes?.reply || copy.askGender;
+        slots.history = [...(Array.isArray(slots.history) ? slots.history : []), { role: 'priya', text: p }].slice(-6);
+        await save('donor_gender');
+        return { voicePrompt: p, hints: voiceHintsForDonorState('donor_gender'), speechTimeout: '1', lang };
+      }
+      return {
+        text: 'Please choose your gender:',
+        buttons: [
+          { id: 'btn_gender_male', title: 'Male' },
+          { id: 'btn_gender_female', title: 'Female' },
+          { id: 'btn_gender_other', title: 'Other' },
+        ],
+      };
     }
     slots.gender = g;
     if (isVoice) {
-      const next = resolveNextVoiceDonorState(slots);
-      await save(next);
-      return { voicePrompt: defaultVoiceQuestionForState(next, slots, lang) };
+      return buildVoiceNext(resolveNextVoiceDonorState(slots));
     }
     await save('donor_weight');
     return {
@@ -518,23 +629,25 @@ async function handleDonorRegistrationTurn({
   // 6. Weight (>= 45 kg Rule BR-01)
   if (state === 'donor_weight') {
     const rawW = aiRes?.ai?.weight_kg ?? parseNumber(cleanText);
-    const w = slots.weight_kg || (rawW ? Number(rawW) : null);
+    const w = (rawW ? Number(rawW) : null) || slots.weight_kg;
     if (!w || w < 20 || w > 250) {
-      return isVoice
-        ? { voicePrompt: aiRes?.reply || copy.askWeight }
-        : { text: 'Please enter a valid body weight in kg (e.g. *65*):' };
+      if (isVoice) {
+        const p = aiRes?.reply || copy.askWeight;
+        slots.history = [...(Array.isArray(slots.history) ? slots.history : []), { role: 'priya', text: p }].slice(-6);
+        await save('donor_weight');
+        return { voicePrompt: p, speechTimeout: '1', lang };
+      }
+      return { text: 'Please enter a valid body weight in kg (e.g. *65*):' };
     }
     if (w < 45) {
       await save('ineligible_weight');
       return isVoice
-        ? { hangup: true, voicePrompt: copy.weightIneligible }
+        ? { hangup: true, voicePrompt: copy.weightIneligible, lang }
         : { text: `🙏 ${copy.weightIneligible}` };
     }
     slots.weight_kg = w;
     if (isVoice) {
-      const next = resolveNextVoiceDonorState(slots);
-      await save(next);
-      return { voicePrompt: defaultVoiceQuestionForState(next, slots, lang) };
+      return buildVoiceNext(resolveNextVoiceDonorState(slots));
     }
     await save('donor_blood_group');
     return {
@@ -553,21 +666,23 @@ async function handleDonorRegistrationTurn({
     const rawBg = buttonId.startsWith('btn_donor_bg_')
       ? buttonId.replace('btn_donor_bg_', '')
       : cleanText;
-    const bg = slots.blood_group || aiRes?.ai?.blood_group || parseBloodGroup(rawBg, false);
+    const bg = aiRes?.ai?.blood_group || parseBloodGroup(rawBg, false) || slots.blood_group;
     if (!bg) {
-      return isVoice
-        ? { voicePrompt: aiRes?.reply || copy.askBloodGroup }
-        : {
-            text: 'Please choose your exact Blood Group:',
-            listTitle: 'Select Blood Group',
-            listItems: BLOOD_GROUPS.map((g) => ({ id: `btn_donor_bg_${g}`, title: g })),
-          };
+      if (isVoice) {
+        const p = aiRes?.reply || copy.askBloodGroup;
+        slots.history = [...(Array.isArray(slots.history) ? slots.history : []), { role: 'priya', text: p }].slice(-6);
+        await save('donor_blood_group');
+        return { voicePrompt: p, hints: voiceHintsForDonorState('donor_blood_group'), speechTimeout: '1', lang };
+      }
+      return {
+        text: 'Please choose your exact Blood Group:',
+        listTitle: 'Select Blood Group',
+        listItems: BLOOD_GROUPS.map((g) => ({ id: `btn_donor_bg_${g}`, title: g })),
+      };
     }
     slots.blood_group = bg;
     if (isVoice) {
-      const next = resolveNextVoiceDonorState(slots);
-      await save(next);
-      return { voicePrompt: defaultVoiceQuestionForState(next, slots, lang) };
+      return buildVoiceNext(resolveNextVoiceDonorState(slots));
     }
     await save('donor_platelets');
     return {
@@ -589,78 +704,83 @@ async function handleDonorRegistrationTurn({
     else choice = parseYesNo(cleanText);
 
     if (choice === null) {
-      return isVoice
-        ? { voicePrompt: aiRes?.reply || copy.askPlatelets(slots.blood_group || '') }
-        : {
-            text: 'Please tap Yes or No for platelet donations:',
-            buttons: [
-              { id: 'btn_platelets_yes', title: '✅ Yes, Willing' },
-              { id: 'btn_platelets_no', title: '❌ Whole Blood Only' },
-            ],
-          };
+      if (isVoice) {
+        const p = aiRes?.reply || copy.askPlatelets(slots.blood_group || '');
+        slots.history = [...(Array.isArray(slots.history) ? slots.history : []), { role: 'priya', text: p }].slice(-6);
+        await save('donor_platelets');
+        return { voicePrompt: p, hints: voiceHintsForDonorState('donor_platelets'), speechTimeout: '1', lang };
+      }
+      return {
+        text: 'Please tap Yes or No for platelet donations:',
+        buttons: [
+          { id: 'btn_platelets_yes', title: '✅ Yes, Willing' },
+          { id: 'btn_platelets_no', title: '❌ Whole Blood Only' },
+        ],
+      };
     }
     slots.platelets_ok = choice;
     slots.health_answers = slots.health_answers || {};
-    await save('donor_health_1');
-    return isVoice
-      ? { voicePrompt: buildHealthBatchPrompt(1, true, lang) }
-      : buildHealthBatchPrompt(1, false, lang);
-  }
-
-  // 9. Health Quick-Check Part 1 (Questions 1–5)
-  if (state === 'donor_health_1') {
-    const choice = parseHealthBatchChoice(cleanText, buttonId, 1, aiRes?.ai);
-    if (!choice) {
-      return isVoice
-        ? { voicePrompt: aiRes?.reply || copy.askHealth1 }
-        : buildHealthBatchPrompt(1, false, lang);
-    }
-
-    const isClear = choice === 'clear';
-    slots.health_answers = slots.health_answers || {};
-    slots.health_answers.batch1_clear = isClear;
-    if (!isClear) slots.health_clear = false;
-    await save('donor_health_2');
-
-    if (!isClear && isVoice) {
-      return { voicePrompt: `${copy.healthPauseNote} ${copy.askHealth2}` };
-    }
-    return isVoice
-      ? { voicePrompt: buildHealthBatchPrompt(2, true, lang) }
-      : buildHealthBatchPrompt(2, false, lang);
-  }
-
-  // 10. Health Quick-Check Part 2 (Questions 6–10)
-  if (state === 'donor_health_2') {
-    const choice = parseHealthBatchChoice(cleanText, buttonId, 2, aiRes?.ai);
-    if (!choice) {
-      return isVoice
-        ? { voicePrompt: aiRes?.reply || copy.askHealth2 }
-        : buildHealthBatchPrompt(2, false, lang);
-    }
-
-    const isClear = choice === 'clear';
-    slots.health_answers = slots.health_answers || {};
-    slots.health_answers.batch2_clear = isClear;
-    slots.health_clear = Boolean(slots.health_answers.batch1_clear && isClear);
-    await save('donor_city');
     if (isVoice) {
-      return { voicePrompt: copy.askLocation };
+      return buildVoiceNext(resolveNextVoiceDonorState(slots));
     }
+    await save('donor_health');
+    return buildHealthCheckPrompt(slots.gender, false, lang);
+  }
+
+  // 9. Unified Gender-Aware Health Quick-Check (Single Step!)
+  if (state === 'donor_health' || state === 'donor_health_1' || state === 'donor_health_2') {
+    const choice = askedQuestion ? null : parseHealthChoice(cleanText, buttonId, aiRes?.ai);
+    if (!choice) {
+      if (isVoice) {
+        const p = aiRes?.reply || copy.askHealth(slots.gender);
+        slots.history = [...(Array.isArray(slots.history) ? slots.history : []), { role: 'priya', text: p }].slice(-6);
+        await save('donor_health');
+        return { voicePrompt: p, hints: voiceHintsForDonorState('donor_health'), speechTimeout: '1', lang };
+      }
+      return buildHealthCheckPrompt(slots.gender, false, lang);
+    }
+
+    const isClear = choice === 'clear';
+    slots.health_answers = {
+      ...(slots.health_answers || {}),
+      quick_check_clear: isClear,
+      gender_screened: slots.gender || 'male',
+    };
+    slots.health_clear = isClear;
+
+    if (isVoice) {
+      const next = resolveNextVoiceDonorState(slots);
+      if (next === 'donor_completed') {
+        return finishVoiceDonorRegistration();
+      }
+      const q = mergeAnswerAndNextPrompt(
+        aiRes?.directAnswer,
+        isClear ? defaultVoiceQuestionForState(next, slots, lang) : `${copy.healthPauseNote} ${defaultVoiceQuestionForState(next, slots, lang)}`
+      );
+      slots.history = [...(Array.isArray(slots.history) ? slots.history : []), { role: 'priya', text: q }].slice(-6);
+      await save(next);
+      return { voicePrompt: q, hints: voiceHintsForDonorState(next), speechTimeout: next === 'donor_city' ? 'auto' : '1', lang };
+    }
+    await save('donor_city');
     return {
       text:
         `📍 *Step 7 of 7 — City & Area*\n━━━━━━━━━━━━━━━━━━━━\n` +
-        `Please send your *📍 WhatsApp Location Pin* (📎 → Location) OR type your *City, Area, or 6-digit Pincode* *(e.g. Madhapur Hyderabad or 500081)*:`,
+        `Please send your *📍 WhatsApp Location Pin* (📎 → Location) OR type your *City, Area, or 6-digit Pincode* *(e.g. Vizag MVP Colony or 500081)*:`,
     };
   }
 
   // 11. City & Area (or WhatsApp GPS Pin)
   if (state === 'donor_city') {
-    const locQuery = aiRes?.ai?.location_text || cleanText;
-    const loc = await resolveLocation(locationObj, locQuery);
+    const locQuery = aiRes?.ai?.location_text || (askedQuestion ? '' : cleanText);
+    const loc = locQuery || locationObj ? await resolveLocation(locationObj, locQuery) : { resolved: false };
     if (!loc.resolved || !loc.lat) {
+      const p = mergeAnswerAndNextPrompt(aiRes?.directAnswer, copy.locationUnclear);
+      if (isVoice) {
+        slots.history = [...(Array.isArray(slots.history) ? slots.history : []), { role: 'priya', text: p }].slice(-6);
+        await save('donor_city');
+      }
       return isVoice
-        ? { voicePrompt: aiRes?.reply || copy.locationUnclear }
+        ? { voicePrompt: p, hints: voiceHintsForDonorState('donor_city'), speechTimeout: 'auto', lang }
         : {
             text: 'Could not locate that exact address. Please share your *📍 WhatsApp Location Pin* (📎 → Location) or enter your *City + Area / Pincode*:',
           };
@@ -668,13 +788,11 @@ async function handleDonorRegistrationTurn({
     slots.location = loc;
     slots.city = loc.city || loc.name;
     slots.area = loc.area || locQuery || loc.city;
-    await save('donor_radius');
 
     if (isVoice) {
-      return {
-        voicePrompt: copy.askRadius(slots.area, slots.city),
-      };
+      return buildVoiceNext(resolveNextVoiceDonorState(slots));
     }
+    await save('donor_radius');
     return {
       text: `📍 Area mapped: *${slots.area}, ${slots.city}* ✅\n\nWhat is your *Maximum Travel Radius* for emergency blood alerts?`,
       listTitle: 'Choose Travel Radius',
@@ -699,7 +817,15 @@ async function handleDonorRegistrationTurn({
 
     if (!km || km < 1 || km > 200) {
       return isVoice
-        ? { voicePrompt: aiRes?.reply || copy.askRadius(slots.area || '', slots.city || 'India') }
+        ? {
+            voicePrompt: mergeAnswerAndNextPrompt(
+              aiRes?.directAnswer,
+              copy.askRadius(slots.area || '', slots.city || 'India')
+            ),
+            hints: voiceHintsForDonorState('donor_radius'),
+            speechTimeout: '1',
+            lang,
+          }
         : {
             text: 'Please choose your travel limit:',
             listTitle: 'Choose Travel Radius',
@@ -711,12 +837,16 @@ async function handleDonorRegistrationTurn({
       Math.abs(curr - km) < Math.abs(prev - km) ? curr : prev
     );
 
+    if (isVoice) {
+      return finishVoiceDonorRegistration();
+    }
+
     const saved = await persistDonorProfile(slots);
     await save('donor_completed', { ...slots, donor_id: saved.donorId });
 
     const statusLine = saved.health_clear
       ? '🟢 *Status: ACTIVE* — Ready for live emergency alerts!'
-      : '⏸️ *Status: PAUSED (Clinical Cooling Period)* — You can reactivate once fit.';
+      : '⏸️ *Status: PAUSED (Health Hold)* — You can reactivate once fit.';
 
     const waSuccessCard =
       `🎉 *DONOR REGISTRATION COMPLETE!* 🩸\n━━━━━━━━━━━━━━━━━━━━\n` +
@@ -726,21 +856,7 @@ async function handleDonorRegistrationTurn({
       `• 🚗 *Travel Radius:* ${saved.travel_radius_km} KM\n` +
       `• ${statusLine}\n\n` +
       `You will receive emergency alerts via both *WhatsApp & Phone Call* whenever a nearby patient needs you.\n\n` +
-      `📱 *Manage Donor Profile:* https://bloodnorms.vercel.app/#/donor`;
-
-    if (isVoice) {
-      sendWhatsAppMessage(toWhatsAppDigits(phone), { text: waSuccessCard }).catch(() => {});
-      const spokenStatus = saved.health_clear
-        ? 'Your profile is now active for emergency alerts.'
-        : 'Your profile is saved with a temporary health pause until cleared.';
-      const englishFinale =
-        `Congratulations ${saved.full_name}! You are now registered as a BloodNorms ${saved.blood_group} donor in ${saved.area}, ${saved.city} within ${saved.travel_radius_km} kilometers. ${spokenStatus} We have sent your digital donor card to your WhatsApp right now. Thank you for saving lives!`;
-      const finalSpeech = await localizeVoiceAnnouncement(englishFinale, lang);
-      return {
-        hangup: true,
-        voicePrompt: finalSpeech,
-      };
-    }
+      `📱 *Manage Donor Profile:* https://bloodnorms.vercel.app/#/donor?donorId=${encodeURIComponent(saved.donorId || '')}`;
 
     return { text: waSuccessCard };
   }
@@ -751,7 +867,8 @@ async function handleDonorRegistrationTurn({
 }
 
 module.exports = {
-  HEALTH_QUESTIONS,
+  HEALTH_ITEMS,
+  getHealthQuestionsForGender,
   startDonorRegistration,
   handleDonorRegistrationTurn,
   persistDonorProfile,

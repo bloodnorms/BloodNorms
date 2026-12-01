@@ -16,7 +16,8 @@ import 'donor_profile_screen.dart';
 
 class DonorHomeScreen extends StatefulWidget {
   final int initialTab;
-  const DonorHomeScreen({super.key, this.initialTab = 0});
+  final String? donorId;
+  const DonorHomeScreen({super.key, this.initialTab = 0, this.donorId});
 
   @override
   State<DonorHomeScreen> createState() => _DonorHomeScreenState();
@@ -24,6 +25,7 @@ class DonorHomeScreen extends StatefulWidget {
 
 class _DonorHomeScreenState extends State<DonorHomeScreen> {
   late int _currentTabIndex;
+  bool _isResolvingLink = false;
   bool _isAvailable = true;
   int _donationsCount = 0;
   String? _donorId;
@@ -37,6 +39,7 @@ class _DonorHomeScreenState extends State<DonorHomeScreen> {
   void initState() {
     super.initState();
     _currentTabIndex = widget.initialTab;
+    _isResolvingLink = widget.donorId != null && widget.donorId!.trim().isNotEmpty;
     _loadDonorStats();
   }
 
@@ -51,7 +54,14 @@ class _DonorHomeScreenState extends State<DonorHomeScreen> {
   Future<void> _loadDonorStats() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final dId = prefs.getString('current_donor_id');
+      final incomingId = widget.donorId?.trim();
+      if (incomingId != null && incomingId.isNotEmpty) {
+        await prefs.setString('current_donor_id', incomingId);
+        if (mounted) setState(() => _isResolvingLink = false);
+      }
+      final dId = (incomingId != null && incomingId.isNotEmpty)
+          ? incomingId
+          : prefs.getString('current_donor_id');
       _donorId = dId;
 
       if (dId == null || dId.isEmpty) {
@@ -63,6 +73,7 @@ class _DonorHomeScreenState extends State<DonorHomeScreen> {
 
       final savedName = prefs.getString('current_donor_name') ?? 'Donor';
       final savedGroup = prefs.getString('current_donor_blood_group') ?? 'O+';
+      String? donorPhone = prefs.getString('current_donor_phone');
       if (mounted) {
         setState(() {
           _donorName = savedName;
@@ -72,18 +83,32 @@ class _DonorHomeScreenState extends State<DonorHomeScreen> {
 
       final donorData = await SupabaseService().getDonor(dId);
       if (donorData != null && mounted) {
+        final realName = (donorData['full_name'] ?? donorData['first_name'] ?? savedName).toString();
+        final realPhone = (donorData['phone'] ?? '').toString();
+        final waPhone = (donorData['whatsapp_number'] ?? '').toString();
+        if (realPhone.isNotEmpty) {
+          donorPhone = realPhone;
+        } else if (waPhone.isNotEmpty) {
+          donorPhone = waPhone;
+        }
+        final realGroup = (donorData['blood_group'] ?? savedGroup).toString();
+        await prefs.setString('current_donor_name', realName);
+        if (realPhone.isNotEmpty) await prefs.setString('current_donor_phone', realPhone);
+        await prefs.setString('current_donor_blood_group', realGroup);
         setState(() {
-          _donorName =
-              donorData['full_name'] ?? donorData['first_name'] ?? savedName;
-          _donorGroup = donorData['blood_group'] ?? savedGroup;
+          _donorName = realName;
+          _donorGroup = realGroup;
           _isAvailable = (donorData['state'] != 'paused');
           _donationsCount =
               (donorData['donations_count'] as num?)?.toInt() ?? 0;
         });
       }
 
-      final alerts =
-          await SupabaseService().getDonorAlerts(bloodGroup: _donorGroup);
+      final alerts = await SupabaseService().getDonorAlerts(
+        bloodGroup: _donorGroup,
+        donorId: _donorId,
+        excludePhone: donorPhone,
+      );
       if (alerts.isNotEmpty && mounted) {
         final first = alerts.first;
         setState(() {
@@ -95,6 +120,7 @@ class _DonorHomeScreenState extends State<DonorHomeScreen> {
     } catch (e) {
       debugPrint('Error loading donor stats: $e');
     }
+    if (mounted) setState(() => _isResolvingLink = false);
   }
 
   Future<void> _toggleAvailability(bool val) async {
@@ -109,7 +135,9 @@ class _DonorHomeScreenState extends State<DonorHomeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: BrandColors.surfaceSoft,
-      body: IndexedStack(
+      body: _isResolvingLink
+          ? const Center(child: CircularProgressIndicator(color: BrandColors.primaryAction))
+          : IndexedStack(
         index: _currentTabIndex,
         children: [
           DonorHomeTabView(

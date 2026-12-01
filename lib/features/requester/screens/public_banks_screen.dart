@@ -23,7 +23,18 @@ import '../widgets/bank_inventory_card.dart';
 import '../widgets/public_banks_map_widget.dart';
 
 class PublicBanksScreen extends StatefulWidget {
-  const PublicBanksScreen({super.key});
+  final double? initialLat;
+  final double? initialLng;
+  final String? initialPlace;
+  final String? initialBloodGroup;
+
+  const PublicBanksScreen({
+    super.key,
+    this.initialLat,
+    this.initialLng,
+    this.initialPlace,
+    this.initialBloodGroup,
+  });
 
   @override
   State<PublicBanksScreen> createState() => _PublicBanksScreenState();
@@ -39,11 +50,24 @@ class _PublicBanksScreenState extends State<PublicBanksScreen> {
   double _centerLng = AppConstants.defaultLng;
   String _activeCityLabel = 'India';
 
+  bool get _isCentroid =>
+      (_centerLat - AppConstants.defaultLat).abs() < 0.001 &&
+      (_centerLng - AppConstants.defaultLng).abs() < 0.001;
+
   @override
   void initState() {
     super.initState();
     _mapController = MapController();
-    _initLocationAndFetch();
+    if (widget.initialLat != null && widget.initialLng != null) {
+      _centerLat = widget.initialLat!;
+      _centerLng = widget.initialLng!;
+      _activeCityLabel = (widget.initialPlace?.trim().isNotEmpty == true)
+          ? widget.initialPlace!.trim()
+          : 'Selected Area';
+      _fetchBanks();
+    } else {
+      _initLocationAndFetch();
+    }
   }
 
   @override
@@ -67,20 +91,26 @@ class _PublicBanksScreenState extends State<PublicBanksScreen> {
 
   Future<void> _fetchBanks() async {
     setState(() => _isLoading = true);
-    final results = await SupabaseService().getNearestBanks(
-      lat: _centerLat,
-      lng: _centerLng,
-    );
+    final results = _isCentroid
+        ? <BloodBankModel>[]
+        : await SupabaseService().getNearestBanks(
+            lat: _centerLat,
+            lng: _centerLng,
+            bloodGroup: widget.initialBloodGroup,
+          );
     if (mounted) {
       setState(() {
         _banks = results;
         _isLoading = false;
       });
-      if (_centerLat != AppConstants.defaultLat || _centerLng != AppConstants.defaultLng) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
         try {
-          _mapController.move(LatLng(_centerLat, _centerLng), 12.0);
+          _mapController.move(
+            LatLng(_centerLat, _centerLng),
+            _isCentroid ? 4.8 : 12.5,
+          );
         } catch (_) {}
-      }
+      });
     }
   }
 
@@ -161,6 +191,8 @@ class _PublicBanksScreenState extends State<PublicBanksScreen> {
                           cityPoint: cityPoint,
                           banks: _banks,
                           selectedBankIndex: _selectedBankIndex,
+                          initialZoom: _isCentroid ? 4.8 : 12.5,
+                          showCenterPin: !_isCentroid,
                           onBankSelected: (idx) => setState(() => _selectedBankIndex = idx),
                         ),
                         const SizedBox(height: 20),

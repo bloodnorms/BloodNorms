@@ -7,16 +7,28 @@ import 'package:flutter/material.dart';
 import '../../../../../shared/constants/blood_groups.dart';
 import 'onboarding_assist_card.dart';
 
-/// Step 3: Bio Details (Name and Weight)
+/// Step 3: Bio Details (Name, Gender, Age, and Weight)
 class OnboardingBioStep extends StatelessWidget {
   final TextEditingController nameController;
+  final TextEditingController ageController;
   final TextEditingController weightController;
+  final String gender;
+  final ValueChanged<String> onGenderChanged;
 
   const OnboardingBioStep({
     super.key,
     required this.nameController,
+    required this.ageController,
     required this.weightController,
+    required this.gender,
+    required this.onGenderChanged,
   });
+
+  static const List<({String code, String label, IconData icon})> _genderOptions = [
+    (code: 'male', label: 'Male', icon: Icons.male_rounded),
+    (code: 'female', label: 'Female', icon: Icons.female_rounded),
+    (code: 'other', label: 'Other', icon: Icons.transgender_rounded),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -25,9 +37,9 @@ class OnboardingBioStep extends StatelessWidget {
       children: [
         const Md3AssistCard(
           icon: Icons.monitor_weight_outlined,
-          title: 'Rule BR-01: Health Eligibility',
+          title: 'Rule BR-01: Donor Profile & Eligibility',
           description:
-              'Donors must be aged 18–65 and weigh at least 45 kg to safely donate whole blood without hypovolemic risk.',
+              'Donors must be aged 18–65 and weigh at least 45 kg. Your gender ensures the quick health check only asks relevant questions.',
           badgeText: 'Medical Rule',
         ),
         const SizedBox(height: 24),
@@ -78,54 +90,162 @@ class OnboardingBioStep extends StatelessWidget {
         ),
         const SizedBox(height: 20),
         const Text(
-          'Weight (in kg)',
+          'Gender',
           style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w600,
             color: Color(0xFF1E232A),
           ),
         ),
-        const SizedBox(height: 8),
-        Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFE9ECEF), width: 1.0),
-          ),
-          child: TextFormField(
-            controller: weightController,
-            keyboardType: TextInputType.number,
-            style: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-              color: Color(0xFF181C2E),
+        const SizedBox(height: 10),
+        Row(
+          children: _genderOptions.map((opt) {
+            final isSel = gender.toLowerCase() == opt.code;
+            return Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(right: opt.code == 'other' ? 0 : 8),
+                child: GestureDetector(
+                  onTap: () => onGenderChanged(opt.code),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 150),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    decoration: BoxDecoration(
+                      color: isSel ? const Color(0xFF181C2E) : Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: isSel ? const Color(0xFF181C2E) : const Color(0xFFE9ECEF),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          opt.icon,
+                          size: 17,
+                          color: isSel ? Colors.white : const Color(0xFF495057),
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          opt.label,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: isSel ? FontWeight.bold : FontWeight.w500,
+                            color: isSel ? Colors.white : const Color(0xFF495057),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 20),
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Age (Years)',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF1E232A),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFFE9ECEF), width: 1.0),
+                    ),
+                    child: TextFormField(
+                      controller: ageController,
+                      keyboardType: TextInputType.number,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF181C2E),
+                      ),
+                      decoration: const InputDecoration(
+                        hintText: 'e.g. 25',
+                        hintStyle: TextStyle(
+                          fontSize: 14,
+                          color: Color(0xFFADB5BD),
+                          fontWeight: FontWeight.normal,
+                        ),
+                        suffixText: 'yrs  ',
+                        suffixStyle: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF181C2E),
+                        ),
+                        border: InputBorder.none,
+                        contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-            decoration: const InputDecoration(
-              hintText: 'e.g. 65',
-              hintStyle: TextStyle(
-                fontSize: 14,
-                color: Color(0xFFADB5BD),
-                fontWeight: FontWeight.normal,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Weight (kg)',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF1E232A),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFFE9ECEF), width: 1.0),
+                    ),
+                    child: TextFormField(
+                      controller: weightController,
+                      keyboardType: TextInputType.number,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF181C2E),
+                      ),
+                      decoration: const InputDecoration(
+                        hintText: 'e.g. 65',
+                        hintStyle: TextStyle(
+                          fontSize: 14,
+                          color: Color(0xFFADB5BD),
+                          fontWeight: FontWeight.normal,
+                        ),
+                        suffixText: 'kg  ',
+                        suffixStyle: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF181C2E),
+                        ),
+                        border: InputBorder.none,
+                        contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              prefixIcon: Icon(
-                Icons.fitness_center_rounded,
-                size: 20,
-                color: Color(0xFF757575),
-              ),
-              suffixText: 'kg  ',
-              suffixStyle: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF181C2E),
-              ),
-              border: InputBorder.none,
-              contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
             ),
-          ),
+          ],
         ),
         const SizedBox(height: 6),
         const Text(
-          'Minimum 45 kg required per clinical norms',
+          'Age 18–65 yrs & minimum 45 kg required per clinical norms',
           style: TextStyle(fontSize: 12, color: Color(0xFF757575)),
         ),
         const SizedBox(height: 24),

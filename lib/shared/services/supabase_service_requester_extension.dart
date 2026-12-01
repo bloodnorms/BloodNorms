@@ -15,6 +15,8 @@ extension SupabaseServiceRequesterExtension on SupabaseService {
     required String bloodGroup,
     bool allowCompatible = true,
     double radiusKm = 30.0,
+    String? excludePhone,
+    bool redactPhone = true,
   }) =>
       BloodRequestService().findNearbyDonors(
         lat: lat,
@@ -22,6 +24,8 @@ extension SupabaseServiceRequesterExtension on SupabaseService {
         bloodGroup: bloodGroup,
         allowCompatible: allowCompatible,
         radiusKm: radiusKm,
+        excludePhone: excludePhone,
+        redactPhone: redactPhone,
       );
 
   Future<String> createRequest({
@@ -57,8 +61,18 @@ extension SupabaseServiceRequesterExtension on SupabaseService {
         allowCompatible: allowCompatible,
       );
 
-  Future<List<DonorCardModel>> getRequestContacts(String requestId) =>
-      BloodRequestService().getRequestContacts(requestId);
+  Future<List<DonorCardModel>> getRequestContacts(
+    String requestId, {
+    String? excludePhone,
+    double? hospitalLat,
+    double? hospitalLng,
+  }) =>
+      BloodRequestService().getRequestContacts(
+        requestId,
+        excludePhone: excludePhone,
+        hospitalLat: hospitalLat,
+        hospitalLng: hospitalLng,
+      );
 
   Stream<Map<String, dynamic>?> streamRequest(String requestId) =>
       BloodRequestService().streamRequest(requestId);

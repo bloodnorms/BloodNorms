@@ -5,8 +5,10 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../shared/constants/app_constants.dart';
 import '../../../shared/models/donor_card_model.dart';
 import '../../../shared/services/backend_dispatch_client.dart';
+import '../../../shared/services/location_service.dart';
 import '../../../shared/services/supabase_service.dart';
 import 'prescription_slip_service.dart';
 import 'request_lifecycle_service.dart';
@@ -19,17 +21,24 @@ class BloodRequestService {
 
   SupabaseClient? get _client => SupabaseService().client;
 
-  /// Find nearby eligible donors via RPC or live table query
+  /// Find nearby eligible donors via live geo query or RPC fallback
   Future<List<DonorCardModel>> findNearbyDonors({
     required double lat,
     required double lng,
     required String bloodGroup,
     bool allowCompatible = true,
     double radiusKm = 30.0,
+    String? excludePhone,
+    bool redactPhone = true,
   }) =>
       RequestSearchService().findNearbyDonors(
-        lat: lat, lng: lng, bloodGroup: bloodGroup,
-        allowCompatible: allowCompatible, radiusKm: radiusKm,
+        lat: lat,
+        lng: lng,
+        bloodGroup: bloodGroup,
+        allowCompatible: allowCompatible,
+        radiusKm: radiusKm,
+        excludePhone: excludePhone,
+        redactPhone: redactPhone,
       );
 
   /// Create blood emergency request and trigger automated donor dispatch
@@ -51,10 +60,28 @@ class BloodRequestService {
   }) async {
     String formattedPhone = requesterPhone.replaceAll(RegExp(r'[^0-9+]'), '');
     if (!formattedPhone.startsWith('+')) {
-      if (formattedPhone.length == 10) {
+      if (formattedPhone.length == 11 && formattedPhone.startsWith('0')) {
+        formattedPhone = '+91${formattedPhone.substring(1)}';
+      } else if (formattedPhone.length == 10) {
         formattedPhone = '+91$formattedPhone';
       } else if (formattedPhone.startsWith('91') && formattedPhone.length == 12) {
         formattedPhone = '+$formattedPhone';
+      }
+    }
+
+    final cleanNote = (note != null && note.trim().isNotEmpty) ? note.trim() : null;
+
+    double effectiveLat = lat;
+    double effectiveLng = lng;
+    if ((effectiveLat - AppConstants.defaultLat).abs() < 0.001 &&
+        (effectiveLng - AppConstants.defaultLng).abs() < 0.001) {
+      final query = hospitalArea.isNotEmpty && hospitalArea != hospitalName
+          ? '$hospitalName, $hospitalArea'
+          : hospitalName;
+      final geocoded = await LocationService.searchPlace(query);
+      if (geocoded.isNotEmpty) {
+        effectiveLat = geocoded.first.lat;
+        effectiveLng = geocoded.first.lng;
       }
     }
 
@@ -69,21 +96,22 @@ class BloodRequestService {
               : (requesterName.isNotEmpty ? requesterName : 'Patient'),
           'patient_age': patientAge ?? 35,
           'relation': 'family',
-          'requester_relation': 'family',
+          'reason': 'Emergency medical need',
           'blood_group': bloodGroup,
           'component': component,
           'units_needed': unitsNeeded,
           'urgency': urgency,
           'needed_by': DateTime.now().add(const Duration(hours: 4)).toIso8601String(),
           'hospital_name': hospitalName,
-          'hospital_lat': lat,
-          'hospital_lng': lng,
+          'hospital_lat': effectiveLat,
+          'hospital_lng': effectiveLng,
           'hospital_area': hospitalArea,
           'requester_name': requesterName,
           'requester_phone': formattedPhone,
           'allow_compatible': allowCompatible,
-          'message_text': note,
-          'note': note,
+          if (cleanNote != null) 'message_text': cleanNote,
+          'origin': 'web',
+          'current_ring_km': 30.0,
           'status': 'searching',
         }).select('id').single();
 
@@ -92,8 +120,8 @@ class BloodRequestService {
           try {
             await client.rpc('dispatch_request_to_donors', params: {
               'p_request_id': reqId,
-              'p_hospital_lat': lat,
-              'p_hospital_lng': lng,
+              'p_hospital_lat': effectiveLat,
+              'p_hospital_lng': effectiveLng,
               'p_blood_group': bloodGroup,
               'p_allow_compatible': allowCompatible,
               'p_radius_km': 30.0,
@@ -115,8 +143,18 @@ class BloodRequestService {
   }
 
   /// Get contacts for an active request
-  Future<List<DonorCardModel>> getRequestContacts(String requestId) =>
-      RequestSearchService().getRequestContacts(requestId);
+  Future<List<DonorCardModel>> getRequestContacts(
+    String requestId, {
+    String? excludePhone,
+    double? hospitalLat,
+    double? hospitalLng,
+  }) =>
+      RequestSearchService().getRequestContacts(
+        requestId,
+        excludePhone: excludePhone,
+        hospitalLat: hospitalLat,
+        hospitalLng: hospitalLng,
+      );
 
   /// Realtime stream for request row
   Stream<Map<String, dynamic>?> streamRequest(String requestId) {

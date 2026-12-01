@@ -52,7 +52,15 @@ GoRouter createRouter({
       ),
       GoRoute(
         path: '/banks',
-        builder: (context, state) => const BanksListScreen(),
+        builder: (context, state) {
+          final q = state.uri.queryParameters;
+          return BanksListScreen(
+            initialLat: double.tryParse(q['lat'] ?? ''),
+            initialLng: double.tryParse(q['lng'] ?? ''),
+            initialPlace: q['place'],
+            initialBloodGroup: q['bg'],
+          );
+        },
       ),
       GoRoute(
         path: '/details',
@@ -87,25 +95,45 @@ GoRouter createRouter({
       // 2. Public Banks Directory (/b)
       GoRoute(
         path: '/b',
-        builder: (context, state) => const PublicBanksScreen(),
+        builder: (context, state) {
+          final q = state.uri.queryParameters;
+          return PublicBanksScreen(
+            initialLat: double.tryParse(q['lat'] ?? ''),
+            initialLng: double.tryParse(q['lng'] ?? ''),
+            initialPlace: q['place'],
+            initialBloodGroup: q['bg'],
+          );
+        },
       ),
 
       // 3. Donor App
       GoRoute(
         path: '/donor',
-        builder: (context, state) => const DonorHomeScreen(initialTab: 0),
+        builder: (context, state) => DonorHomeScreen(
+          initialTab: 0,
+          donorId: state.uri.queryParameters['donorId'],
+        ),
       ),
       GoRoute(
         path: '/donor/alerts',
-        builder: (context, state) => const DonorHomeScreen(initialTab: 1),
+        builder: (context, state) => DonorHomeScreen(
+          initialTab: 1,
+          donorId: state.uri.queryParameters['donorId'],
+        ),
       ),
       GoRoute(
         path: '/donor/camps',
-        builder: (context, state) => const DonorHomeScreen(initialTab: 2),
+        builder: (context, state) => DonorHomeScreen(
+          initialTab: 2,
+          donorId: state.uri.queryParameters['donorId'],
+        ),
       ),
       GoRoute(
         path: '/donor/profile',
-        builder: (context, state) => const DonorHomeScreen(initialTab: 3),
+        builder: (context, state) => DonorHomeScreen(
+          initialTab: 3,
+          donorId: state.uri.queryParameters['donorId'],
+        ),
       ),
       GoRoute(
         path: '/donor/onboarding',

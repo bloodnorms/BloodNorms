@@ -8,11 +8,15 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../../shared/constants/app_constants.dart';
+import '../../../shared/constants/blood_groups.dart';
 import '../../../shared/i18n/app_localizations.dart';
+import '../../../shared/services/location_service.dart';
 import '../../../shared/services/supabase_service.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
 import '../../../shared/widgets/app_pill_button.dart';
+import '../../../shared/widgets/app_text_field.dart';
 import '../../../shared/widgets/screen_header.dart';
 import '../../../shared/widgets/speech_bubble.dart';
 import '../providers/request_flow_provider.dart';
@@ -20,7 +24,18 @@ import '../widgets/bank_inventory_card.dart';
 import '../widgets/banks_map_widget.dart';
 
 class BanksListScreen extends StatefulWidget {
-  const BanksListScreen({super.key});
+  final double? initialLat;
+  final double? initialLng;
+  final String? initialPlace;
+  final String? initialBloodGroup;
+
+  const BanksListScreen({
+    super.key,
+    this.initialLat,
+    this.initialLng,
+    this.initialPlace,
+    this.initialBloodGroup,
+  });
 
   @override
   State<BanksListScreen> createState() => _BanksListScreenState();
@@ -30,27 +45,121 @@ class _BanksListScreenState extends State<BanksListScreen> {
   List<BloodBankModel> _banks = [];
   bool _isLoading = true;
   late final MapController _mapController;
+  final TextEditingController _searchController = TextEditingController();
   int? _selectedBankIndex;
+  late double _centerLat;
+  late double _centerLng;
+  late String _activePlaceLabel;
+
+  bool get _isCentroid =>
+      (_centerLat - AppConstants.defaultLat).abs() < 0.001 &&
+      (_centerLng - AppConstants.defaultLng).abs() < 0.001;
 
   @override
   void initState() {
     super.initState();
     _mapController = MapController();
-    _loadBanks();
+
+    final flow = globalRequestFlow.state;
+    if (widget.initialLat != null && widget.initialLng != null) {
+      _centerLat = widget.initialLat!;
+      _centerLng = widget.initialLng!;
+      _activePlaceLabel = (widget.initialPlace?.trim().isNotEmpty == true)
+          ? widget.initialPlace!.trim()
+          : 'Selected Area';
+      globalRequestFlow.setLocation(
+        lat: _centerLat,
+        lng: _centerLng,
+        label: _activePlaceLabel,
+      );
+      final parsedBg = BloodGroup.fromString(widget.initialBloodGroup);
+      if (parsedBg != null) {
+        globalRequestFlow.setBloodGroup(parsedBg);
+      }
+      _loadBanksForCenter();
+    } else {
+      _centerLat = flow.lat;
+      _centerLng = flow.lng;
+      _activePlaceLabel = flow.placeLabel;
+      if (_isCentroid) {
+        _resolveGpsThenLoad();
+      } else {
+        _loadBanksForCenter();
+      }
+    }
   }
 
-  Future<void> _loadBanks() async {
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _resolveGpsThenLoad() async {
+    setState(() => _isLoading = true);
+    final pos = await LocationService.getCurrentPosition();
+    if (pos != null && mounted) {
+      _centerLat = pos.latitude;
+      _centerLng = pos.longitude;
+      final label = await LocationService.reverseGeocode(pos.latitude, pos.longitude);
+      _activePlaceLabel = (label != null && label.isNotEmpty) ? label : 'Current GPS Location';
+      globalRequestFlow.setLocation(
+        lat: _centerLat,
+        lng: _centerLng,
+        label: _activePlaceLabel,
+      );
+    }
+    await _loadBanksForCenter();
+  }
+
+  Future<void> _searchPlace(String query) async {
+    final q = query.trim();
+    if (q.length < 2) return;
+    setState(() => _isLoading = true);
+    final places = await LocationService.searchPlace(q);
+    if (!mounted) return;
+    if (places.isNotEmpty) {
+      final first = places.first;
+      _centerLat = first.lat;
+      _centerLng = first.lng;
+      _activePlaceLabel = first.displayName.split(',').take(2).join(', ');
+      _selectedBankIndex = null;
+      globalRequestFlow.setLocation(
+        lat: _centerLat,
+        lng: _centerLng,
+        label: _activePlaceLabel,
+      );
+      await _loadBanksForCenter();
+    } else {
+      setState(() => _isLoading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not locate "$q". Try hospital + city or 6-digit pincode.')),
+      );
+    }
+  }
+
+  Future<void> _loadBanksForCenter() async {
     final state = globalRequestFlow.state;
-    final results = await SupabaseService().getNearestBanks(
-      lat: state.lat,
-      lng: state.lng,
-      bloodGroup: state.bloodGroup?.label,
-      component: state.component.code,
-    );
+    final results = _isCentroid
+        ? <BloodBankModel>[]
+        : await SupabaseService().getNearestBanks(
+            lat: _centerLat,
+            lng: _centerLng,
+            bloodGroup: state.bloodGroup?.label,
+            component: state.component.code,
+          );
     if (mounted) {
       setState(() {
         _banks = results;
         _isLoading = false;
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        try {
+          _mapController.move(
+            LatLng(_centerLat, _centerLng),
+            _isCentroid ? 4.8 : 12.6,
+          );
+        } catch (_) {}
       });
     }
   }
@@ -66,9 +175,7 @@ class _BanksListScreenState extends State<BanksListScreen> {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context);
-    final userLat = globalRequestFlow.state.lat;
-    final userLng = globalRequestFlow.state.lng;
-    final userPoint = LatLng(userLat, userLng);
+    final userPoint = LatLng(_centerLat, _centerLng);
 
     return Scaffold(
       backgroundColor: BrandColors.surfaceSoft,
@@ -79,11 +186,24 @@ class _BanksListScreenState extends State<BanksListScreen> {
       body: SafeArea(
         child: Column(
           children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+              child: AppTextField(
+                controller: _searchController,
+                hintText: 'Search Hospital, City, or 6-digit Pincode (e.g. KIMS Vizag)',
+                prefixIcon: Icons.search_rounded,
+                suffix: IconButton(
+                  icon: const Icon(Icons.my_location_rounded, color: BrandColors.primaryAction),
+                  onPressed: _resolveGpsThenLoad,
+                ),
+                onSubmitted: _searchPlace,
+              ),
+            ),
             Expanded(
               child: _isLoading
                   ? const Center(child: CircularProgressIndicator(color: BrandColors.primaryAction))
                   : ListView(
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                       children: [
                         const SpeechBubble(
                           emoji: '🏥',
@@ -95,6 +215,8 @@ class _BanksListScreenState extends State<BanksListScreen> {
                           userPoint: userPoint,
                           banks: _banks,
                           selectedBankIndex: _selectedBankIndex,
+                          initialZoom: _isCentroid ? 4.8 : 12.6,
+                          showUserPin: !_isCentroid,
                           onBankSelected: (index) {
                             setState(() => _selectedBankIndex = index);
                           },
@@ -106,15 +228,59 @@ class _BanksListScreenState extends State<BanksListScreen> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          _banks.isEmpty
-                              ? 'No listed blood banks near ${globalRequestFlow.state.placeLabel}'
-                              : _banks.every((b) => !b.isPartnerVerified)
-                                  ? 'Public blood banks nearby via OpenStreetMap — call to confirm stock'
-                                  : 'Verified blood banks within 100 km radius',
+                          _isCentroid
+                              ? 'Search a hospital, city, or pincode above (or tap GPS) to locate nearby blood banks'
+                              : _banks.isEmpty
+                                  ? 'No blood banks listed near $_activePlaceLabel'
+                                  : _banks.every((b) => !b.isPartnerVerified)
+                                      ? 'Nearest public blood banks near $_activePlaceLabel (${_banks.length}) via OpenStreetMap'
+                                      : 'Nearest blood banks near $_activePlaceLabel (${_banks.length})',
                           style: BrandTypography.subhead(color: BrandColors.textSecondary),
                         ),
                         const SizedBox(height: 16),
-                        if (_banks.isEmpty)
+                        if (_isCentroid)
+                          Container(
+                            padding: const EdgeInsets.all(20),
+                            decoration: BoxDecoration(
+                              color: BrandColors.background,
+                              borderRadius: BorderRadius.circular(BrandColors.radiusCard),
+                              border: Border.all(color: BrandColors.borderSubtle),
+                            ),
+                            child: Column(
+                              children: [
+                                const Icon(Icons.location_searching_rounded, size: 36, color: BrandColors.primaryAction),
+                                const SizedBox(height: 10),
+                                const Text(
+                                  'Choose your hospital or city first',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontFamily: BrandTypography.fontFamily,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 15,
+                                    color: BrandColors.textPrimary,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                const Text(
+                                  'Type any hospital, area, or 6-digit pincode above, or enable GPS so we can find the nearest blood banks in your city.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontFamily: BrandTypography.fontFamily,
+                                    fontSize: 13,
+                                    color: BrandColors.textSecondary,
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                AppPillButton(
+                                  label: 'Pick Hospital / Location',
+                                  icon: Icons.edit_location_alt_outlined,
+                                  variant: AppPillButtonVariant.secondary,
+                                  onPressed: () => context.push('/location'),
+                                ),
+                              ],
+                            ),
+                          )
+                        else if (_banks.isEmpty)
                           Container(
                             padding: const EdgeInsets.all(20),
                             decoration: BoxDecoration(

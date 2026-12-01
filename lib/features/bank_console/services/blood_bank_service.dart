@@ -30,30 +30,37 @@ class BloodBankService {
     String component = 'whole_blood',
   }) async {
     final isNationalCentroid =
-        lat == AppConstants.defaultLat && lng == AppConstants.defaultLng;
+        (lat - AppConstants.defaultLat).abs() < 0.001 &&
+        (lng - AppConstants.defaultLng).abs() < 0.001;
 
+    // Never return far-away banks (~500km) when user hasn't picked a city/GPS location yet.
+    if (isNationalCentroid) {
+      return [];
+    }
+
+    final partnerBanks = <BloodBankModel>[];
     final client = _client;
     if (client != null) {
-      if (!isNationalCentroid) {
-        try {
-          final res = await client.rpc('find_nearby_banks_with_stock', params: {
-            'p_lat': lat,
-            'p_lng': lng,
-            'p_blood_group': bloodGroup ?? 'O+',
-            'p_radius_km': 50.0,
-          });
+      try {
+        final res = await client.rpc('find_nearby_banks_with_stock', params: {
+          'p_lat': lat,
+          'p_lng': lng,
+          'p_blood_group': bloodGroup ?? 'O+',
+          'p_radius_km': 50.0,
+        });
 
-          if (res is List && res.isNotEmpty) {
-            final banks = res
+        if (res is List && res.isNotEmpty) {
+          partnerBanks.addAll(
+            res
                 .map((item) => BloodBankModel.fromJson(Map<String, dynamic>.from(item)))
-                .toList();
-            cacheBloodBanks(banks);
-            return banks;
-          }
-        } catch (e) {
-          debugPrint('find_nearby_banks_with_stock RPC error: $e');
+                .where((b) => _isWithinRadiusKm(lat, lng, b, 100.0)),
+          );
         }
+      } catch (e) {
+        debugPrint('find_nearby_banks_with_stock RPC error: $e');
+      }
 
+      if (partnerBanks.isEmpty) {
         try {
           final res = await client.rpc('nearest_banks', params: {
             'p_lat': lat,
@@ -65,61 +72,90 @@ class BloodBankService {
           });
 
           if (res is List && res.isNotEmpty) {
-            final banks = res
-                .map((item) => BloodBankModel.fromJson(Map<String, dynamic>.from(item)))
-                .toList();
-            cacheBloodBanks(banks);
-            return banks;
+            partnerBanks.addAll(
+              res
+                  .map((item) => BloodBankModel.fromJson(Map<String, dynamic>.from(item)))
+                  .where((b) => _isWithinRadiusKm(lat, lng, b, 100.0)),
+            );
           }
         } catch (e) {
           debugPrint('nearest_banks RPC error: $e');
         }
       }
 
-      // Direct geo-filtered query from blood_banks (strictly <= 100 km unless showing all at national zoom)
-      try {
-        final res = await client.from('blood_banks').select().limit(50);
-        if (res.isNotEmpty) {
-          final mapped = <BloodBankModel>[];
-          for (final item in res) {
-            final map = Map<String, dynamic>.from(item);
-            final bLat = (map['lat'] as num?)?.toDouble();
-            final bLng = (map['lng'] as num?)?.toDouble();
-            if (bLat == null || bLng == null) continue;
-            final distKm = calculateHaversineDistanceKm(lat, lng, bLat, bLng);
-            if (!isNationalCentroid && distKm > 100.0) continue;
-            map['distance_km'] = double.parse(distKm.toStringAsFixed(1));
-            mapped.add(BloodBankModel.fromJson(map));
+      // Direct geo-filtered query from blood_banks (strictly <= 100 km)
+      if (partnerBanks.isEmpty) {
+        try {
+          final res = await client.from('blood_banks').select().limit(50);
+          if (res.isNotEmpty) {
+            for (final item in res) {
+              final map = Map<String, dynamic>.from(item);
+              final bLat = (map['lat'] as num?)?.toDouble();
+              final bLng = (map['lng'] as num?)?.toDouble();
+              if (bLat == null || bLng == null) continue;
+              final distKm = calculateHaversineDistanceKm(lat, lng, bLat, bLng);
+              if (distKm > 100.0) continue;
+              map['distance_km'] = double.parse(distKm.toStringAsFixed(1));
+              partnerBanks.add(BloodBankModel.fromJson(map));
+            }
           }
-          mapped.sort((a, b) => a.distanceKm.compareTo(b.distanceKm));
-          if (mapped.isNotEmpty) {
-            cacheBloodBanks(mapped);
-            return mapped;
-          }
+        } catch (e) {
+          debugPrint('direct blood_banks select error: $e');
         }
-      } catch (e) {
-        debugPrint('direct blood_banks select error: $e');
       }
     }
 
-    // No partner bank in DB within 100 km -> discover real public blood banks via OpenStreetMap!
-    if (!isNationalCentroid) {
-      final externalBanks = await LocationService.findExternalBloodBanksNearby(lat, lng);
+    partnerBanks.sort((a, b) => a.distanceKm.compareTo(b.distanceKm));
+
+    // Discover real public blood banks via OpenStreetMap Overpass whenever we don't have
+    // nearby partner banks inside the immediate 25 km city radius.
+    final hasClosePartner =
+        partnerBanks.isNotEmpty && partnerBanks.first.distanceKm <= 25.0;
+    if (!hasClosePartner) {
+      final externalBanks = await LocationService.findExternalBloodBanksNearby(
+        lat,
+        lng,
+        bloodGroup: bloodGroup,
+      );
       if (externalBanks.isNotEmpty) {
-        return externalBanks;
+        final merged = <BloodBankModel>[...partnerBanks];
+        final seenNames = merged
+            .map((b) => b.name.toLowerCase().trim())
+            .toSet();
+        for (final ext in externalBanks) {
+          final key = ext.name.toLowerCase().trim();
+          if (!seenNames.contains(key) && _isWithinRadiusKm(lat, lng, ext, 100.0)) {
+            seenNames.add(key);
+            merged.add(ext);
+          }
+        }
+        merged.sort((a, b) => a.distanceKm.compareTo(b.distanceKm));
+        if (partnerBanks.isNotEmpty) cacheBloodBanks(partnerBanks);
+        return merged;
       }
+    }
+
+    if (partnerBanks.isNotEmpty) {
+      cacheBloodBanks(partnerBanks);
+      return partnerBanks;
     }
 
     // Offline cache fallback only if within 100 km of requested coordinates
     final cached = await getCachedBloodBanks();
-    final nearbyCached = cached.where((b) {
-      if (isNationalCentroid) return true;
-      if (b.latitude == null || b.longitude == null) return false;
-      return calculateHaversineDistanceKm(lat, lng, b.latitude!, b.longitude!) <= 100.0;
-    }).toList();
-    if (nearbyCached.isNotEmpty) return nearbyCached;
+    final nearbyCached = cached.where((b) => _isWithinRadiusKm(lat, lng, b, 100.0)).toList();
+    if (nearbyCached.isNotEmpty) {
+      nearbyCached.sort((a, b) => a.distanceKm.compareTo(b.distanceKm));
+      return nearbyCached;
+    }
 
     return [];
+  }
+
+  bool _isWithinRadiusKm(double lat, double lng, BloodBankModel b, double maxKm) {
+    if (b.latitude != null && b.longitude != null) {
+      return calculateHaversineDistanceKm(lat, lng, b.latitude!, b.longitude!) <= maxKm;
+    }
+    return b.distanceKm <= maxKm;
   }
 
   Future<void> cacheBloodBanks(List<BloodBankModel> banks) =>

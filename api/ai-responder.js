@@ -122,10 +122,11 @@ async function handleUserInteraction(messageObj, fromPhone) {
     return ROLE_MENU_PAYLOAD;
   }
 
-  // Role Switch / Donor Onboarding Flow
+  // Role Switch / Donor Onboarding Flow (only when choosing role, never hijack mid-form!)
   if (
     buttonId === 'btn_role_donor' ||
-    parseRole(buttonId || text) === 'become_donor'
+    ((state === 'awaiting_role' || state === 'search_active' || state === 'search_completed') &&
+      parseRole(buttonId || text) === 'become_donor')
   ) {
     return startDonorRegistration({ sessionKey, channel: 'whatsapp', phone: phoneE164 });
   }

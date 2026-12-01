@@ -5,9 +5,9 @@
 // EN/HI/TE -> Handles Questions + Safety Check -> Syncs WhatsApp Immediately!
 // ============================================================================
 
-const { sbFetch, upsertVoiceCall } = require('./_lib/supabase');
-const { parseYesNo, parseLanguageChoice } = require('./_lib/ai-parser');
-const { getCopy, converseVoiceTurn } = require('./_lib/ai-voice-brain');
+const { sbFetch, getSession, saveSession, upsertVoiceCall } = require('./_lib/supabase');
+const { parseYesNo, parseLanguageChoice, isQuestionOrConditional } = require('./_lib/ai-parser');
+const { getCopy, converseVoiceTurn, mergeAnswerAndNextPrompt } = require('./_lib/ai-voice-brain');
 const {
   getTwilioConfig,
   gatherTwiml,
@@ -111,6 +111,11 @@ module.exports = async (req, res) => {
 
   const rawInput = (body.SpeechResult || body.Digits || '').trim();
   const isTimeout = req.query?.timeout === '1' && !rawInput;
+  const outboundSessionKey = `out:${contact.id}`;
+  const outSess = await getSession(outboundSessionKey);
+  const outSlots = { ...(outSess?.slots || {}) };
+  const history = Array.isArray(outSlots.history) ? [...outSlots.history] : [];
+  if (rawInput) history.push({ role: 'donor', text: rawInput });
 
   if (isTimeout && retry >= 1) {
     await sbFetch(`/rest/v1/request_contacts?id=eq.${encodeURIComponent(contact.id)}`, {
@@ -128,62 +133,91 @@ module.exports = async (req, res) => {
         res,
         gatherTwiml({
           actionUrl: `${baseUrl}&step=lang`,
-          promptText: `Namaste ${donorName}, this is Priya calling urgently from BloodNorms. Which language would you prefer to speak in — English, Hindi, or Telugu?`,
+          promptText: `Namaste ${donorName}, this is Priya calling urgently from BloodNorms. Which language would you prefer — English, Hindi, or Telugu?`,
           lang: 'en',
-          timeout: 6,
+          timeout: 7,
+          speechTimeout: '1',
           hints: 'English, Hindi, Telugu, తెలుగు, हिन्दी',
         })
       );
     }
 
-    // Detect chosen language (and check if caller also immediately gave availability)
+    // Detect chosen language (and check if caller also immediately gave availability or asked a question)
     let chosenLang = parseLanguageChoice(rawInput);
-    const immediateDecision = parseYesNo(rawInput);
-    if (!chosenLang) {
-      const turn = await converseVoiceTurn({
+    const hasQuestion = isQuestionOrConditional(rawInput);
+    const wordCount = rawInput.split(/\s+/).filter(Boolean).length;
+    const immediateDecision = !hasQuestion && wordCount <= 3 ? parseYesNo(rawInput) : null;
+    let aiLangTurn = null;
+    if (!chosenLang || hasQuestion || wordCount >= 3) {
+      aiLangTurn = await converseVoiceTurn({
         mode: 'outbound_language',
         step: 'choose_language',
-        lang: 'en',
+        lang: chosenLang || 'en',
         userSpeech: rawInput,
-        slots: { donorName },
+        slots: { donorName, hospital, distKm, units, bloodGroup },
+        history,
+        contextSummary: `Urgent patient at ${hospital} (${distKm} km away) needs ${units} unit of ${bloodGroup} blood. Put any answer to donor questions in direct_answer.`,
         defaultReply: '',
       });
-      chosenLang = turn?.detectedLang || 'en';
+      chosenLang = chosenLang || aiLangTurn?.detectedLang || 'en';
     }
     lang = chosenLang;
     copy = getCopy(lang);
 
-    if (callSid) {
-      await upsertVoiceCall({
-        callSid,
-        phone: donor.phone || '+910000000000',
-        direction: 'outbound',
-        mode: 'voice_ai',
-        language: lang,
-        outcome: 'in_progress',
-      }).catch(() => {});
-    }
-
-    if (immediateDecision === true) {
+    if (immediateDecision === true || aiLangTurn?.ai?.intent === 'accept') {
+      const nextPrompt = mergeAnswerAndNextPrompt(aiLangTurn?.directAnswer, copy.offerSafetyCheck(donorName));
+      await Promise.all([
+        callSid
+          ? upsertVoiceCall({
+              callSid,
+              phone: donor.phone || '+910000000000',
+              direction: 'outbound',
+              mode: 'voice_ai',
+              language: lang,
+              outcome: 'in_progress',
+            }).catch(() => {})
+          : Promise.resolve(),
+        saveSession({ sessionKey: outboundSessionKey, channel: 'voice_ai', phone: donor.phone || '+910000000000', state: 'eligibility', slots: { history: [...history, { role: 'priya', text: nextPrompt }].slice(-6) }, language: lang }),
+      ]);
       return sendTwiml(
         res,
         gatherTwiml({
           actionUrl: `${baseUrl}&step=eligibility&lang=${lang}`,
-          promptText: `${copy.offerIntro({ donorName, hospital, distKm, units, bloodGroup })} ${copy.offerSafetyCheck(donorName)}`,
+          promptText: nextPrompt,
           lang,
           timeout: 7,
+          speechTimeout: '1',
+          hints: 'yes, healthy, fine, no fever, fit, అవును, బాగున్నాను, हाँ, ठीक हूँ',
         })
       );
     }
 
+    const introPrompt = mergeAnswerAndNextPrompt(
+      aiLangTurn?.directAnswer,
+      copy.offerIntro({ donorName, hospital, distKm, units, bloodGroup })
+    );
+    await Promise.all([
+      callSid
+        ? upsertVoiceCall({
+            callSid,
+            phone: donor.phone || '+910000000000',
+            direction: 'outbound',
+            mode: 'voice_ai',
+            language: lang,
+            outcome: 'in_progress',
+          }).catch(() => {})
+        : Promise.resolve(),
+      saveSession({ sessionKey: outboundSessionKey, channel: 'voice_ai', phone: donor.phone || '+910000000000', state: 'offer', slots: { history: [...history, { role: 'priya', text: introPrompt }].slice(-6) }, language: lang }),
+    ]);
     return sendTwiml(
       res,
       gatherTwiml({
         actionUrl: `${baseUrl}&step=offer&lang=${lang}`,
-        promptText: copy.offerIntro({ donorName, hospital, distKm, units, bloodGroup }),
+        promptText: introPrompt,
         lang,
         timeout: 7,
-        hints: 'yes, sure, I can donate, where, how far, no, busy',
+        speechTimeout: '1',
+        hints: 'yes, sure, I can donate, where, how far, no, busy, అవును, కాదు, हाँ, नहीं',
       })
     );
   }
@@ -198,11 +232,15 @@ module.exports = async (req, res) => {
           promptText: copy.offerIntro({ donorName, hospital, distKm, units, bloodGroup }),
           lang,
           timeout: 7,
+          speechTimeout: '1',
+          hints: 'yes, sure, I can donate, where, how far, no, busy, అవును, కాదు, हाँ, नहीं',
         })
       );
     }
 
-    let decision = parseYesNo(rawInput);
+    const hasQuestion = isQuestionOrConditional(rawInput);
+    const wordCount = rawInput.split(/\s+/).filter(Boolean).length;
+    let decision = !hasQuestion && wordCount <= 3 ? parseYesNo(rawInput) : null;
     let aiTurn = null;
     if (decision === null) {
       aiTurn = await converseVoiceTurn({
@@ -211,22 +249,30 @@ module.exports = async (req, res) => {
         lang,
         userSpeech: rawInput,
         slots: { donorName, hospital, distKm, units, bloodGroup },
-        contextSummary: `Patient is at ${hospital} (${distKm} km away), needs ${units} unit(s) of ${bloodGroup} blood urgently right now. Answer any donor question concisely and ask kindly if they can donate today.`,
+        history,
+        contextSummary: `Patient is at ${hospital} (${distKm} km away), needs ${units} unit(s) of ${bloodGroup} blood right now. Requester phone: ${reqRow.requester_phone || 'available after confirm'}. No 3-month waiting period blocks donations. Put direct answer to donor's question in direct_answer, or set intent accept/decline if unambiguous.`,
         defaultReply: copy.offerIntro({ donorName, hospital, distKm, units, bloodGroup }),
       });
-      if (aiTurn?.ai?.intent === 'accept') decision = true;
+      if (!hasQuestion && aiTurn?.ai?.intent === 'accept') decision = true;
       else if (aiTurn?.ai?.intent === 'decline') decision = false;
+      if (aiTurn?.detectedLang) {
+        lang = aiTurn.detectedLang;
+        copy = getCopy(lang);
+      }
     }
 
     if (decision === true) {
+      const safetyPrompt = mergeAnswerAndNextPrompt(aiTurn?.directAnswer, copy.offerSafetyCheck(donorName));
+      await saveSession({ sessionKey: outboundSessionKey, channel: 'voice_ai', phone: donor.phone || '+910000000000', state: 'eligibility', slots: { history: [...history, { role: 'priya', text: safetyPrompt }].slice(-6) }, language: lang });
       return sendTwiml(
         res,
         gatherTwiml({
           actionUrl: `${baseUrl}&step=eligibility&lang=${lang}`,
-          promptText: copy.offerSafetyCheck(donorName),
+          promptText: safetyPrompt,
           lang,
           timeout: 7,
-          hints: 'yes, healthy, fine, no fever, eligible, haan, avunu, no',
+          speechTimeout: '1',
+          hints: 'yes, healthy, fine, no fever, fit, అవును, బాగున్నాను, haan, avunu, no',
         })
       );
     }
@@ -238,24 +284,30 @@ module.exports = async (req, res) => {
         decision: 'declined',
         channel: 'voice',
       });
-      return sendTwiml(res, hangupTwiml(copy.offerDeclined(donorName), lang));
+      return sendTwiml(res, hangupTwiml(aiTurn?.reply || copy.offerDeclined(donorName), lang));
     }
 
-    // Donor asked a question or spoke ambiguously -> AI responds warmly like a real human!
+    // Donor asked a question or spoke conversationally -> AI answers warmly and stays attentive!
+    const conversationalReply = aiTurn?.reply || copy.offerIntro({ donorName, hospital, distKm, units, bloodGroup });
+    await saveSession({ sessionKey: outboundSessionKey, channel: 'voice_ai', phone: donor.phone || '+910000000000', state: 'offer', slots: { history: [...history, { role: 'priya', text: conversationalReply }].slice(-6) }, language: lang });
     return sendTwiml(
       res,
       gatherTwiml({
         actionUrl: `${baseUrl}&step=offer&lang=${lang}&retry=${retry + 1}`,
-        promptText: aiTurn?.reply || copy.offerIntro({ donorName, hospital, distKm, units, bloodGroup }),
+        promptText: conversationalReply,
         lang,
         timeout: 7,
+        speechTimeout: '1',
+        hints: 'yes, I can donate, no, busy, అవును, కాదు, हाँ, नहीं',
       })
     );
   }
 
-  // 5. Step 2 ('eligibility') — Natural Clinical Check -> Confirm & Sync WhatsApp!
+  // 5. Step 2 ('eligibility') — Natural Clinical Check (No 90-day block!) -> Confirm & Sync WhatsApp!
   if (step === 'eligibility') {
-    let eligible = parseYesNo(rawInput);
+    const hasQuestion = isQuestionOrConditional(rawInput);
+    const wordCount = rawInput.split(/\s+/).filter(Boolean).length;
+    let eligible = !hasQuestion && wordCount <= 3 ? parseYesNo(rawInput) : null;
     let aiTurn = null;
     if (eligible === null) {
       aiTurn = await converseVoiceTurn({
@@ -264,10 +316,11 @@ module.exports = async (req, res) => {
         lang,
         userSpeech: rawInput,
         slots: { donorName, hospital },
-        contextSummary: 'Donor already offered to help; confirm they are healthy (no fever, no alcohol in 24h, waited 90 days since last donation) so we can issue their Donor Pass.',
+        history,
+        contextSummary: 'Donor already offered to help; confirm ONLY immediate wellness today (no active fever/cold or alcohol in 24h) so we can issue their Donor Pass. There is NO 3-month / 90-day waiting block after past donations or acceptances.',
         defaultReply: copy.offerSafetyCheck(donorName),
       });
-      if (aiTurn?.ai?.intent === 'accept' || aiTurn?.ai?.health_clear === true) eligible = true;
+      if (!hasQuestion && (aiTurn?.ai?.intent === 'accept' || aiTurn?.ai?.health_clear === true)) eligible = true;
       else if (aiTurn?.ai?.intent === 'decline' || aiTurn?.ai?.health_clear === false) eligible = false;
     }
 
@@ -280,7 +333,8 @@ module.exports = async (req, res) => {
         answers: {
           channel: 'voice_ai',
           language: lang,
-          ninety_days_clear: true,
+          ready_today: true,
+          consecutive_accept_allowed: true,
           feeling_healthy: true,
         },
       });
@@ -301,16 +355,20 @@ module.exports = async (req, res) => {
         channel: 'voice',
         answers: { channel: 'voice_ai', language: lang, failed_voice_check: true },
       });
-      return sendTwiml(res, hangupTwiml(copy.offerIneligible(donorName), lang));
+      return sendTwiml(res, hangupTwiml(aiTurn?.reply || copy.offerIneligible(donorName), lang));
     }
 
+    const nextSafetyReply = aiTurn?.reply || copy.offerSafetyCheck(donorName);
+    await saveSession({ sessionKey: outboundSessionKey, channel: 'voice_ai', phone: donor.phone || '+910000000000', state: 'eligibility', slots: { history: [...history, { role: 'priya', text: nextSafetyReply }].slice(-6) }, language: lang });
     return sendTwiml(
       res,
       gatherTwiml({
         actionUrl: `${baseUrl}&step=eligibility&lang=${lang}&retry=${retry + 1}`,
-        promptText: aiTurn?.reply || copy.offerSafetyCheck(donorName),
+        promptText: nextSafetyReply,
         lang,
-        timeout: 6,
+        timeout: 7,
+        speechTimeout: '1',
+        hints: 'yes, fit, healthy, no fever, అవును, బాగున్నాను, haan, nahi',
       })
     );
   }

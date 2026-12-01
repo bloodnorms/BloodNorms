@@ -24,12 +24,14 @@ void showDonorProfileLocationSheet({
     required bool isAway,
   }) onSaved,
 }) {
-  String tempCity = currentCity;
+  final cityController = TextEditingController(
+    text: currentCity == 'India' ? '' : currentCity,
+  );
   final areaController = TextEditingController(text: currentArea);
   double tempRadius = currentRadiusKm;
   bool tempAway = currentIsAway;
 
-  final supportedCities = [
+  final quickCities = [
     'Hyderabad',
     'Bengaluru',
     'Chennai',
@@ -38,6 +40,8 @@ void showDonorProfileLocationSheet({
     'Visakhapatnam',
     'Vijayawada',
     'Rajahmundry',
+    'Tirupati',
+    'Pune',
   ];
 
   showModalBottomSheet(
@@ -79,19 +83,30 @@ void showDonorProfileLocationSheet({
               ),
               const SizedBox(height: 8),
               const Text(
-                'Set your primary city, neighborhood, and maximum travel radius. Localized blood camp broadcasts strictly respect these settings.',
+                'Set your city, neighborhood, and travel radius anywhere across India.',
                 style: TextStyle(fontFamily: BrandTypography.fontFamily, fontSize: 12, color: BrandColors.textSecondary),
               ),
               const SizedBox(height: 16),
 
-              // City Selector
-              Text('Registered City / District', style: BrandTypography.fieldLabel(color: BrandColors.textPrimary)),
+              // Free-text City / Town + Quick Chips
+              Text('City / Town', style: BrandTypography.fieldLabel(color: BrandColors.textPrimary)),
+              const SizedBox(height: 6),
+              TextField(
+                controller: cityController,
+                onChanged: (_) => setSheetState(() {}),
+                decoration: InputDecoration(
+                  hintText: 'Type any city in India (e.g. Visakhapatnam, Guntur, Pune)',
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                style: const TextStyle(fontFamily: BrandTypography.fontFamily, fontSize: 13),
+              ),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
-                runSpacing: 8,
-                children: supportedCities.map((city) {
-                  final isSel = tempCity.toLowerCase() == city.toLowerCase();
+                runSpacing: 6,
+                children: quickCities.map((city) {
+                  final isSel = cityController.text.trim().toLowerCase() == city.toLowerCase();
                   return ChoiceChip(
                     label: Text(
                       city,
@@ -104,7 +119,7 @@ void showDonorProfileLocationSheet({
                     selected: isSel,
                     selectedColor: BrandColors.red,
                     backgroundColor: BrandColors.bgGrouped,
-                    onSelected: (_) => setSheetState(() => tempCity = city),
+                    onSelected: (_) => setSheetState(() => cityController.text = city),
                   );
                 }).toList(),
               ),
@@ -116,7 +131,7 @@ void showDonorProfileLocationSheet({
               TextField(
                 controller: areaController,
                 decoration: InputDecoration(
-                  hintText: 'e.g. Banjara Hills, Indiranagar, Andheri',
+                  hintText: 'e.g. MVP Colony, Banjara Hills, Danavaipeta',
                   contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 ),
@@ -158,16 +173,17 @@ void showDonorProfileLocationSheet({
                 variant: ActionButtonVariant.success,
                 height: 44,
                 onPressed: () async {
-                  final finalArea = areaController.text.trim().isEmpty ? tempCity : areaController.text.trim();
+                  final finalCity = cityController.text.trim().isEmpty ? currentCity : cityController.text.trim();
+                  final finalArea = areaController.text.trim().isEmpty ? finalCity : areaController.text.trim();
                   await SupabaseService().updateDonorLocationPreferences(
                     donorId: donorId,
-                    city: tempCity,
+                    city: finalCity,
                     area: finalArea,
                     travelRadiusKm: tempRadius,
                     isAway: tempAway,
                   );
                   onSaved(
-                    city: tempCity,
+                    city: finalCity,
                     area: finalArea,
                     travelRadiusKm: tempRadius,
                     isAway: tempAway,

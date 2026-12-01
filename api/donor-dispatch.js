@@ -6,7 +6,7 @@
 
 const { sbFetch, sbRpc, upsertVoiceCall } = require('./_lib/supabase');
 const { toE164, toWhatsAppDigits, last10 } = require('./_lib/phone');
-const { createOutboundCall, cancelOrEndCall, getTwilioConfig } = require('./_lib/twilio');
+const { createOutboundCall, cancelOrEndCall, getTwilioConfig, warmTts } = require('./_lib/twilio');
 const { parseYesNo } = require('./_lib/ai-parser');
 const { sendWhatsAppMessage } = require('./whatsapp-sender');
 
@@ -34,6 +34,28 @@ async function fetchRequestById(requestId) {
     return res.data[0];
   }
   return null;
+}
+
+/**
+ * Compares two Indian/E.164 phone numbers using their last 10 digits.
+ */
+function isSamePhone(a, b) {
+  const ta = last10(a);
+  const tb = last10(b);
+  return Boolean(ta && tb && ta.length >= 10 && tb.length >= 10 && ta === tb);
+}
+
+/**
+ * True when the candidate donor is the requester themselves (same phone/WhatsApp or user_id).
+ */
+function isSelfDonorForRequest(donor, request) {
+  if (!donor || !request) return false;
+  if (request.requester_id && donor.user_id && request.requester_id === donor.user_id) {
+    return true;
+  }
+  const reqPhone = request.requester_phone;
+  if (!reqPhone) return false;
+  return isSamePhone(donor.phone, reqPhone) || isSamePhone(donor.whatsapp_number, reqPhone);
 }
 
 /**
@@ -97,6 +119,14 @@ async function cancelRingingCallsForRequest(requestId, exceptContactId = null) {
  * Sends a single donor alert via BOTH Meta WhatsApp AND Twilio Outbound Call in parallel.
  */
 async function notifySingleDonor({ contact, donor, request }) {
+  if (isSelfDonorForRequest(donor, request)) {
+    return {
+      contactId: contact?.id || null,
+      donorId: donor?.id || null,
+      skipped: true,
+      reason: 'self_donor_guard',
+    };
+  }
   const rawPhone = donor.whatsapp_number || donor.phone;
   const toWa = toWhatsAppDigits(rawPhone);
   const toCall = toE164(donor.phone || rawPhone);
@@ -161,6 +191,11 @@ async function notifySingleDonor({ contact, donor, request }) {
     }
 
     const qs = `contactId=${encodeURIComponent(contact.id)}&requestId=${encodeURIComponent(request.id)}`;
+    // Pre-warm Turn-0 WAV on Edge CDN while PSTN call rings so audio plays with zero delay upon pickup
+    warmTts(
+      `Namaste ${donorName}, this is Priya calling urgently from BloodNorms. Which language would you prefer — English, Hindi, or Telugu?`,
+      'en'
+    );
     const callRes = await createOutboundCall({
       to: toCall,
       webhookUrl: `${twilioCfg.baseUrl}/api/voice-donor-outbound?${qs}`,
@@ -236,6 +271,23 @@ async function dispatchEmergency(requestId, options = {}) {
     }
   }
 
+  // Never alert/dispatch to the requester's own registered donor profile (same phone/WhatsApp or user_id)
+  if (candidates.length > 0 && (req.requester_phone || req.requester_id)) {
+    const candidateIds = candidates.map((d) => d.donor_id).filter(Boolean);
+    if (candidateIds.length > 0) {
+      const donorMetaRes = await sbFetch(
+        `/rest/v1/donors?id=in.(${candidateIds.map(encodeURIComponent).join(',')})&select=id,phone,whatsapp_number,user_id`
+      );
+      if (donorMetaRes.ok && Array.isArray(donorMetaRes.data)) {
+        const donorMetaById = new Map(donorMetaRes.data.map((row) => [row.id, row]));
+        candidates = candidates.filter((d) => {
+          const meta = donorMetaById.get(d.donor_id);
+          return !meta || !isSelfDonorForRequest(meta, req);
+        });
+      }
+    }
+  }
+
   const freshDonors = candidates
     .filter((d) => !existingDonorIds.has(d.donor_id))
     .slice(0, WAVE_FANOUT_LIMIT);
@@ -265,13 +317,26 @@ async function dispatchEmergency(requestId, options = {}) {
 
   // 2. Load any contacts that still have pending WhatsApp or Call notifications
   const pendingRes = await sbFetch(
-    `/rest/v1/request_contacts?request_id=eq.${encodeURIComponent(requestId)}&status=in.(calling,contacting,queued)&select=*,donors(id,first_name,full_name,blood_group,phone,whatsapp_number)`
+    `/rest/v1/request_contacts?request_id=eq.${encodeURIComponent(requestId)}&status=in.(calling,contacting,queued)&select=*,donors(id,first_name,full_name,blood_group,phone,whatsapp_number,user_id)`
   );
   const contacts = pendingRes.ok && Array.isArray(pendingRes.data) ? pendingRes.data : [];
+
+  // Prune any stray self-donor contact row so requester is never contacted or counted
+  const selfContactIds = contacts
+    .filter((c) => c.donors && isSelfDonorForRequest(c.donors, req))
+    .map((c) => c.id)
+    .filter(Boolean);
+  if (selfContactIds.length > 0) {
+    await sbFetch(
+      `/rest/v1/request_contacts?id=in.(${selfContactIds.map(encodeURIComponent).join(',')})`,
+      { method: 'DELETE', headers: { Prefer: 'return=minimal' } }
+    ).catch(() => {});
+  }
 
   const toDispatch = contacts.filter(
     (c) =>
       c.donors &&
+      !isSelfDonorForRequest(c.donors, req) &&
       (c.channel_status_whatsapp === 'pending' || c.channel_status_call === 'pending')
   );
 
@@ -308,7 +373,7 @@ async function confirmContactByChannel({
   answers = null,
 }) {
   const res = await sbFetch(
-    `/rest/v1/request_contacts?id=eq.${encodeURIComponent(contactId)}&select=*,requests(*),donors(id,first_name,full_name,blood_group,phone,whatsapp_number)&limit=1`
+    `/rest/v1/request_contacts?id=eq.${encodeURIComponent(contactId)}&select=*,requests(*),donors(id,first_name,full_name,blood_group,phone,whatsapp_number,user_id)&limit=1`
   );
   if (!res.ok || !Array.isArray(res.data) || res.data.length === 0) {
     return { ok: false, reason: 'contact_not_found' };
@@ -317,6 +382,9 @@ async function confirmContactByChannel({
   const contact = res.data[0];
   const req = contact.requests || {};
   const donor = contact.donors || {};
+  if (isSelfDonorForRequest(donor, req)) {
+    return { ok: false, reason: 'self_donor_guard' };
+  }
   const resolvedRequestId = requestId || contact.request_id;
   const code = contact.donation_code || `${Math.floor(100000 + Math.random() * 900000)}`;
   const donorName = donor.first_name || donor.full_name || 'Hero';
@@ -484,7 +552,7 @@ async function handleDonorResponse(fromPhone, messageObj) {
   const isEligible =
     !isDecline &&
     (buttonId.startsWith('btn_eligible_') ||
-      /(^|\b)(ELIGIBLE|YES ELIGIBLE|I AM ELIGIBLE|FIT TO DONATE)($|\b)/i.test(textUpper));
+      /(^|\b)(ELIGIBLE|YES ELIGIBLE|I AM ELIGIBLE|FIT TO DONATE|YES I AM FIT|I AM FIT|IM FIT)($|\b)/i.test(textUpper.replace(/[^A-Z0-9\s]/g, ' ')));
   const isAccept =
     !isDecline &&
     !isEligible &&
@@ -495,7 +563,7 @@ async function handleDonorResponse(fromPhone, messageObj) {
   const targetRequestId = buttonId.replace(/^btn_(accept|eligible|decline|not_eligible)_/, '');
 
   const dRes = await sbFetch(
-    `/rest/v1/donors?or=(phone.ilike.*${tail10}*,whatsapp_number.ilike.*${tail10}*)&select=id,first_name,full_name,blood_group,phone&limit=1`
+    `/rest/v1/donors?or=(phone.ilike.*${tail10}*,whatsapp_number.ilike.*${tail10}*)&select=id,first_name,full_name,blood_group,phone,whatsapp_number,user_id&limit=1`
   );
   const donor = dRes.ok && Array.isArray(dRes.data) && dRes.data.length > 0 ? dRes.data[0] : null;
   if (!donor) return null;
@@ -507,6 +575,9 @@ async function handleDonorResponse(fromPhone, messageObj) {
   const cRes = await sbFetch(query);
   if (!cRes.ok || !Array.isArray(cRes.data) || cRes.data.length === 0) return null;
   const contact = cRes.data[0];
+  if (isSelfDonorForRequest(donor, contact.requests)) {
+    return null;
+  }
   const donorName = donor.first_name || 'Hero';
 
   // Guard if already confirmed on the phone call!
@@ -556,13 +627,12 @@ async function handleDonorResponse(fromPhone, messageObj) {
     return {
       text:
         `🙏 *Thank you for stepping forward, ${donorName}!* 🩸\n━━━━━━━━━━━━━━━━━━━━\n` +
-        `Before we issue your official hospital pass, please confirm 2 quick safety checks:\n\n` +
-        `1️⃣ *Not donated blood in the past 90 days?*\n` +
-        `2️⃣ *Feeling healthy today?* (No fever, cold, antibiotics, or alcohol in 24 hrs)\n\n` +
-        `Are you eligible to donate today?`,
+        `Before we issue your official hospital pass, please confirm one quick safety check:\n\n` +
+        `🩺 *Are you feeling well today?* (No active fever, cold, antibiotics, or alcohol in the past 24 hrs)\n\n` +
+        `Are you ready to donate today?`,
       buttons: [
-        { id: `btn_eligible_${contact.request_id}`, title: '✅ Yes, I Am Eligible' },
-        { id: `btn_not_eligible_${contact.request_id}`, title: '❌ Not Eligible' },
+        { id: `btn_eligible_${contact.request_id}`, title: '✅ Yes, I Am Fit' },
+        { id: `btn_not_eligible_${contact.request_id}`, title: '❌ Not Fit Today' },
       ],
     };
   }
@@ -694,6 +764,7 @@ async function handler(req, res) {
 
 Object.assign(handler, {
   dispatchEmergency,
+  notifySingleDonor,
   alertNearbyDonors,
   confirmContactByChannel,
   handleDonorResponse,
@@ -703,6 +774,8 @@ Object.assign(handler, {
   resumeSearch,
   updatePatientDetails,
   parseYesNo,
+  isSamePhone,
+  isSelfDonorForRequest,
 });
 
 module.exports = handler;

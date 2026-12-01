@@ -6,7 +6,10 @@
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../../shared/constants/blood_groups.dart';
+import '../../../shared/services/location_service.dart';
+import '../../../shared/services/supabase_service.dart';
 import '../services/donor_onboarding_service.dart';
 import '../widgets/onboarding_bio_blood_step.dart';
 import '../widgets/onboarding_consents_step.dart';
@@ -28,16 +31,22 @@ class _DonorOnboardingScreenState extends State<DonorOnboardingScreen> {
   final _phoneController = TextEditingController();
   final _emailController = TextEditingController();
   final _nameController = TextEditingController();
+  final _ageController = TextEditingController(text: '25');
   final _weightController = TextEditingController();
+  final _cityController = TextEditingController();
   final _areaController = TextEditingController();
 
+  String _gender = 'male';
   BloodGroup? _bloodGroup = BloodGroup.oPositive;
   bool _plateletsWilling = true;
   final List<bool> _consents = [true, true, true, true, true, true];
-  int _healthIndex = 0;
-  final List<bool> _healthClearList = List<bool>.filled(10, true);
+  final List<bool> _healthClearList =
+      List<bool>.filled(OnboardingHealthStep.allQuestions.length, true);
   int _travelLimitKm = 10;
-  String _selectedCity = 'Hyderabad';
+  String _selectedCity = '';
+  double? _gpsLat;
+  double? _gpsLng;
+  bool _isDetectingGps = false;
   bool _isSubmitting = false;
 
   static const List<String> _stepTitles = [
@@ -56,9 +65,38 @@ class _DonorOnboardingScreenState extends State<DonorOnboardingScreen> {
     _phoneController.dispose();
     _emailController.dispose();
     _nameController.dispose();
+    _ageController.dispose();
     _weightController.dispose();
+    _cityController.dispose();
     _areaController.dispose();
     super.dispose();
+  }
+
+  Future<void> _detectGpsLocation() async {
+    setState(() => _isDetectingGps = true);
+    try {
+      final pos = await LocationService.getCurrentPosition();
+      if (pos != null && mounted) {
+        _gpsLat = pos.latitude;
+        _gpsLng = pos.longitude;
+        final label = await LocationService.reverseGeocode(pos.latitude, pos.longitude);
+        if (mounted && label != null && label.isNotEmpty) {
+          final parts = label.split(',').map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
+          if (parts.length >= 2) {
+            _areaController.text = parts.first;
+            _cityController.text = parts.last;
+            _selectedCity = parts.last;
+          } else {
+            _cityController.text = parts.first;
+            _selectedCity = parts.first;
+          }
+        }
+      } else if (mounted) {
+        _showError('Unable to read GPS right now. Please type your city and area manually.');
+      }
+    } finally {
+      if (mounted) setState(() => _isDetectingGps = false);
+    }
   }
 
   void _showError(String message) {
@@ -92,36 +130,90 @@ class _DonorOnboardingScreenState extends State<DonorOnboardingScreen> {
     if (_step == 0) {
       final phone = _phoneController.text.replaceAll(RegExp(r'[^0-9+]'), '');
       if (phone.length < 10) return _showError('Please enter a valid 10-digit mobile number.');
+
+      // If donor already registered (via WhatsApp, Call AI, or earlier), let them open their portal directly!
+      setState(() => _isSubmitting = true);
+      final existing = await SupabaseService().findDonorByPhone(phone);
+      if (mounted) setState(() => _isSubmitting = false);
+      if (existing != null && mounted) {
+        final useExisting = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            backgroundColor: Colors.white,
+            title: const Text('Existing Donor Found', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+            content: Text(
+              'Welcome back, ${existing['full_name'] ?? existing['first_name'] ?? 'Hero'} (${existing['blood_group'] ?? ''})! Your mobile number is already registered. Open your Donor Portal right now?',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Register New'),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF181C2E), foregroundColor: Colors.white),
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Open Donor Portal'),
+              ),
+            ],
+          ),
+        );
+        if (useExisting == true && mounted) {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString('current_donor_id', existing['id'].toString());
+          await prefs.setString(
+            'current_donor_name',
+            (existing['full_name'] ?? existing['first_name'] ?? 'Donor').toString(),
+          );
+          await prefs.setString('current_donor_phone', (existing['phone'] ?? phone).toString());
+          await prefs.setString('current_donor_blood_group', (existing['blood_group'] ?? 'O+').toString());
+          if (mounted) context.go('/donor');
+          return;
+        }
+      }
     } else if (_step == 2) {
       if (_consents.any((c) => !c)) return _showError('Please review and accept all donor terms to continue.');
     } else if (_step == 3) {
       if (_nameController.text.trim().isEmpty) return _showError('Please enter your full legal name.');
+      final age = int.tryParse(_ageController.text.trim());
+      if (age == null || age < 18 || age > 65) {
+        return _showError('Donors must be aged 18 to 65 per clinical guidelines.');
+      }
       final w = double.tryParse(_weightController.text.trim());
       if (w == null || w < 45) return _showError('Donors must weigh at least 45 kg per clinical guidelines.');
     } else if (_step == 4) {
       if (_bloodGroup == null) return _showError('Please select your blood group.');
+    } else if (_step == 6) {
+      final chosenCity = _cityController.text.trim().isNotEmpty ? _cityController.text.trim() : _selectedCity.trim();
+      if (chosenCity.isEmpty) return _showError('Please enter your city or tap Use GPS.');
+      _selectedCity = chosenCity;
     }
 
     if (_step < 7) {
       if (_step == 6) {
         setState(() => _isSubmitting = true);
-        final isHealthClear = _healthClearList.every((c) => c);
+        final visibleQs = OnboardingHealthStep.questionsForGender(_gender);
+        final isHealthClear = visibleQs.every((q) => _healthClearList[q.storageIndex]);
+        final parsedAge = int.tryParse(_ageController.text.trim()) ?? 25;
         final savedId = await DonorOnboardingService.registerAndPersist(
           fullName: _nameController.text,
           phone: _phoneController.text,
           email: _emailController.text.trim(),
+          gender: _gender,
+          age: parsedAge,
           bloodGroup: _bloodGroup ?? BloodGroup.oPositive,
           plateletsOk: _plateletsWilling,
           healthClear: isHealthClear,
           healthAnswers: {
-            for (int i = 0; i < _healthClearList.length; i++)
-              'q_${i + 1}_clear': _healthClearList[i],
+            for (final q in visibleQs) 'q_${q.storageIndex + 1}_clear': _healthClearList[q.storageIndex],
+            'gender': _gender,
           },
           consentsAccepted: _consents.every((c) => c),
           weightKg: double.tryParse(_weightController.text.trim()) ?? 65.0,
           city: _selectedCity,
           area: _areaController.text,
           travelLimitKm: _travelLimitKm,
+          lat: _gpsLat,
+          lng: _gpsLng,
         );
         if (mounted) setState(() => _isSubmitting = false);
         if (savedId == null || savedId.isEmpty) {
@@ -336,7 +428,10 @@ class _DonorOnboardingScreenState extends State<DonorOnboardingScreen> {
       case 3:
         return OnboardingBioStep(
           nameController: _nameController,
+          ageController: _ageController,
           weightController: _weightController,
+          gender: _gender,
+          onGenderChanged: (g) => setState(() => _gender = g),
         );
       case 4:
         return OnboardingBloodStep(
@@ -347,26 +442,29 @@ class _DonorOnboardingScreenState extends State<DonorOnboardingScreen> {
         );
       case 5:
         return OnboardingHealthStep(
-          healthIndex: _healthIndex,
-          onPrevious: () => setState(() {
-            if (_healthIndex > 0) _healthIndex--;
-          }),
-          onDecision: (isHealthy) {
-            _healthClearList[_healthIndex] = isHealthy;
+          gender: _gender,
+          healthClearList: _healthClearList,
+          onToggleItem: (storageIdx, isClear) {
+            setState(() {
+              _healthClearList[storageIdx] = isClear;
+            });
           },
-          onAnswer: () => setState(() {
-            if (_healthIndex < 9) {
-              _healthIndex++;
-            } else {
-              _nextStep();
-            }
-          }),
+          onConfirmAllClear: () {
+            setState(() {
+              for (int i = 0; i < _healthClearList.length; i++) {
+                _healthClearList[i] = true;
+              }
+            });
+            _nextStep();
+          },
         );
       case 6:
         return OnboardingLocationStep(
-          selectedCity: _selectedCity,
+          cityController: _cityController,
           areaController: _areaController,
           travelLimitKm: _travelLimitKm,
+          isDetectingGps: _isDetectingGps,
+          onDetectGps: _detectGpsLocation,
           onCityChanged: (c) => setState(() => _selectedCity = c),
           onTravelLimitChanged: (km) => setState(() => _travelLimitKm = km),
         );
@@ -374,7 +472,7 @@ class _DonorOnboardingScreenState extends State<DonorOnboardingScreen> {
       default:
         return OnboardingSuccessStep(
           bloodGroup: _bloodGroup?.label,
-          city: _selectedCity,
+          city: _selectedCity.isNotEmpty ? _selectedCity : 'India',
           travelLimitKm: _travelLimitKm,
         );
     }

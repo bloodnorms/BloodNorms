@@ -60,9 +60,10 @@ class BloodBankModel {
       parsedPhones = [rawPhones];
     }
 
-    final partnerVerified = json['is_partner_verified'] != false;
+    final partnerVerified =
+        json['is_partner_verified'] != false && json['isPartnerVerified'] != false;
 
-    final rawTrust = json['trust_score'];
+    final rawTrust = json['trust_score'] ?? json['trustScore'];
     int parsedTrust = partnerVerified ? 80 : 0;
     if (rawTrust is num) {
       parsedTrust = rawTrust.toInt();
@@ -70,7 +71,27 @@ class BloodBankModel {
       parsedTrust = double.tryParse(rawTrust)?.toInt() ?? (partnerVerified ? 80 : 0);
     }
 
-    final units = ((json['units_available'] ?? json['stock_units'] ?? json['units']) as num?)?.toInt() ?? 0;
+    final rawUnits = json['units_available'] ??
+        json['unitsAvailable'] ??
+        json['stock_units'] ??
+        json['units'];
+    final units = rawUnits is num
+        ? rawUnits.toInt()
+        : (int.tryParse(rawUnits?.toString() ?? '') ?? 0);
+
+    final rawDist = json['distance_km'] ?? json['distanceKm'] ?? json['distanceNum'];
+    final distKm = rawDist is num
+        ? rawDist.toDouble()
+        : (double.tryParse(rawDist?.toString() ?? '') ?? 0.0);
+
+    final rawLat = json['lat'] ?? json['latitude'];
+    final rawLng = json['lng'] ?? json['longitude'];
+    final parsedLat = rawLat is num
+        ? rawLat.toDouble()
+        : double.tryParse(rawLat?.toString() ?? '');
+    final parsedLng = rawLng is num
+        ? rawLng.toDouble()
+        : double.tryParse(rawLng?.toString() ?? '');
 
     return BloodBankModel(
       id: (json['bank_id'] ?? json['id'])?.toString() ?? '',
@@ -79,8 +100,8 @@ class BloodBankModel {
       city: json['city']?.toString() ?? '',
       district: json['district']?.toString(),
       phones: parsedPhones,
-      is24x7: json['is_24x7'] == true,
-      distanceKm: (json['distance_km'] as num?)?.toDouble() ?? 0.0,
+      is24x7: json['is_24x7'] == true || json['is24x7'] == true,
+      distanceKm: distKm,
       stockUnits: units,
       stockFreshness: json['stock_freshness']?.toString() ??
           (partnerVerified ? (units > 0 ? 'verified' : 'fresh') : 'unknown'),
@@ -91,12 +112,8 @@ class BloodBankModel {
       stockUpdatedAt: (json['stock_updated_at'] ?? json['updated_at']) != null
           ? DateTime.tryParse((json['stock_updated_at'] ?? json['updated_at']).toString())
           : null,
-      latitude: (json['lat'] ?? json['latitude']) != null
-          ? ((json['lat'] ?? json['latitude']) as num).toDouble()
-          : null,
-      longitude: (json['lng'] ?? json['longitude']) != null
-          ? ((json['lng'] ?? json['longitude']) as num).toDouble()
-          : null,
+      latitude: parsedLat,
+      longitude: parsedLng,
       isPartnerVerified: partnerVerified,
     );
   }

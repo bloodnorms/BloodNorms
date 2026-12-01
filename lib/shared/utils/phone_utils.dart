@@ -22,4 +22,18 @@ class PhoneUtils {
     }
     return '••••••••••';
   }
+
+  /// Extracts trailing 10 digits for flexible Indian phone comparison.
+  static String tail10(String? rawPhone) {
+    if (rawPhone == null || rawPhone.isEmpty) return '';
+    final digits = rawPhone.replaceAll(RegExp(r'\D'), '');
+    return digits.length > 10 ? digits.substring(digits.length - 10) : digits;
+  }
+
+  /// True when both phone strings match on their 10-digit subscriber number.
+  static bool isSamePhone(String? a, String? b) {
+    final ta = tail10(a);
+    final tb = tail10(b);
+    return ta.length >= 10 && tb.length >= 10 && ta == tb;
+  }
 }

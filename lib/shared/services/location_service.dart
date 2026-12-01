@@ -62,6 +62,11 @@ class LocationService {
     }
   }
 
+  static Map<String, String> _osmHeaders() => {
+        if (!kIsWeb) 'User-Agent': osmUserAgent,
+        'Accept': 'application/json',
+      };
+
   /// Search OpenStreetMap Nominatim for any place, hospital, city, or pincode in India.
   /// Returns empty list honestly if nothing matches.
   static Future<List<PlaceSearchResult>> searchPlace(String query) async {
@@ -76,14 +81,13 @@ class LocationService {
     );
 
     try {
-      final response = await http.get(url, headers: {
-        'User-Agent': osmUserAgent,
-        'Accept': 'application/json',
-      }).timeout(const Duration(seconds: 6));
+      final response = await http
+          .get(url, headers: _osmHeaders())
+          .timeout(const Duration(seconds: 6));
 
       if (response.statusCode == 200) {
         final List<dynamic> data = jsonDecode(response.body);
-        return data
+        final parsed = data
             .map((item) {
               final lat = double.tryParse(item['lat']?.toString() ?? '');
               final lng = double.tryParse(item['lon']?.toString() ?? '');
@@ -104,9 +108,39 @@ class LocationService {
             })
             .whereType<PlaceSearchResult>()
             .toList();
+        if (parsed.isNotEmpty) return parsed;
       }
     } catch (e) {
       debugPrint('Nominatim geocode error: $e');
+    }
+
+    // Backend proxy fallback (avoids browser CORS/User-Agent restrictions)
+    try {
+      final proxyUri = Uri.parse(
+        '${AppConstants.apiBaseUrl}/api/emergency-concierge?action=geocode&q=${Uri.encodeComponent(trimmed)}',
+      );
+      final proxyRes = await http
+          .get(proxyUri, headers: const {'Accept': 'application/json'})
+          .timeout(const Duration(seconds: 7));
+      if (proxyRes.statusCode == 200) {
+        final body = jsonDecode(proxyRes.body) as Map<String, dynamic>;
+        final loc = body['location'] as Map<String, dynamic>?;
+        final lat = (loc?['lat'] as num?)?.toDouble();
+        final lng = (loc?['lng'] as num?)?.toDouble();
+        if (body['ok'] == true && lat != null && lng != null) {
+          return [
+            PlaceSearchResult(
+              displayName: loc?['name']?.toString() ?? trimmed,
+              lat: lat,
+              lng: lng,
+              city: loc?['city']?.toString(),
+              locality: loc?['area']?.toString(),
+            ),
+          ];
+        }
+      }
+    } catch (e) {
+      debugPrint('Backend geocode fallback notice: $e');
     }
 
     return [];
@@ -119,10 +153,9 @@ class LocationService {
     );
 
     try {
-      final response = await http.get(url, headers: {
-        'User-Agent': osmUserAgent,
-        'Accept': 'application/json',
-      }).timeout(const Duration(seconds: 6));
+      final response = await http
+          .get(url, headers: _osmHeaders())
+          .timeout(const Duration(seconds: 6));
 
       if (response.statusCode == 200) {
         final Map<String, dynamic> data = jsonDecode(response.body);
@@ -164,79 +197,112 @@ class LocationService {
     return null;
   }
 
-  /// Discover real public blood banks anywhere in India via OpenStreetMap Overpass & Nominatim
-  /// when no BloodNorms-verified DB banks exist within range of (lat, lng).
+  /// Discover real public blood banks anywhere in India via BloodNorms Overpass/OSM proxy
+  /// (and direct Overpass/Nominatim fallback) when searching around (lat, lng).
   static Future<List<BloodBankModel>> findExternalBloodBanksNearby(
     double lat,
     double lng, {
-    int radiusMeters = 30000,
+    String? bloodGroup,
+    int radiusMeters = 35000,
     int limit = 10,
   }) async {
-    if (lat == AppConstants.defaultLat && lng == AppConstants.defaultLng) {
+    if ((lat - AppConstants.defaultLat).abs() < 0.001 &&
+        (lng - AppConstants.defaultLng).abs() < 0.001) {
       return [];
     }
 
-    // 1. Overpass API query for mapped blood banks around (lat, lng)
+    // 0. Server-side Overpass + Nominatim endpoint (works identically on Web, Android & iOS with zero CORS/406 errors)
     try {
-      final query =
-          '[out:json][timeout:6];(node["amenity"="blood_bank"](around:$radiusMeters,$lat,$lng);way["amenity"="blood_bank"](around:$radiusMeters,$lat,$lng);node["healthcare"="blood_bank"](around:$radiusMeters,$lat,$lng);way["healthcare"="blood_bank"](around:$radiusMeters,$lat,$lng););out center ${limit * 2};';
-      final response = await http
-          .post(
-            Uri.parse(_overpassUrl),
-            headers: {
-              'Content-Type': 'application/x-www-form-urlencoded',
-              'User-Agent': osmUserAgent,
-            },
-            body: 'data=${Uri.encodeComponent(query)}',
-          )
-          .timeout(const Duration(seconds: 6));
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body) as Map<String, dynamic>;
-        final elements = (data['elements'] as List?) ?? [];
-        final results = <BloodBankModel>[];
-
-        for (final el in elements) {
-          final map = Map<String, dynamic>.from(el as Map);
-          final tags = map['tags'] as Map<String, dynamic>? ?? {};
-          final name = (tags['name'] ?? tags['name:en'])?.toString().trim();
-          final bLat = (map['lat'] ?? map['center']?['lat'] as num?)?.toDouble();
-          final bLng = (map['lon'] ?? map['center']?['lon'] as num?)?.toDouble();
-          if (name == null || name.isEmpty || bLat == null || bLng == null) continue;
-
-          final distKm = calculateHaversineDistanceKm(lat, lng, bLat, bLng);
-          final phone = (tags['phone'] ?? tags['contact:phone'])?.toString().trim() ?? '';
-          final addrParts = [
-            tags['addr:street']?.toString(),
-            (tags['addr:suburb'] ?? tags['addr:neighbourhood'])?.toString(),
-            (tags['addr:city'] ?? tags['addr:district'])?.toString(),
-          ].where((s) => s != null && s.isNotEmpty).cast<String>().toList();
-
-          results.add(BloodBankModel(
-            id: 'osm-${map['id']}',
-            name: name,
-            address: addrParts.isNotEmpty
-                ? addrParts.join(', ')
-                : (tags['addr:full']?.toString() ?? 'OpenStreetMap Listed Centre'),
-            city: (tags['addr:city'] ?? tags['addr:district'] ?? '').toString(),
-            phones: phone.isNotEmpty ? [phone] : [],
-            is24x7: RegExp(r'24/?7').hasMatch(tags['opening_hours']?.toString() ?? ''),
-            distanceKm: double.parse(distKm.toStringAsFixed(1)),
-            stockUnits: 0,
-            stockFreshness: 'unknown',
-            trustScore: 0,
-            trustLabel: 'OSM Directory',
-            latitude: bLat,
-            longitude: bLng,
-            isPartnerVerified: false,
-          ));
+      final radiusKm = (radiusMeters / 1000).clamp(10, 100).round();
+      final bgQuery = (bloodGroup != null && bloodGroup.isNotEmpty)
+          ? '&bg=${Uri.encodeComponent(bloodGroup)}'
+          : '';
+      final proxyUri = Uri.parse(
+        '${AppConstants.apiBaseUrl}/api/emergency-concierge?action=nearby_banks&lat=$lat&lng=$lng&limit=$limit&radius_km=$radiusKm$bgQuery',
+      );
+      final proxyRes = await http
+          .get(proxyUri, headers: const {'Accept': 'application/json'})
+          .timeout(const Duration(seconds: 9));
+      if (proxyRes.statusCode == 200) {
+        final decoded = jsonDecode(proxyRes.body) as Map<String, dynamic>;
+        final rawList = (decoded['banks'] as List?) ?? [];
+        final parsed = rawList
+            .map((e) => BloodBankModel.fromJson(Map<String, dynamic>.from(e as Map)))
+            .where((b) => b.latitude != null && b.longitude != null)
+            .toList();
+        if (parsed.isNotEmpty) {
+          parsed.sort((a, b) => a.distanceKm.compareTo(b.distanceKm));
+          return parsed.take(limit).toList();
         }
-
-        results.sort((a, b) => a.distanceKm.compareTo(b.distanceKm));
-        if (results.isNotEmpty) return results.take(limit).toList();
       }
     } catch (e) {
-      debugPrint('Overpass blood bank search notice: $e');
+      debugPrint('Backend Overpass proxy notice: $e');
+    }
+
+    // 1. Direct Overpass API fallback (mobile/desktop native)
+    if (!kIsWeb) {
+      try {
+        final query =
+            '[out:json][timeout:6];(node["amenity"="blood_bank"](around:$radiusMeters,$lat,$lng);way["amenity"="blood_bank"](around:$radiusMeters,$lat,$lng);node["healthcare"="blood_bank"](around:$radiusMeters,$lat,$lng);way["healthcare"="blood_bank"](around:$radiusMeters,$lat,$lng););out center ${limit * 2};';
+        final response = await http
+            .post(
+              Uri.parse(_overpassUrl),
+              headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'Accept': 'application/json',
+                'User-Agent': osmUserAgent,
+              },
+              body: 'data=${Uri.encodeComponent(query)}',
+            )
+            .timeout(const Duration(seconds: 6));
+
+        if (response.statusCode == 200) {
+          final data = jsonDecode(response.body) as Map<String, dynamic>;
+          final elements = (data['elements'] as List?) ?? [];
+          final results = <BloodBankModel>[];
+
+          for (final el in elements) {
+            final map = Map<String, dynamic>.from(el as Map);
+            final tags = map['tags'] as Map<String, dynamic>? ?? {};
+            final name = (tags['name'] ?? tags['name:en'])?.toString().trim();
+            final bLat = (map['lat'] ?? map['center']?['lat'] as num?)?.toDouble();
+            final bLng = (map['lon'] ?? map['center']?['lon'] as num?)?.toDouble();
+            if (name == null || name.isEmpty || bLat == null || bLng == null) continue;
+
+            final distKm = calculateHaversineDistanceKm(lat, lng, bLat, bLng);
+            final phone = (tags['phone'] ?? tags['contact:phone'])?.toString().trim() ?? '';
+            final addrParts = [
+              tags['addr:street']?.toString(),
+              (tags['addr:suburb'] ?? tags['addr:neighbourhood'])?.toString(),
+              (tags['addr:city'] ?? tags['addr:district'])?.toString(),
+            ].where((s) => s != null && s.isNotEmpty).cast<String>().toList();
+
+            results.add(BloodBankModel(
+              id: 'osm-${map['id']}',
+              name: name,
+              address: addrParts.isNotEmpty
+                  ? addrParts.join(', ')
+                  : (tags['addr:full']?.toString() ?? 'OpenStreetMap Listed Centre'),
+              city: (tags['addr:city'] ?? tags['addr:district'] ?? '').toString(),
+              phones: phone.isNotEmpty ? [phone] : [],
+              is24x7: RegExp(r'24/?7').hasMatch(tags['opening_hours']?.toString() ?? ''),
+              distanceKm: double.parse(distKm.toStringAsFixed(1)),
+              stockUnits: 0,
+              stockFreshness: 'unknown',
+              trustScore: 0,
+              trustLabel: 'OSM Directory',
+              latitude: bLat,
+              longitude: bLng,
+              isPartnerVerified: false,
+            ));
+          }
+
+          results.sort((a, b) => a.distanceKm.compareTo(b.distanceKm));
+          if (results.isNotEmpty) return results.take(limit).toList();
+        }
+      } catch (e) {
+        debugPrint('Overpass blood bank search notice: $e');
+      }
     }
 
     // 2. Bounded Nominatim search for "blood bank" within ~30 km box
@@ -246,10 +312,9 @@ class LocationService {
       final url = Uri.parse(
         'https://nominatim.openstreetmap.org/search?q=blood+bank&countrycodes=in&viewbox=${Uri.encodeComponent(viewbox)}&bounded=1&format=json&addressdetails=1&limit=$limit',
       );
-      final response = await http.get(url, headers: {
-        'User-Agent': osmUserAgent,
-        'Accept': 'application/json',
-      }).timeout(const Duration(seconds: 6));
+      final response = await http
+          .get(url, headers: _osmHeaders())
+          .timeout(const Duration(seconds: 6));
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body) as List;

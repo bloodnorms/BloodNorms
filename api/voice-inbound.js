@@ -13,10 +13,12 @@ const {
   parseNumber,
   parseLanguageChoice,
   cleanSpokenName,
+  isQuestionOrConditional,
 } = require('./_lib/ai-parser');
 const {
   getCopy,
   converseVoiceTurn,
+  mergeAnswerAndNextPrompt,
   localizeVoiceAnnouncement,
 } = require('./_lib/ai-voice-brain');
 const { startDonorRegistration, handleDonorRegistrationTurn } = require('./_lib/donor-registration');
@@ -25,9 +27,26 @@ const {
   gatherTwiml,
   hangupTwiml,
   sendTwiml,
+  verifyTtsSig,
+  synthesizeHumanSpeechWav,
 } = require('./_lib/twilio');
 const { createBloodRequest, formatLiveBanksReply } = require('./emergency-concierge');
 const { sendWhatsAppMessage } = require('./whatsapp-sender');
+
+function voiceHintsForRequestState(state) {
+  switch (state) {
+    case 'awaiting_role':
+      return 'need blood, urgent blood, become a donor, రక్తం కావాలి, డోనర్, खून चाहिए, डोनर';
+    case 'req_blood_group':
+      return 'O positive, O negative, A positive, A negative, B positive, B negative, AB positive, AB negative';
+    case 'req_units':
+      return '1, 2, 3, 4, 5, one unit, two units, three units';
+    case 'req_location':
+      return 'Apollo, KIMS, hospital, Hyderabad, Visakhapatnam, Vizag, Vijayawada, Rajahmundry, Bengaluru, Chennai, Mumbai, Delhi, pincode';
+    default:
+      return '';
+  }
+}
 
 function parseBody(req) {
   if (!req.body) return {};
@@ -38,11 +57,35 @@ function parseBody(req) {
 }
 
 const LANGUAGE_GREETING =
-  "Namaste! I'm Priya from BloodNorms Emergency Blood Network. Which language would you like me to speak with you in today — English, Hindi, or Telugu?";
+  "Hi! This is Priya from BloodNorms. Which language would you like — English, Hindi, or Telugu?";
+
+function pushHistory(slots, role, text) {
+  const clean = String(text || '').trim();
+  if (!clean) return;
+  slots.history = [...(Array.isArray(slots.history) ? slots.history : []), { role, text: clean }].slice(-6);
+}
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST' && req.method !== 'GET') {
     return res.status(405).send('Method Not Allowed');
+  }
+
+  // Serve signed studio human TTS audio via Gemini Native TTS (<Play>)
+  if (req.method === 'GET' && req.query?.tts === '1') {
+    const langParam = String(req.query.lang || 'en').trim();
+    const textParam = String(req.query.t || '').trim();
+    const sigParam = String(req.query.sig || '').trim();
+    if (!textParam || !verifyTtsSig(textParam, langParam, sigParam)) {
+      return res.status(403).send('Forbidden');
+    }
+    const wav = await synthesizeHumanSpeechWav(textParam, langParam);
+    if (!wav) {
+      return res.status(503).send('TTS Unavailable');
+    }
+    res.setHeader('Content-Type', 'audio/wav');
+    res.setHeader('Content-Length', String(wav.length));
+    res.setHeader('Cache-Control', 'public, max-age=604800, s-maxage=604800');
+    return res.status(200).send(wav);
   }
 
   const body = req.method === 'POST' ? parseBody(req) : req.query || {};
@@ -111,6 +154,7 @@ module.exports = async (req, res) => {
         actionUrl: selfActionUrl,
         promptText: LANGUAGE_GREETING,
         lang: 'en',
+        speechTimeout: '1',
         hints: 'English, Hindi, Telugu, speak Hindi, speak Telugu, తెలుగు, हिन्दी',
       })
     );
@@ -118,6 +162,7 @@ module.exports = async (req, res) => {
 
   let state = session?.state || 'awaiting_language';
   const slots = { ...(session?.slots || {}) };
+  if (rawInput) pushHistory(slots, 'caller', rawInput);
 
   // 3. Language Detection Turn (First natural spoken reply)
   if (state === 'awaiting_language') {
@@ -125,33 +170,48 @@ module.exports = async (req, res) => {
     const earlyRole = parseRole(rawInput);
 
     let aiRole = null;
-    const hasExtraContext = rawInput.split(/\s+/).filter(Boolean).length >= 3;
-    if (!chosenLang || (!earlyRole && hasExtraContext)) {
-      const turn = await converseVoiceTurn({
+    let aiLangTurn = null;
+    const hasExtraContext = rawInput.split(/\s+/).filter(Boolean).length >= 3 || isQuestionOrConditional(rawInput);
+    if (!chosenLang || (!earlyRole && hasExtraContext) || hasExtraContext) {
+      aiLangTurn = await converseVoiceTurn({
         mode: 'inbound_greeting',
         step: 'choose_language',
         lang: chosenLang || 'en',
         userSpeech: rawInput,
         slots: {},
-        contextSummary: 'ONLY set role if the caller explicitly asked for blood or asked to become a donor. If they only named a language, set role=null.',
+        history: slots.history,
+        contextSummary: 'ONLY set role if the caller explicitly asked for blood or asked to become a donor. If they asked a question, put a short warm answer in direct_answer.',
         defaultReply: '',
       });
-      if (turn?.detectedLang) chosenLang = chosenLang || turn.detectedLang;
-      if (hasExtraContext && turn?.ai?.role && turn.ai.role !== 'null') {
-        aiRole = turn.ai.role;
-        if (turn.ai.blood_group) slots.blood_group = turn.ai.blood_group;
-        if (Number(turn.ai.units) > 0) slots.units = Math.round(Number(turn.ai.units));
+      if (aiLangTurn?.detectedLang) chosenLang = chosenLang || aiLangTurn.detectedLang;
+      if (aiLangTurn?.ai) {
+        if (aiLangTurn.ai.role && aiLangTurn.ai.role !== 'null') aiRole = aiLangTurn.ai.role;
+        if (aiLangTurn.ai.blood_group) slots.blood_group = aiLangTurn.ai.blood_group;
+        if (Number(aiLangTurn.ai.units) > 0) slots.units = Math.round(Number(aiLangTurn.ai.units));
+        if (aiLangTurn.ai.patient_name) slots.patient_name = cleanSpokenName(aiLangTurn.ai.patient_name);
+        const earlyLoc = [aiLangTurn.ai.hospital, aiLangTurn.ai.location_text].filter(Boolean).join(', ');
+        if (earlyLoc) {
+          const resolvedEarly = await resolveLocation(null, earlyLoc);
+          if (resolvedEarly.resolved && resolvedEarly.lat) {
+            slots.location = resolvedEarly;
+            slots.hospital_raw = aiLangTurn.ai.hospital || earlyLoc;
+          }
+        }
       }
     }
 
     if (!chosenLang && !earlyRole && !aiRole) {
+      const prompt = aiLangTurn?.reply || 'Sorry, could you tell me which language you prefer — English, Hindi, or Telugu?';
+      pushHistory(slots, 'priya', prompt);
+      await saveSession({ sessionKey, channel: 'voice_ai', phone: callerPhone, state: 'awaiting_language', slots, language: lang });
       return sendTwiml(
         res,
         gatherTwiml({
           actionUrl: `${selfActionUrl}?retry=${isTimeoutRedirect ? retry + 1 : 0}`,
-          promptText: "Sorry, could you please tell me which language you prefer — English, Hindi, or Telugu?",
+          promptText: prompt,
           lang: 'en',
-          hints: 'English, Hindi, Telugu',
+          speechTimeout: '1',
+          hints: 'English, Hindi, Telugu, తెలుగు, हिन्दी',
         })
       );
     }
@@ -159,68 +219,110 @@ module.exports = async (req, res) => {
     lang = chosenLang || 'en';
     copy = getCopy(lang);
 
-    await upsertVoiceCall({
-      callSid,
-      phone: callerPhone,
-      direction: 'inbound',
-      mode: 'voice_ai',
-      language: lang,
-      outcome: 'in_progress',
-    }).catch(() => {});
-
     const resolvedRole = earlyRole || (aiRole === 'become_donor' || aiRole === 'need_blood' ? aiRole : null);
     if (resolvedRole === 'become_donor') {
-      const start = await startDonorRegistration({
-        sessionKey,
-        channel: 'voice_ai',
-        phone: callerPhone,
-        lang,
-      });
+      const [start] = await Promise.all([
+        startDonorRegistration({
+          sessionKey,
+          channel: 'voice_ai',
+          phone: callerPhone,
+          lang,
+        }),
+        upsertVoiceCall({
+          callSid,
+          phone: callerPhone,
+          direction: 'inbound',
+          mode: 'voice_ai',
+          language: lang,
+          outcome: 'in_progress',
+        }).catch(() => {}),
+      ]);
+      const p = mergeAnswerAndNextPrompt(aiLangTurn?.directAnswer, start.voicePrompt);
       return sendTwiml(
         res,
         gatherTwiml({
           actionUrl: selfActionUrl,
-          promptText: start.voicePrompt,
+          promptText: p,
           lang,
+          speechTimeout: start.speechTimeout || '1',
+          hints: start.hints || '',
         })
       );
     }
 
     if (resolvedRole === 'need_blood') {
       slots.role = 'need_blood';
-      const nextState = slots.blood_group ? (slots.units ? 'req_location' : 'req_units') : 'req_blood_group';
-      await saveSession({
+      let nextState = 'req_blood_group';
+      let nextPrompt = copy.reqBloodGroup;
+      if (slots.blood_group && slots.units && slots.location?.lat) {
+        nextState = 'req_patient_name';
+        nextPrompt = copy.reqPatientName(slots.location.name || 'your hospital');
+      } else if (slots.blood_group && slots.units) {
+        nextState = 'req_location';
+        nextPrompt = copy.reqLocation(slots.units);
+      } else if (slots.blood_group) {
+        nextState = 'req_units';
+        nextPrompt = copy.reqUnits(slots.blood_group);
+      }
+      const combined = mergeAnswerAndNextPrompt(aiLangTurn?.directAnswer, nextPrompt);
+      pushHistory(slots, 'priya', combined);
+      await Promise.all([
+        saveSession({
+          sessionKey,
+          channel: 'voice_ai',
+          phone: callerPhone,
+          state: nextState,
+          slots,
+          language: lang,
+        }),
+        upsertVoiceCall({
+          callSid,
+          phone: callerPhone,
+          direction: 'inbound',
+          mode: 'voice_ai',
+          language: lang,
+          outcome: 'in_progress',
+        }).catch(() => {}),
+      ]);
+      return sendTwiml(
+        res,
+        gatherTwiml({
+          actionUrl: selfActionUrl,
+          promptText: combined,
+          lang,
+          speechTimeout: nextState === 'req_blood_group' || nextState === 'req_units' ? '1' : 'auto',
+          hints: voiceHintsForRequestState(nextState),
+        })
+      );
+    }
+
+    const rolePrompt = mergeAnswerAndNextPrompt(aiLangTurn?.directAnswer, copy.askRole);
+    pushHistory(slots, 'priya', rolePrompt);
+    await Promise.all([
+      saveSession({
         sessionKey,
         channel: 'voice_ai',
         phone: callerPhone,
-        state: nextState,
+        state: 'awaiting_role',
         slots,
         language: lang,
-      });
-      const nextPrompt =
-        nextState === 'req_blood_group'
-          ? copy.reqBloodGroup
-          : nextState === 'req_units'
-          ? copy.reqUnits(slots.blood_group)
-          : copy.reqLocation(slots.units);
-      return sendTwiml(res, gatherTwiml({ actionUrl: selfActionUrl, promptText: nextPrompt, lang }));
-    }
-
-    await saveSession({
-      sessionKey,
-      channel: 'voice_ai',
-      phone: callerPhone,
-      state: 'awaiting_role',
-      slots,
-      language: lang,
-    });
+      }),
+      upsertVoiceCall({
+        callSid,
+        phone: callerPhone,
+        direction: 'inbound',
+        mode: 'voice_ai',
+        language: lang,
+        outcome: 'in_progress',
+      }).catch(() => {}),
+    ]);
     return sendTwiml(
       res,
       gatherTwiml({
         actionUrl: selfActionUrl,
-        promptText: copy.askRole,
+        promptText: rolePrompt,
         lang,
-        hints: 'need blood, urgent blood, become a donor, donate blood',
+        hints: voiceHintsForRequestState('awaiting_role'),
       })
     );
   }
@@ -233,8 +335,14 @@ module.exports = async (req, res) => {
       lang,
       userSpeech: rawInput,
       slots,
+      history: slots.history,
       defaultReply: copy.askRole,
     });
+
+    if (turn?.detectedLang) {
+      lang = turn.detectedLang;
+      copy = getCopy(lang);
+    }
 
     const role = parseRole(rawInput) || turn?.ai?.role;
     if (role === 'become_donor') {
@@ -248,8 +356,10 @@ module.exports = async (req, res) => {
         res,
         gatherTwiml({
           actionUrl: selfActionUrl,
-          promptText: start.voicePrompt,
+          promptText: mergeAnswerAndNextPrompt(turn?.directAnswer, start.voicePrompt),
           lang,
+          speechTimeout: start.speechTimeout || '1',
+          hints: start.hints || '',
         })
       );
     }
@@ -260,18 +370,32 @@ module.exports = async (req, res) => {
       const units = ai.units ? Math.round(Number(ai.units)) : null;
       if (bg) slots.blood_group = bg;
       if (units && units >= 1 && units <= 10) slots.units = units;
+      if (ai.patient_name) slots.patient_name = cleanSpokenName(ai.patient_name);
+      const locCandidate = [ai.hospital, ai.location_text].filter(Boolean).join(', ');
+      if (locCandidate && !slots.location?.lat) {
+        const loc = await resolveLocation(null, locCandidate);
+        if (loc.resolved && loc.lat) {
+          slots.location = loc;
+          slots.hospital_raw = ai.hospital || locCandidate;
+        }
+      }
       slots.role = 'need_blood';
 
       let nextState = 'req_blood_group';
       let prompt = copy.reqBloodGroup;
-      if (slots.blood_group && slots.units) {
+      if (slots.blood_group && slots.units && slots.location?.lat) {
+        nextState = 'req_patient_name';
+        prompt = copy.reqPatientName(slots.location.name || 'your hospital');
+      } else if (slots.blood_group && slots.units) {
         nextState = 'req_location';
         prompt = copy.reqLocation(slots.units);
       } else if (slots.blood_group) {
         nextState = 'req_units';
         prompt = copy.reqUnits(slots.blood_group);
       }
+      const combined = mergeAnswerAndNextPrompt(turn?.directAnswer, prompt);
 
+      pushHistory(slots, 'priya', combined);
       await saveSession({
         sessionKey,
         channel: 'voice_ai',
@@ -280,15 +404,28 @@ module.exports = async (req, res) => {
         slots,
         language: lang,
       });
-      return sendTwiml(res, gatherTwiml({ actionUrl: selfActionUrl, promptText: prompt, lang }));
+      return sendTwiml(
+        res,
+        gatherTwiml({
+          actionUrl: selfActionUrl,
+          promptText: combined,
+          lang,
+          speechTimeout: nextState === 'req_blood_group' || nextState === 'req_units' ? '1' : 'auto',
+          hints: voiceHintsForRequestState(nextState),
+        })
+      );
     }
 
+    const fallbackPrompt = turn?.reply || copy.askRole;
+    pushHistory(slots, 'priya', fallbackPrompt);
+    await saveSession({ sessionKey, channel: 'voice_ai', phone: callerPhone, state: 'awaiting_role', slots, language: lang });
     return sendTwiml(
       res,
       gatherTwiml({
         actionUrl: `${selfActionUrl}?retry=${isTimeoutRedirect ? retry + 1 : 0}`,
-        promptText: turn?.reply || copy.askRole,
+        promptText: fallbackPrompt,
         lang,
+        hints: voiceHintsForRequestState('awaiting_role'),
       })
     );
   }
@@ -302,16 +439,17 @@ module.exports = async (req, res) => {
       phone: callerPhone,
       text: rawInput,
     });
+    const activeLang = turn.lang || lang;
 
     if (turn.hangup) {
       await upsertVoiceCall({
         callSid,
         phone: callerPhone,
         direction: 'inbound',
-        language: lang,
+        language: activeLang,
         outcome: 'donor_registered',
       }).catch(() => {});
-      return sendTwiml(res, hangupTwiml(turn.voicePrompt, lang));
+      return sendTwiml(res, hangupTwiml(turn.voicePrompt, activeLang));
     }
 
     return sendTwiml(
@@ -319,35 +457,51 @@ module.exports = async (req, res) => {
       gatherTwiml({
         actionUrl: `${selfActionUrl}?retry=${isTimeoutRedirect ? retry + 1 : 0}`,
         promptText: turn.voicePrompt,
-        lang,
+        lang: activeLang,
+        speechTimeout: turn.speechTimeout || 'auto',
         hints: turn.hints || '',
       })
     );
   }
 
-  // 6. Need Blood Branch — Conversational Extraction
+  // 6. Need Blood Branch — Conversational Extraction with full active listening & corrections
   if (state === 'req_blood_group' || state === 'req_units' || state === 'req_location' || state === 'req_patient_name') {
-    const turn = await converseVoiceTurn({
-      mode: 'emergency_blood_request',
-      step: state,
-      lang,
-      userSpeech: rawInput,
-      slots,
-      defaultReply: '',
-    });
-    const ai = turn?.ai || {};
+    const wordCount = rawInput.split(/\s+/).filter(Boolean).length;
+    const askedQ = isQuestionOrConditional(rawInput);
+    const quickBg = state === 'req_blood_group' && !askedQ && wordCount <= 3 ? parseBloodGroup(rawInput, false) : null;
+    const quickUnits = state === 'req_units' && !askedQ && wordCount <= 3 ? parseNumber(rawInput) : null;
+    const hasQuickSlot = Boolean(quickBg || (quickUnits && quickUnits >= 1 && quickUnits <= 10));
 
-    if (!slots.blood_group) {
-      slots.blood_group = parseBloodGroup(rawInput, false) || ai.blood_group || null;
+    let turn = null;
+    if (!hasQuickSlot || askedQ || wordCount >= 3) {
+      turn = await converseVoiceTurn({
+        mode: 'emergency_blood_request',
+        step: state,
+        lang,
+        userSpeech: rawInput,
+        slots,
+        history: slots.history,
+        defaultReply: '',
+      });
     }
-    if (!slots.units && (state === 'req_units' || ai.units)) {
-      const u = ai.units ? Number(ai.units) : parseNumber(rawInput);
+    const ai = turn?.ai || {};
+    if (ai.lang && ['en', 'hi', 'te'].includes(ai.lang)) {
+      lang = ai.lang;
+      copy = getCopy(lang);
+    }
+
+    const allowCorrection = ai.correction === true;
+    if (!slots.blood_group || (allowCorrection && ai.blood_group)) {
+      const parsedBg = parseBloodGroup(rawInput, false) || ai.blood_group || null;
+      if (parsedBg) slots.blood_group = parsedBg;
+    }
+    if (!slots.units || (allowCorrection && ai.units)) {
+      const u = ai.units ? Number(ai.units) : (state === 'req_units' || allowCorrection ? parseNumber(rawInput) : null);
       if (u && u >= 1 && u <= 10) slots.units = Math.round(u);
     }
 
-    // Check location if we're at req_location OR caller already gave hospital/location early
-    if ((state === 'req_location' || ai.hospital || ai.location_text) && !slots.location?.lat) {
-      const locCandidate = [ai.hospital, ai.location_text].filter(Boolean).join(', ') || (state === 'req_location' ? rawInput : '');
+    if ((state === 'req_location' || ai.hospital || ai.location_text) && (!slots.location?.lat || allowCorrection)) {
+      const locCandidate = [ai.hospital, ai.location_text].filter(Boolean).join(', ') || (state === 'req_location' && !askedQ ? rawInput : '');
       if (locCandidate && locCandidate.length >= 2) {
         const loc = await resolveLocation(null, locCandidate);
         if (loc.resolved && loc.lat) {
@@ -357,43 +511,54 @@ module.exports = async (req, res) => {
       }
     }
 
-    if (state === 'req_patient_name' || ai.patient_name) {
-      const pName = ai.patient_name || cleanSpokenName(rawInput);
+    if ((state === 'req_patient_name' && !askedQ) || ai.patient_name) {
+      const pName = cleanSpokenName(ai.patient_name || (state === 'req_patient_name' ? rawInput : ''));
       if (pName && pName.length >= 2) {
         slots.patient_name = pName;
       }
     }
 
-    // Advance to the next missing field smoothly
+    // Advance cleanly to the TRUE next missing slot; answer any caller question first without repeating already-filled slots!
     if (!slots.blood_group) {
+      const p = turn?.reply || copy.reqBloodGroup;
+      pushHistory(slots, 'priya', p);
       await saveSession({ sessionKey, channel: 'voice_ai', phone: callerPhone, state: 'req_blood_group', slots, language: lang });
       return sendTwiml(
         res,
         gatherTwiml({
           actionUrl: `${selfActionUrl}?retry=${isTimeoutRedirect ? retry + 1 : 0}`,
-          promptText: turn?.reply || copy.reqBloodGroup,
+          promptText: p,
           lang,
+          speechTimeout: '1',
+          hints: voiceHintsForRequestState('req_blood_group'),
         })
       );
     }
 
     if (!slots.units) {
+      const p = state === 'req_units' && !turn?.directAnswer && turn?.reply
+        ? turn.reply
+        : mergeAnswerAndNextPrompt(turn?.directAnswer, copy.reqUnits(slots.blood_group));
+      pushHistory(slots, 'priya', p);
       await saveSession({ sessionKey, channel: 'voice_ai', phone: callerPhone, state: 'req_units', slots, language: lang });
       return sendTwiml(
         res,
         gatherTwiml({
           actionUrl: `${selfActionUrl}?retry=${isTimeoutRedirect ? retry + 1 : 0}`,
-          promptText: turn?.reply || copy.reqUnits(slots.blood_group),
+          promptText: p,
           lang,
+          speechTimeout: '1',
+          hints: voiceHintsForRequestState('req_units'),
         })
       );
     }
 
     if (!slots.location?.lat) {
-      const nextPrompt =
-        state === 'req_location'
-          ? (turn?.reply || copy.reqLocationUnclear)
-          : copy.reqLocation(slots.units);
+      const fallbackLocPrompt = state === 'req_location' ? copy.reqLocationUnclear : copy.reqLocation(slots.units);
+      const nextPrompt = state === 'req_location' && !turn?.directAnswer && turn?.reply
+        ? turn.reply
+        : mergeAnswerAndNextPrompt(turn?.directAnswer, fallbackLocPrompt);
+      pushHistory(slots, 'priya', nextPrompt);
       await saveSession({ sessionKey, channel: 'voice_ai', phone: callerPhone, state: 'req_location', slots, language: lang });
       return sendTwiml(
         res,
@@ -401,20 +566,23 @@ module.exports = async (req, res) => {
           actionUrl: `${selfActionUrl}?retry=${isTimeoutRedirect ? retry + 1 : 0}`,
           promptText: nextPrompt,
           lang,
-          speechTimeout: '2',
+          hints: voiceHintsForRequestState('req_location'),
         })
       );
     }
 
     if (!slots.patient_name) {
+      const nextPrompt = state === 'req_patient_name' && !turn?.directAnswer && turn?.reply
+        ? turn.reply
+        : mergeAnswerAndNextPrompt(turn?.directAnswer, copy.reqPatientName(slots.location.name || 'your hospital'));
+      pushHistory(slots, 'priya', nextPrompt);
       await saveSession({ sessionKey, channel: 'voice_ai', phone: callerPhone, state: 'req_patient_name', slots, language: lang });
       return sendTwiml(
         res,
         gatherTwiml({
           actionUrl: `${selfActionUrl}?retry=${isTimeoutRedirect ? retry + 1 : 0}`,
-          promptText: copy.reqPatientName(slots.location.name || 'your hospital'),
+          promptText: nextPrompt,
           lang,
-          speechTimeout: '2',
         })
       );
     }
@@ -443,24 +611,25 @@ module.exports = async (req, res) => {
     const reqId = created?.id || 'live';
     const count = dispatch?.totalContacted || 0;
 
-    await saveSession({
-      sessionKey,
-      channel: 'voice_ai',
-      phone: callerPhone,
-      state: 'search_active',
-      slots: { ...slots, request_id: reqId },
-      requestId: created?.id || null,
-      language: lang,
-    });
-
-    await upsertVoiceCall({
-      callSid,
-      phone: callerPhone,
-      direction: 'inbound',
-      language: lang,
-      outcome: 'request_created',
-      meta: { request_id: reqId, donors_contacted: count },
-    }).catch(() => {});
+    await Promise.all([
+      saveSession({
+        sessionKey,
+        channel: 'voice_ai',
+        phone: callerPhone,
+        state: 'search_active',
+        slots: { ...slots, request_id: reqId },
+        requestId: created?.id || null,
+        language: lang,
+      }),
+      upsertVoiceCall({
+        callSid,
+        phone: callerPhone,
+        direction: 'inbound',
+        language: lang,
+        outcome: 'request_created',
+        meta: { request_id: reqId, donors_contacted: count },
+      }).catch(() => {}),
+    ]);
 
     sendWhatsAppMessage(toWhatsAppDigits(callerPhone), {
       text:

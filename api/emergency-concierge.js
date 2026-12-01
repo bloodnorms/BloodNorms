@@ -55,10 +55,15 @@ async function formatLiveBanksReply({ lat, lng, locName, bloodGroup, isVoice = f
     ? `🏥 *Nearby Blood Banks (${bloodGroup}) near ${locName}:*\n*(Discovered via OpenStreetMap — call directly to confirm availability)*`
     : `🏥 *Nearest Verified Blood Centres (${bloodGroup}) near ${locName}:*`;
 
+  const bankUrl =
+    Number.isFinite(Number(lat)) && Number.isFinite(Number(lng))
+      ? `https://bloodnorms.vercel.app/#/banks?lat=${encodeURIComponent(Number(lat).toFixed(5))}&lng=${encodeURIComponent(Number(lng).toFixed(5))}&place=${encodeURIComponent(locName || '')}&bg=${encodeURIComponent(bloodGroup || 'O+')}`
+      : 'https://bloodnorms.vercel.app/#/banks';
+
   return (
     `${header}\n\n` +
     `${bankLines}\n\n` +
-    `👉 *View Live Blood Banks & Map:*\nhttps://bloodnorms.vercel.app/#/banks\n\n` +
+    `👉 *View Live Blood Banks & Map:*\n${bankUrl}\n\n` +
     `Would you like us to also **automatically call & WhatsApp** verified volunteer donors nearby?`
   );
 }
@@ -119,9 +124,9 @@ async function parsePatientDetails(text) {
   let units = unitsMatch ? parseInt(unitsMatch[1], 10) : 1;
   let age = ageMatch ? parseInt(ageMatch[1], 10) : 35;
 
-  const parts = raw.split(/[,;\n]/).map((p) => p.trim()).filter(Boolean);
+  const parts = raw.split(/[,;\n]/).map((p) => p.replace(/[*_`"]/g, '').trim()).filter(Boolean);
   let name = parts[0]
-    ? parts[0].replace(/\b(name|patient|mr|mrs|sri)\b[:\s]*/gi, '').trim()
+    ? parts[0].replace(/\b(name|patient|mr|mrs|sri)\b[:\s]*/gi, '').replace(/[*_`"]/g, '').trim()
     : 'Patient';
   let reason = parts.length > 2 ? parts[2] : (/accident/i.test(raw) ? 'Accident surgery' : 'Emergency requirement');
 
@@ -146,7 +151,57 @@ async function parsePatientDetails(text) {
   };
 }
 
-module.exports = {
+/**
+ * HTTP endpoint for Flutter Web/Mobile clients:
+ * - GET/POST ?action=nearby_banks&lat=...&lng=...&bg=...&limit=10&radius_km=50
+ * - GET/POST ?action=geocode&q=...
+ */
+async function handler(req, res) {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  res.setHeader('Cache-Control', 'no-store');
+
+  if (req.method === 'OPTIONS') {
+    return res.status(204).end();
+  }
+
+  const query = req.query || {};
+  const body = req.body && typeof req.body === 'object' ? req.body : {};
+  const action = String(query.action || body.action || 'nearby_banks').trim();
+
+  try {
+    if (action === 'geocode') {
+      const q = String(query.q || body.q || '').trim();
+      const latParam = query.lat ?? body.lat;
+      const lngParam = query.lng ?? body.lng;
+      const locPin =
+        latParam !== undefined && lngParam !== undefined
+          ? { latitude: Number(latParam), longitude: Number(lngParam), address: q }
+          : null;
+      const loc = await resolveLocation(locPin, q);
+      return res.status(200).json({ ok: Boolean(loc?.resolved), location: loc });
+    }
+
+    const lat = Number(query.lat ?? body.lat);
+    const lng = Number(query.lng ?? body.lng);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+      return res.status(400).json({ ok: false, error: 'Valid lat and lng are required' });
+    }
+
+    const bg = query.bg ?? body.bg ?? null;
+    const limit = Math.min(Math.max(Number(query.limit ?? body.limit ?? 10) || 10, 1), 25);
+    const radiusKm = Math.min(Math.max(Number(query.radius_km ?? body.radius_km ?? 50) || 50, 5), 100);
+
+    const banks = await fetchNearestBanks(lat, lng, bg, limit, radiusKm);
+    return res.status(200).json({ ok: true, count: banks.length, banks });
+  } catch (err) {
+    console.error('[emergency-concierge] HTTP error:', err);
+    return res.status(500).json({ ok: false, error: err?.message || 'Internal error' });
+  }
+}
+
+module.exports = Object.assign(handler, {
   extractBloodGroup: parseBloodGroup,
   resolveLocation,
   fetchNearestBanks,
@@ -159,4 +214,4 @@ module.exports = {
   stopSearch,
   resumeSearch,
   parsePatientDetails,
-};
+});

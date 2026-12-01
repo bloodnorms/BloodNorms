@@ -11,6 +11,7 @@ import '../constants/app_constants.dart';
 /// A donor who has been matched to an emergency blood request.
 class DonorCardModel {
   final String id;
+  final String? donorId;
   final String firstName;
   final String bloodGroup;
 
@@ -36,6 +37,12 @@ class DonorCardModel {
   final String? gender;
   final int? age;
 
+  bool get isAccepted =>
+      const ['accepted', 'on_the_way', 'arrived', 'donated'].contains(status);
+
+  bool get isDeclined =>
+      const ['declined', 'ineligible', 'cancelled'].contains(status);
+
   /// Latitude with national center fallback when GPS is withheld.
   double get lat => latitude ?? AppConstants.defaultLat;
 
@@ -44,6 +51,7 @@ class DonorCardModel {
 
   const DonorCardModel({
     required this.id,
+    this.donorId,
     required this.firstName,
     required this.bloodGroup,
     required this.distanceBand,
@@ -67,6 +75,7 @@ class DonorCardModel {
 
     return DonorCardModel(
       id: (json['id'] ?? json['donor_id'])?.toString() ?? '',
+      donorId: json['donor_id']?.toString(),
       firstName: json['first_name']?.toString() ?? 'Donor',
       bloodGroup: json['blood_group']?.toString() ?? 'O+',
       distanceBand: distBand,

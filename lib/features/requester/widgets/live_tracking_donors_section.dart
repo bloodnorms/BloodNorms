@@ -33,9 +33,10 @@ class LiveTrackingDonorsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final agreedDonors = donors
-        .where((d) => d.status == 'accepted' || d.status == 'on_the_way' || d.status == 'arrived')
-        .toList();
+    final agreedDonors = donors.where((d) => d.isAccepted).toList();
+    final waitingDonors =
+        donors.where((d) => !d.isAccepted && !d.isDeclined).toList();
+    final totalMatched = agreedDonors.length + waitingDonors.length;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -52,27 +53,52 @@ class LiveTrackingDonorsSection extends StatelessWidget {
                 color: Color(0xFF111827),
               ),
             ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF3F4F6),
-                borderRadius: BorderRadius.circular(BrandColors.radiusPill),
-              ),
-              child: Text(
-                '${agreedDonors.length}/$needUnits',
-                style: const TextStyle(
-                  fontFamily: BrandTypography.fontFamily,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13,
-                  color: Color(0xFF374151),
+            Row(
+              children: [
+                if (totalMatched > 0) ...[
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFEF2F2),
+                      borderRadius: BorderRadius.circular(BrandColors.radiusPill),
+                    ),
+                    child: Text(
+                      '$totalMatched nearby',
+                      style: const TextStyle(
+                        fontFamily: BrandTypography.fontFamily,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 12,
+                        color: Color(0xFFB91C1C),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                ],
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF3F4F6),
+                    borderRadius: BorderRadius.circular(BrandColors.radiusPill),
+                  ),
+                  child: Text(
+                    '${agreedDonors.length}/$needUnits',
+                    style: const TextStyle(
+                      fontFamily: BrandTypography.fontFamily,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13,
+                      color: Color(0xFF374151),
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
           ],
         ),
         const SizedBox(height: 3),
         Text(
-          '$bloodGroup and compatible types',
+          totalMatched > 0
+              ? '$bloodGroup and compatible · ${agreedDonors.length} confirmed, ${waitingDonors.length} awaiting response'
+              : '$bloodGroup and compatible types',
           style: const TextStyle(
             fontFamily: BrandTypography.fontFamily,
             fontSize: 14,
@@ -88,6 +114,53 @@ class LiveTrackingDonorsSection extends StatelessWidget {
         else ...[
           if (agreedDonors.isNotEmpty)
             ...agreedDonors.map((d) => LiveTrackingDonorCard(donor: d, onCallDonor: () => onCallDonor(d))),
+          if (waitingDonors.isNotEmpty) ...[
+            if (agreedDonors.isNotEmpty) const SizedBox(height: 10),
+            Row(
+              children: [
+                const Icon(Icons.radar_rounded, size: 16, color: Color(0xFF6B7280)),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'Matching donors nearby (${waitingDonors.length}) — shown faded until accepted',
+                    style: const TextStyle(
+                      fontFamily: BrandTypography.fontFamily,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF6B7280),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            ...waitingDonors.map((d) => LiveTrackingDonorCard(donor: d, onCallDonor: () => onCallDonor(d))),
+          ],
+          if (totalMatched == 0)
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF9FAFB),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFFE5E7EB)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.person_search_rounded, color: Color(0xFF9CA3AF)),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Searching registered $bloodGroup donors near $hospitalName...',
+                      style: const TextStyle(
+                        fontFamily: BrandTypography.fontFamily,
+                        fontSize: 13,
+                        color: Color(0xFF6B7280),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           const SizedBox(height: 14),
           if (agreedDonors.length >= 3 || agreedDonors.length >= needUnits) ...[
             Row(

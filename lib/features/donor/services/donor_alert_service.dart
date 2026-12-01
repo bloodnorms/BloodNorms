@@ -6,9 +6,12 @@
 import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../shared/constants/blood_groups.dart';
 import '../../../shared/models/request_alert_model.dart';
 import '../../../shared/services/backend_dispatch_client.dart';
 import '../../../shared/services/supabase_service.dart';
+import '../../../shared/utils/geo_utils.dart';
+import '../../../shared/utils/phone_utils.dart';
 
 class DonorAlertService {
   static final DonorAlertService _instance = DonorAlertService._internal();
@@ -17,26 +20,94 @@ class DonorAlertService {
 
   SupabaseClient? get _client => SupabaseService().client;
 
-  /// Get live emergency alerts for donor
-  Future<List<RequestAlertModel>> getDonorAlerts({String? bloodGroup}) async {
+  /// Get live emergency alerts for donor (compatible blood groups, geo-sorted, zero post-accept waiting lockout)
+  Future<List<RequestAlertModel>> getDonorAlerts({
+    String? bloodGroup,
+    double? lat,
+    double? lng,
+    double? maxRadiusKm,
+    String? donorId,
+    String? excludePhone,
+  }) async {
     final client = _client;
     if (client != null) {
       try {
-        var filter =
-            client.from('requests').select().eq('status', 'searching');
+        final selfPhones = <String>[
+          if (excludePhone != null && excludePhone.trim().isNotEmpty) excludePhone.trim(),
+        ];
 
-        if (bloodGroup != null && bloodGroup.isNotEmpty) {
-          filter = filter.eq('blood_group', bloodGroup);
+        final res = await client
+            .from('requests')
+            .select()
+            .eq('status', 'searching')
+            .order('created_at', ascending: false)
+            .limit(30);
+
+        final respondedRequestIds = <String>{};
+        if (donorId != null && donorId.isNotEmpty) {
+          try {
+            final dRow = await client
+                .from('donors')
+                .select('phone, whatsapp_number')
+                .eq('id', donorId)
+                .maybeSingle();
+            if (dRow != null) {
+              final p1 = dRow['phone']?.toString();
+              final p2 = dRow['whatsapp_number']?.toString();
+              if (p1 != null && p1.isNotEmpty) selfPhones.add(p1);
+              if (p2 != null && p2.isNotEmpty) selfPhones.add(p2);
+            }
+          } catch (_) {}
+          try {
+            final rc = await client
+                .from('request_contacts')
+                .select('request_id, status')
+                .eq('donor_id', donorId);
+            for (final row in rc) {
+              final st = row['status']?.toString() ?? '';
+              if (['accepted', 'on_the_way', 'arrived', 'donated', 'declined', 'ineligible']
+                  .contains(st)) {
+                final rid = row['request_id']?.toString();
+                if (rid != null) respondedRequestIds.add(rid);
+              }
+            }
+          } catch (_) {}
         }
 
-        final res =
-            await filter.order('created_at', ascending: false).limit(10);
-        if (res.isNotEmpty) {
-          return res
-              .map((item) =>
-                  RequestAlertModel.fromJson(Map<String, dynamic>.from(item)))
-              .toList();
+        final donorBg = BloodGroup.fromString(bloodGroup);
+        final hasGeo = lat != null && lng != null && lat != 0.0 && lng != 0.0;
+        final capKm = max(maxRadiusKm ?? 50.0, 50.0);
+        final matched = <({double distKm, RequestAlertModel model})>[];
+
+        for (final raw in res) {
+          final map = Map<String, dynamic>.from(raw);
+          final id = map['id']?.toString() ?? '';
+          if (respondedRequestIds.contains(id)) continue;
+
+          // Never show an alert created from the donor's own phone number
+          final reqPhone = map['requester_phone']?.toString();
+          if (selfPhones.any((p) => PhoneUtils.isSamePhone(reqPhone, p))) {
+            continue;
+          }
+
+          final reqBg = BloodGroup.fromString(map['blood_group']?.toString());
+          if (donorBg != null && reqBg != null && !donorBg.canDonateTo(reqBg)) {
+            continue;
+          }
+
+          final model = RequestAlertModel.fromJson(map);
+          double distKm = 0.0;
+          if (hasGeo) {
+            distKm = calculateHaversineDistanceKm(lat, lng, model.lat, model.lng);
+            if (distKm > capKm) continue;
+          }
+          matched.add((distKm: distKm, model: model));
         }
+
+        if (hasGeo) {
+          matched.sort((a, b) => a.distKm.compareTo(b.distKm));
+        }
+        return matched.map((m) => m.model).take(15).toList();
       } catch (e) {
         debugPrint('getDonorAlerts error: $e');
       }
@@ -52,6 +123,23 @@ class DonorAlertService {
     final client = _client;
     if (client != null) {
       try {
+        // Prevent self-acceptance if donor and requester share the same phone number
+        final reqCheck = await client
+            .from('requests')
+            .select('requester_phone')
+            .eq('id', requestId)
+            .maybeSingle();
+        final donorCheck = await client
+            .from('donors')
+            .select('phone, whatsapp_number')
+            .eq('id', donorId)
+            .maybeSingle();
+        final rPhone = reqCheck?['requester_phone']?.toString();
+        if (PhoneUtils.isSamePhone(rPhone, donorCheck?['phone']?.toString()) ||
+            PhoneUtils.isSamePhone(rPhone, donorCheck?['whatsapp_number']?.toString())) {
+          return null;
+        }
+
         final existing = await client
             .from('request_contacts')
             .select('id, donation_code')
@@ -75,6 +163,8 @@ class DonorAlertService {
         await client.from('request_contacts').insert({
           'request_id': requestId,
           'donor_id': donorId,
+          'wave_no': 1,
+          'channel_used': 'app',
           'status': 'accepted',
           'final_status': 'accepted',
           'confirmed_channel': 'app',
@@ -103,29 +193,36 @@ class DonorAlertService {
     return null;
   }
 
-  /// Get past donation history
+  /// Get active passes and past donation history
   Future<List<Map<String, dynamic>>> getDonorPastHistory(String donorId) async {
     final client = _client;
     if (client != null) {
       try {
+        final combined = <Map<String, dynamic>>[];
+        final contacts = await client
+            .from('request_contacts')
+            .select('id, donation_code, accepted_at, donated_at, status, requests(hospital_name, hospital_area, blood_group)')
+            .eq('donor_id', donorId)
+            .inFilter('status', ['accepted', 'on_the_way', 'arrived', 'donated', 'completed'])
+            .order('accepted_at', ascending: false);
+        combined.addAll(List<Map<String, dynamic>>.from(contacts));
+
         final donations = await client
             .from('donations')
             .select('id, code, confirmed_at, blood_group, units, requests(hospital_name, hospital_area)')
             .eq('donor_id', donorId)
             .order('confirmed_at', ascending: false);
-
-        if (donations.isNotEmpty) {
-          return List<Map<String, dynamic>>.from(donations);
+        final seenCodes = combined
+            .map((e) => (e['donation_code'] ?? '').toString())
+            .where((c) => c.isNotEmpty)
+            .toSet();
+        for (final d in donations) {
+          final code = (d['code'] ?? '').toString();
+          if (code.isEmpty || !seenCodes.contains(code)) {
+            combined.add(Map<String, dynamic>.from(d));
+          }
         }
-
-        final contacts = await client
-            .from('request_contacts')
-            .select('id, donation_code, accepted_at, donated_at, status, requests(hospital_name, hospital_area, blood_group)')
-            .eq('donor_id', donorId)
-            .inFilter('status', ['donated', 'completed'])
-            .order('accepted_at', ascending: false);
-
-        return List<Map<String, dynamic>>.from(contacts);
+        return combined;
       } catch (e) {
         debugPrint('getDonorPastHistory error: $e');
       }

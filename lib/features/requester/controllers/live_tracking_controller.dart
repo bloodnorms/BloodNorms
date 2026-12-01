@@ -4,6 +4,7 @@
 // ============================================================================
 
 import 'dart:async';
+import 'dart:math';
 import 'package:flutter/foundation.dart';
 import '../../../shared/constants/app_constants.dart';
 import '../../../shared/services/supabase_service.dart';
@@ -77,6 +78,8 @@ class LiveTrackingController {
   final ValueChanged<LiveTrackingData> onDataChanged;
   LiveTrackingData data;
 
+  String? _requesterPhone;
+  bool _allowCompatible = true;
   StreamSubscription? _requestSub;
   StreamSubscription? _contactsSub;
 
@@ -86,10 +89,85 @@ class LiveTrackingController {
     required this.data,
   });
 
+  bool _isValidHospitalCoords(double lat, double lng) {
+    if (lat == 0.0 || lng == 0.0) return false;
+    return (lat - AppConstants.defaultLat).abs() > 0.05 ||
+        (lng - AppConstants.defaultLng).abs() > 0.05;
+  }
+
+  Future<List<DonorCardModel>> _loadCombinedDonors() async {
+    final hasCoords = _isValidHospitalCoords(data.hospitalLat, data.hospitalLng);
+    final results = await Future.wait([
+      SupabaseService().getRequestContacts(
+        requestId,
+        excludePhone: _requesterPhone,
+        hospitalLat: hasCoords ? data.hospitalLat : null,
+        hospitalLng: hasCoords ? data.hospitalLng : null,
+      ),
+      if (hasCoords)
+        SupabaseService().findNearbyDonors(
+          lat: data.hospitalLat,
+          lng: data.hospitalLng,
+          bloodGroup: data.bloodGroup,
+          allowCompatible: _allowCompatible,
+          radiusKm: max(data.currentRingKm, 30.0),
+          excludePhone: _requesterPhone,
+          redactPhone: true,
+        )
+      else
+        Future.value(<DonorCardModel>[]),
+    ]);
+
+    final contacts = results[0];
+    final nearby = results[1];
+
+    final seenKeys = <String>{};
+    final declinedKeys = <String>{};
+    final merged = <DonorCardModel>[];
+
+    for (final c in contacts) {
+      final key = (c.donorId?.isNotEmpty == true) ? c.donorId! : c.id;
+      if (c.isDeclined) {
+        if (key.isNotEmpty) declinedKeys.add(key);
+        continue;
+      }
+      if (key.isNotEmpty) seenKeys.add(key);
+      merged.add(c);
+    }
+
+    for (final n in nearby) {
+      final key = (n.donorId?.isNotEmpty == true) ? n.donorId! : n.id;
+      if (key.isNotEmpty &&
+          (seenKeys.contains(key) || declinedKeys.contains(key))) {
+        continue;
+      }
+      if (key.isNotEmpty) seenKeys.add(key);
+      merged.add(n);
+    }
+
+    // Confirmed donors first, then nearby awaiting donors by shortest ETA/distance
+    merged.sort((a, b) {
+      if (a.isAccepted != b.isAccepted) return a.isAccepted ? -1 : 1;
+      return a.etaMinutes.compareTo(b.etaMinutes);
+    });
+    return merged;
+  }
+
+  Future<void> refreshWithResolvedLocation(double lat, double lng) async {
+    if (!_isValidHospitalCoords(lat, lng)) return;
+    data = data.copyWith(hospitalLat: lat, hospitalLng: lng);
+    onDataChanged(data);
+    final merged = await _loadCombinedDonors();
+    data = data.copyWith(donors: merged);
+    onDataChanged(data);
+  }
+
   Future<void> start() async {
     try {
       final req = await SupabaseService().getRequest(requestId);
       if (req != null) {
+        _requesterPhone = req['requester_phone']?.toString();
+        _allowCompatible = req['allow_compatible'] != false;
         final status = req['status']?.toString();
         final lat = (req['hospital_lat'] as num?)?.toDouble();
         final lng = (req['hospital_lng'] as num?)?.toDouble();
@@ -110,18 +188,13 @@ class LiveTrackingController {
         onDataChanged(data);
       }
 
-      final initialContacts = await SupabaseService().getRequestContacts(requestId);
-      final acceptedCount = initialContacts
-          .where((d) =>
-              d.status == 'accepted' ||
-              d.status == 'on_the_way' ||
-              d.status == 'arrived')
-          .length;
+      final combinedDonors = await _loadCombinedDonors();
+      final acceptedCount = combinedDonors.where((d) => d.isAccepted).length;
       final contactedCount = (req?['donors_contacted'] as num?)?.toInt();
       final reqAcceptedCount = (req?['donors_accepted'] as num?)?.toInt();
       data = data.copyWith(
-        donors: initialContacts,
-        contacted: contactedCount ?? initialContacts.length,
+        donors: combinedDonors,
+        contacted: contactedCount ?? combinedDonors.length,
         accepted: reqAcceptedCount ?? acceptedCount,
         isLoading: false,
       );
@@ -132,29 +205,41 @@ class LiveTrackingController {
       onDataChanged(data);
     }
 
-    _requestSub = SupabaseService().streamRequest(requestId).listen((row) {
+    _requestSub = SupabaseService().streamRequest(requestId).listen((row) async {
       if (row == null) return;
+      _requesterPhone = row['requester_phone']?.toString() ?? _requesterPhone;
+      _allowCompatible = row['allow_compatible'] != false;
       final status = row['status']?.toString();
+      final lat = (row['hospital_lat'] as num?)?.toDouble();
+      final lng = (row['hospital_lng'] as num?)?.toDouble();
+      final nextRing = (row['current_ring_km'] as num?)?.toDouble() ?? data.currentRingKm;
+      final ringChanged = (nextRing - data.currentRingKm).abs() > 0.1;
+
       data = data.copyWith(
         isClosed: status == 'cancelled' || status == 'fulfilled',
         closedStatus: status ?? '',
         closedOutcome: row['outcome']?.toString() ?? '',
-        currentRingKm: (row['current_ring_km'] as num?)?.toDouble() ?? data.currentRingKm,
+        currentRingKm: nextRing,
         contacted: (row['donors_contacted'] as num?)?.toInt() ?? data.contacted,
         accepted: (row['donors_accepted'] as num?)?.toInt() ?? data.accepted,
         need: (row['units_needed'] as num?)?.toInt() ?? data.need,
+        bloodGroup: row['blood_group']?.toString() ?? data.bloodGroup,
+        hospitalName: row['hospital_name']?.toString() ?? data.hospitalName,
+        hospitalLat: (lat != null && lat != 0.0) ? lat : data.hospitalLat,
+        hospitalLng: (lng != null && lng != 0.0) ? lng : data.hospitalLng,
       );
       onDataChanged(data);
+
+      if (ringChanged) {
+        final refreshed = await _loadCombinedDonors();
+        data = data.copyWith(donors: refreshed);
+        onDataChanged(data);
+      }
     });
 
     _contactsSub = SupabaseService().streamRequestContacts(requestId).listen((rows) async {
-      final updated = await SupabaseService().getRequestContacts(requestId);
-      final acceptedCount = updated
-          .where((d) =>
-              d.status == 'accepted' ||
-              d.status == 'on_the_way' ||
-              d.status == 'arrived')
-          .length;
+      final updated = await _loadCombinedDonors();
+      final acceptedCount = updated.where((d) => d.isAccepted).length;
       data = data.copyWith(
         donors: updated,
         contacted: updated.isNotEmpty ? updated.length : data.contacted,

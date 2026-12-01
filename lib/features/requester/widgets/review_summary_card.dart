@@ -21,7 +21,7 @@ class ReviewSummaryCard extends StatelessWidget {
 
   Widget _buildDetailRow(String label, String value) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
@@ -31,13 +31,19 @@ class ReviewSummaryCard extends StatelessWidget {
             color: BrandColors.textSecondary,
           ),
         ),
-        Text(
-          value,
-          style: const TextStyle(
-            fontFamily: BrandTypography.fontFamily,
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: BrandColors.textPrimary,
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            value,
+            textAlign: TextAlign.end,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontFamily: BrandTypography.fontFamily,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: BrandColors.textPrimary,
+            ),
           ),
         ),
       ],

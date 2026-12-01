@@ -17,6 +17,8 @@ class BanksMapWidget extends StatelessWidget {
   final List<BloodBankModel> banks;
   final int? selectedBankIndex;
   final ValueChanged<int> onBankSelected;
+  final double initialZoom;
+  final bool showUserPin;
 
   const BanksMapWidget({
     super.key,
@@ -25,12 +27,14 @@ class BanksMapWidget extends StatelessWidget {
     required this.banks,
     required this.selectedBankIndex,
     required this.onBankSelected,
+    this.initialZoom = 12.5,
+    this.showUserPin = true,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 200,
+      height: 220,
       decoration: BoxDecoration(
         color: BrandColors.background,
         borderRadius: BorderRadius.circular(BrandColors.radiusCard),
@@ -43,7 +47,7 @@ class BanksMapWidget extends StatelessWidget {
             mapController: mapController,
             options: MapOptions(
               initialCenter: userPoint,
-              initialZoom: 12.0,
+              initialZoom: initialZoom,
             ),
             children: [
               TileLayer(
@@ -52,26 +56,30 @@ class BanksMapWidget extends StatelessWidget {
               ),
               MarkerLayer(
                 markers: [
-                  // User location marker
-                  Marker(
-                    point: userPoint,
-                    width: 36,
-                    height: 36,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: BrandColors.statusErrorTint,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: BrandColors.statusError, width: 2.0),
-                      ),
-                      child: const Icon(
-                        Icons.my_location_rounded,
-                        size: 18,
-                        color: BrandColors.statusError,
+                  if (showUserPin)
+                    Marker(
+                      point: userPoint,
+                      width: 36,
+                      height: 36,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: BrandColors.statusErrorTint,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: BrandColors.statusError, width: 2.0),
+                        ),
+                        child: const Icon(
+                          Icons.my_location_rounded,
+                          size: 18,
+                          color: BrandColors.statusError,
+                        ),
                       ),
                     ),
-                  ),
-                  // Bank markers
-                  ...banks.asMap().entries.map((entry) {
+                  // Bank markers (only banks with real coordinates)
+                  ...banks
+                      .asMap()
+                      .entries
+                      .where((e) => e.value.latitude != null && e.value.longitude != null)
+                      .map((entry) {
                     final index = entry.key;
                     final b = entry.value;
                     final isSel = selectedBankIndex == index;

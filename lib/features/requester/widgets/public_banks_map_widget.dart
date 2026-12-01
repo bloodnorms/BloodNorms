@@ -17,6 +17,8 @@ class PublicBanksMapWidget extends StatelessWidget {
   final List<BloodBankModel> banks;
   final int? selectedBankIndex;
   final ValueChanged<int> onBankSelected;
+  final double initialZoom;
+  final bool showCenterPin;
 
   const PublicBanksMapWidget({
     super.key,
@@ -25,12 +27,14 @@ class PublicBanksMapWidget extends StatelessWidget {
     required this.banks,
     required this.selectedBankIndex,
     required this.onBankSelected,
+    this.initialZoom = 12.0,
+    this.showCenterPin = true,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 200,
+      height: 220,
       decoration: BoxDecoration(
         color: BrandColors.background,
         borderRadius: BorderRadius.circular(BrandColors.radiusCard),
@@ -43,7 +47,7 @@ class PublicBanksMapWidget extends StatelessWidget {
             mapController: mapController,
             options: MapOptions(
               initialCenter: cityPoint,
-              initialZoom: 12.0,
+              initialZoom: initialZoom,
             ),
             children: [
               TileLayer(
@@ -51,41 +55,65 @@ class PublicBanksMapWidget extends StatelessWidget {
                 userAgentPackageName: 'com.arkiolabs.bloodnorms',
               ),
               MarkerLayer(
-                markers: banks.asMap().entries.map((entry) {
-                  final index = entry.key;
-                  final b = entry.value;
-                  final isSel = selectedBankIndex == index;
-
-                  return Marker(
-                    point: LatLng(b.lat, b.lng),
-                    width: 44,
-                    height: 44,
-                    child: GestureDetector(
-                      onTap: () {
-                        onBankSelected(index);
-                        mapController.move(LatLng(b.lat, b.lng), 14.0);
-                      },
+                markers: [
+                  if (showCenterPin)
+                    Marker(
+                      point: cityPoint,
+                      width: 34,
+                      height: 34,
                       child: Container(
                         decoration: BoxDecoration(
-                          color: isSel ? BrandColors.primaryAction : BrandColors.background,
+                          color: BrandColors.statusErrorTint,
                           shape: BoxShape.circle,
-                          border: Border.all(
-                            color: isSel ? BrandColors.primaryAction : BrandColors.borderSubtle,
-                            width: 1.5,
-                          ),
-                          boxShadow: BrandColors.shadowCardHover,
+                          border: Border.all(color: BrandColors.statusError, width: 2.0),
                         ),
-                        child: Center(
-                          child: Icon(
-                            Icons.local_hospital_rounded,
-                            size: 20,
-                            color: isSel ? Colors.white : BrandColors.statusError,
-                          ),
+                        child: const Icon(
+                          Icons.my_location_rounded,
+                          size: 16,
+                          color: BrandColors.statusError,
                         ),
                       ),
                     ),
-                  );
-                }).toList(),
+                  ...banks
+                      .asMap()
+                      .entries
+                      .where((e) => e.value.latitude != null && e.value.longitude != null)
+                      .map((entry) {
+                    final index = entry.key;
+                    final b = entry.value;
+                    final isSel = selectedBankIndex == index;
+
+                    return Marker(
+                      point: LatLng(b.lat, b.lng),
+                      width: 44,
+                      height: 44,
+                      child: GestureDetector(
+                        onTap: () {
+                          onBankSelected(index);
+                          mapController.move(LatLng(b.lat, b.lng), 14.0);
+                        },
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: isSel ? BrandColors.primaryAction : BrandColors.background,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: isSel ? BrandColors.primaryAction : BrandColors.borderSubtle,
+                              width: 1.5,
+                            ),
+                            boxShadow: BrandColors.shadowCardHover,
+                          ),
+                          child: Center(
+                            child: Icon(
+                              Icons.local_hospital_rounded,
+                              size: 20,
+                              color: isSel ? Colors.white : BrandColors.statusError,
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
+                ],
               ),
             ],
           ),

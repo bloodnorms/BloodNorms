@@ -33,14 +33,14 @@ class AppConstants {
   static const int maxDonorAge = 65;
   static const double minDonorWeightKg = 45.0;
 
-  // Rule BR-02: Donation cooling periods (months)
-  static const int maleCoolingMonths = 3;
-  static const int femaleCoolingMonths = 4;
+  // Rule BR-02: No mandatory post-acceptance waiting lockout between consecutive requests
+  static const int maleCoolingMonths = 0;
+  static const int femaleCoolingMonths = 0;
 
-  // Rule BR-03: Donor fatigue limits
-  static const int minHoursBetweenRequests = 6;
-  static const int maxRequestsIn7Days = 3;
-  static const int defaultMonthlyCap = 4;
+  // Rule BR-03: Donor fatigue limits (consecutive requests permitted anytime)
+  static const int minHoursBetweenRequests = 0;
+  static const int maxRequestsIn7Days = 999;
+  static const int defaultMonthlyCap = 999;
 
   // Rule BR-05: Wave contact multiplier and caps
   static const int contactMultiplier = 3;
