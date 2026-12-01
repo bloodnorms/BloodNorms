@@ -88,6 +88,26 @@ function parseRole(raw) {
  * Parses Yes / No confirmation across DTMF ('1'/'2'), English, Telugu, and Hindi.
  * Avoids misclassifying uncertain phrases like "not sure" or "wait" as hard declines.
  */
+const DEFERRAL_PHRASE_RE =
+  /(?:\b(?:i\s+have|have\s+got|got|having|suffering\s+from|with|had|took|drank)\s+(?:a\s+)?(?:fever|temperature|cold|cough|flu|infection|alcohol|drink|drinks|liquor|beer|wine|whisky|antibiotic|antibiotics)\b|\b(?:i\s+am|i'?m|feeling)\s+(?:sick|ill|unwell|feverish|drunk|busy|unavailable)\b|\b(?:not\s+feeling\s+well|not\s+well|not\s+healthy|not\s+fit|not\s+ready|not\s+available|not\s+eligible|not\s+possible|cannot|can'?t|won'?t|unable\s+to|don'?t\s+want|do\s+not\s+want|donated\s+yesterday|just\s+donated\s+yesterday|cancel|decline|declined)\b|बुखार\s*(?:है|आया|लग\s*रहा)|तबीयत\s*(?:खराब|ठीक\s*नहीं)|शराब\s*(?:पी|ली)|बीमार\s*हूँ|व्यस्त\s*हूँ|नहीं\s*(?:आ\s*सकता|आ\s*सकती|दे\s*सकता|दे\s*सकती|कर\s*सकता|कर\s*सकती|हो\s*पाएगा)|జ్వరం\s*(?:ఉంది|వచ్చింది)|ఒంట్లో\s*బాగోలేదు|బాగోలేదు|మద్యం\s*(?:తాగాను|తీసుకున్నాను)|తాగాను|రాలేను|ఇవ్వలేను|చేయలేను|వీలు\s*కాదు|కుదరదు)/i;
+
+const NO_ISSUE_CONFIRM_RE =
+  /(?:\b(?:no|zero|without|free\s+(?:of|from)|never\s+had|none\s+of|not\s+having)\s+(?:any\s+)?(?:fever|temperature|cold|cough|flu|alcohol|drink|drinks|drinking|liquor|illness|symptoms?|issues?|problems?|antibiotics?|medicine|medication)\b|\b(?:not\s+sick|not\s+ill|not\s+unwell|nothing\s+wrong|all\s+clear|no\s+issue|no\s+issues|no\s+problem|no\s+problems|completely\s+fine|totally\s+fine|absolutely\s+fine)\b|(?:बुखार|शराब|बीमारी|दिक्कत|समस्या|सर्दी|खांसी)\s*(?:नहीं|नही|ना)|कोई\s*(?:दिक्कत|समस्या|परेशानी)\s*नहीं|(?:జ్వరం|మద్యం|తాగుడు|జలుబు|దగ్గు|సమస్య|ఇబ్బంది|నొప్పి)\s*(?:లేదు|కాదు)|ఏ\s*(?:సమస్య|ఇబ్బంది)\s*లేదు)/i;
+
+/**
+ * Returns true when the caller explicitly states an illness, recent alcohol, busy refusal,
+ * or inability to donate (as opposed to a bare ambiguous "No" on a health question).
+ */
+function hasHealthDeferralPhrase(raw) {
+  const original = String(raw || '').trim();
+  if (!original) return false;
+  if (NO_ISSUE_CONFIRM_RE.test(original) && !/\b(cannot|can'?t|unable|decline|busy)\b/i.test(original)) {
+    const stripped = original.replace(NO_ISSUE_CONFIRM_RE, ' ').trim();
+    return DEFERRAL_PHRASE_RE.test(stripped);
+  }
+  return DEFERRAL_PHRASE_RE.test(original);
+}
+
 function parseYesNo(raw) {
   const original = String(raw || '').trim();
   const s = original.toLowerCase();
@@ -95,20 +115,29 @@ function parseYesNo(raw) {
   if (/\b(not sure|no idea|maybe|wait|hold on|which|where|how far)\b/i.test(s)) {
     return null;
   }
+  // Phrases like "no fever", "no alcohol", "జ్వరం లేదు", "बुखार नहीं" confirm health readiness
+  if (NO_ISSUE_CONFIRM_RE.test(original) && !hasHealthDeferralPhrase(original)) {
+    return true;
+  }
+  // Explicit health deferrals or refusals always take precedence
+  if (hasHealthDeferralPhrase(original)) {
+    return false;
+  }
   if (
     s === '1' ||
-    /^(yes|y|yeah|yup|sure|ok|okay|confirm|confirmed|agree|agreed|accept|healthy|none|eligible|avunu|ha|haan|han|haa)\b/i.test(s) ||
-    /\b(yes|can donate|i can|am eligible|no problem|none apply|all clear|agree all|will come|will donate|i agree)\b/i.test(s) ||
-    /^(हाँ|हां|जी हाँ|जी हां|जी|बिल्कुल|ठीक|ठीक है|स्वस्थ|तैयार)/.test(original) ||
-    /(हाँ|हां|बिल्कुल|स्वस्थ हूँ|स्वस्थ हूं|दे सकता|दे सकती|तैयार हूँ|तैयार हूं)/.test(original) ||
-    /^(అవును|సరే|ఓకే|తప్పకుండా|బాగున్నాను|వస్తాను)/.test(original) ||
-    /(అవును|ఇవ్వగలను|సహాయం చేస్తాను|బాగానే ఉన్నాను)/.test(original)
+    /^(yes|y|yeah|yup|yep|sure|ok|okay|confirm|confirmed|agree|agreed|accept|healthy|fit|fine|ready|none|eligible|avunu|avnu|ha|haan|han|haa)\b/i.test(s) ||
+    /\b(yes|can donate|i can|i will|will come|will donate|i am fit|im fit|i'?m fit|am fit|am healthy|am eligible|feeling fine|feeling good|all good|no problem|none apply|all clear|agree all|i agree|i'?m ready|im ready|ready to donate|count me in|isthanu|istanu|chestanu|vastanu|vasthanu|bagunnanu)\b/i.test(s) ||
+    /^(हाँ|हां|जी हाँ|जी हां|जी|बिल्कुल|ठीक|ठीक है|स्वस्थ|तैयार|यस|यैस|येस|ओके|श्योर|रैडी|फिट)/.test(original) ||
+    /(हाँ|हां|बिल्कुल|स्वस्थ हूँ|स्वस्थ हूं|दे सकता|दे सकती|आ सकता|आ सकती|कर सकता|कर सकती|तैयार हूँ|तैयार हूं|यस आई|कैन डोनेट|आई कैन|आई एम फिट|फिट हूँ|ठीक हूँ)/.test(original) ||
+    // Include Twilio te-IN STT phonetic transliterations of English ("ఎస్సై" = "Yes I", "ఎస్ ఐ కాన్ డొనేట్", etc.)
+    /^(అవును|సరే|ఓకే|తప్పకుండా|బాగున్నాను|వస్తాను|ఇస్తాను|చేస్తాను|ఎస్|ఎస్సై|ఎస్పై|యెస్|ఎస్ ఐ|రెడీ|ఫిట్|షూర్)/.test(original) ||
+    /(అవును|ఇవ్వగలను|ఇస్తాను|వస్తాను|చేస్తాను|సహాయం చేస్తాను|బాగానే ఉన్నాను|బాగున్నాను|ఆరోగ్యంగా|సిద్ధం|సిద్ధంగా|ఎస్ ఐ|కెన్ డొనేట్|కాన్ డొనేట్|డొనేట్|ఐ యామ్ ఫిట్|ఐ కెన్|ఎస్ సార్|ఎస్ సర్|ఎస్ అండి|యెస్ అండి)/.test(original)
   ) {
     return true;
   }
   if (
     s === '2' ||
-    /^(no|n|nope|nah|cancel|decline|declined|busy|unavailable|ineligible|kadu|ledu|nahi|nahin)\b/i.test(s) ||
+    /^(no|n|nope|nah|cancel|decline|declined|busy|unavailable|ineligible|kadu|kaadu|ledu|nahi|nahin)\b/i.test(s) ||
     /\b(not available|not eligible|not possible|cannot|can't|don't|have fever|yes apply|some apply)\b/i.test(s) ||
     /^(नहीं|नही|ना)/.test(original) ||
     /(नहीं आ सकता|नहीं दे सकता|नहीं कर सकता|व्यस्त हूँ|बुखार है)/.test(original) ||
@@ -208,14 +237,20 @@ function isQuestionOrConditional(raw) {
 function parseLanguageChoice(raw) {
   const s = String(raw || '').trim();
   if (!s) return null;
-  if (/[\u0C00-\u0C7F]/.test(s) || /\b(telugu|telgu|talugu|telugulo|telugu\s*lo|teloogu|telegu)\b/i.test(s)) {
+  if (/(తెలుగు|तेलुगु|तेलुगू|\btelugu\b|\btelgu\b|\btalugu\b|\btelugulo\b|\btelugu\s*lo\b|\bteloogu\b|\btelegu\b)/i.test(s)) {
     return 'te';
   }
-  if (/[\u0900-\u097F]/.test(s) || /\b(hindi|hindhi|hindilo|hindi\s*lo|hindi\s*me|hindi\s*mein|hindustani|hinglish)\b/i.test(s)) {
+  if (/(हिंदी|हिन्दी|హిందీ|\bhindi\b|\bhindhi\b|\bhindilo\b|\bhindi\s*lo\b|\bhindi\s*me\b|\bhindi\s*mein\b|\bhindustani\b|\bhinglish\b)/i.test(s)) {
     return 'hi';
   }
-  if (/\b(english|inglish|eng|angrezi|angreji)\b/i.test(s)) {
+  if (/(ఇంగ్లీష్|ఇంగ్లిష్|इंग्लिश|अंग्रेज़ी|अंग्रेजी|\benglish\b|\binglish\b|\beng\b|\bangrezi\b|\bangreji\b)/i.test(s)) {
     return 'en';
+  }
+  if (/[\u0C00-\u0C7F]/.test(s)) {
+    return 'te';
+  }
+  if (/[\u0900-\u097F]/.test(s)) {
+    return 'hi';
   }
   return null;
 }
@@ -230,8 +265,8 @@ async function extractJsonWithAI(systemPrompt, userText) {
 
   if (geminiKey) {
     for (const [model, timeoutMs] of [
-      ['gemini-3.5-flash-lite', 3800],
-      ['gemini-flash-lite-latest', 4200],
+      ['gemini-3.5-flash-lite', 2800],
+      ['gemini-flash-lite-latest', 2800],
     ]) {
       try {
         const controller = new AbortController();
@@ -244,8 +279,8 @@ async function extractJsonWithAI(systemPrompt, userText) {
             body: JSON.stringify({
               contents: [{ parts: [{ text: `${systemPrompt}\nReturn ONLY valid JSON.\nCaller input: ${userText}` }] }],
               generationConfig: {
-                temperature: 0.2,
-                maxOutputTokens: 280,
+                temperature: 0.1,
+                maxOutputTokens: 180,
                 responseMimeType: 'application/json',
               },
             }),
@@ -267,7 +302,7 @@ async function extractJsonWithAI(systemPrompt, userText) {
     try {
       const model = (process.env.OPENROUTER_MODEL || '').trim() || 'openai/gpt-4o-mini';
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 4500);
+      const timer = setTimeout(() => controller.abort(), 2400);
       const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
         method: 'POST',
         headers: {
@@ -283,8 +318,8 @@ async function extractJsonWithAI(systemPrompt, userText) {
             { role: 'user', content: userText },
           ],
           reasoning: { enabled: false },
-          temperature: 0.2,
-          max_tokens: 280,
+          temperature: 0.1,
+          max_tokens: 180,
         }),
         signal: controller.signal,
       });
@@ -304,6 +339,7 @@ module.exports = {
   parseBloodGroup,
   parseRole,
   parseYesNo,
+  hasHealthDeferralPhrase,
   parseNumber,
   parseGender,
   parseLanguageChoice,

@@ -66,15 +66,17 @@ const STATIC_COPY = {
     noInputOfferEnd:
       "No problem if you are busy right now — I've left the details on your WhatsApp too in case you can reply there. Take care!",
     offerIntro: ({ donorName, hospital, distKm, units, bloodGroup }) =>
-      `Hi ${donorName}, this is Priya calling from BloodNorms. An urgent patient at ${hospital}, around ${distKm} kilometers from you, needs ${units} unit of ${bloodGroup} blood right now. Could you help and donate today?`,
+      `Hi ${donorName}, Priya from BloodNorms. A patient at ${hospital}, ${distKm} km away, urgently needs ${units} unit of ${bloodGroup} blood. Can you donate today?`,
     offerSafetyCheck: (donorName) =>
-      `Thank you so much, ${donorName}! One quick check before I confirm your Donor Pass — are you feeling completely well today with no fever or alcohol in the past 24 hours?`,
+      `Thank you, ${donorName}! One last check — confirm you are healthy and ready to donate now by saying Yes I am fit.`,
+    offerSafetyClarify: () =>
+      `Just to confirm — are you feeling completely healthy and ready to donate right now? Please say Yes I am fit, or say I cannot donate.`,
     offerDeclined: (donorName) =>
-      `I completely understand, ${donorName}. Thanks for telling me right away — I've updated your WhatsApp too so you won't get extra alerts. Take care!`,
+      `Understood, ${donorName}. Thanks for letting me know — I have updated your WhatsApp too. Take care!`,
     offerIneligible: (donorName) =>
-      `Thank you for being honest, ${donorName}. Your safety comes first, so I won't issue a pass today and I've updated your WhatsApp too. Take care!`,
+      `Thank you for telling me, ${donorName}. Your safety comes first, so I won't issue a pass today. Take care!`,
     offerConfirmed: (donorName, spacedCode, hospital) =>
-      `Wonderful news, ${donorName} — your Donor Pass is confirmed! Your pass code for ${hospital} is ${spacedCode}. I just sent the hospital location and family phone number to your WhatsApp. Thank you for saving a life!`,
+      `Awesome, ${donorName} — your Donor Pass for ${hospital} is confirmed! Your code is ${spacedCode}, and details are on your WhatsApp. Thank you!`,
   },
   hi: {
     askRole:
@@ -125,15 +127,17 @@ const STATIC_COPY = {
     noInputOfferEnd:
       'कोई बात नहीं जी, शायद आप व्यस्त हैं — मैंने व्हाट्सएप पर भी पूरी जानकारी भेज दी है। अपना ध्यान रखिए!',
     offerIntro: ({ donorName, hospital, distKm, units, bloodGroup }) =>
-      `नमस्ते ${donorName} जी, ब्लडनॉर्म्स से प्रिया बोल रही हूँ। आपसे लगभग ${distKm} किलोमीटर दूर ${hospital} में एक मरीज़ को अभी ${units} यूनिट ${bloodGroup} खून की सख्त ज़रूरत है। क्या आप आज मदद करने आ सकते हैं?`,
+      `नमस्ते ${donorName} जी, ब्लडनॉर्म्स से प्रिया बोल रही हूँ। ${distKm} किलोमीटर दूर ${hospital} में अभी ${units} यूनिट ${bloodGroup} खून की सख्त ज़रूरत है। क्या आप आज मदद कर सकते हैं?`,
     offerSafetyCheck: (donorName) =>
-      `दिल से शुक्रिया ${donorName} जी! पास कन्फर्म करने से पहले एक छोटी बात — क्या आप आज पूरी तरह स्वस्थ हैं और पिछले 24 घंटे में बुखार या शराब तो नहीं ली है?`,
+      `शुक्रिया ${donorName} जी! आखिरी पुष्टि — अगर आप आज पूरी तरह स्वस्थ हैं और अभी रक्तदान कर सकते हैं, तो बोलिए हाँ मैं तैयार हूँ।`,
+    offerSafetyClarify: () =>
+      `बस एक बात पक्की कर रही हूँ — क्या आप बिल्कुल स्वस्थ हैं और अभी रक्तदान कर सकते हैं? कृपया बोलिए हाँ मैं तैयार हूँ, या मैं नहीं आ सकता।`,
     offerDeclined: (donorName) =>
-      `मैं समझती हूँ ${donorName} जी। तुरंत बताने के लिए धन्यवाद — मैंने व्हाट्सएप भी अपडेट कर दिया है ताकि दोबारा मैसेज न आए। नमस्ते!`,
+      `मैं समझती हूँ ${donorName} जी। बताने के लिए धन्यवाद — मैंने व्हाट्सएप भी अपडेट कर दिया है। नमस्ते!`,
     offerIneligible: (donorName) =>
-      `ईमानदारी के लिए धन्यवाद ${donorName} जी। आपकी सेहत सबसे पहले है, इसलिए अभी पास नहीं बना रही और व्हाट्सएप अपडेट कर दिया है। अपना ध्यान रखें!`,
+      `ईमानदारी के लिए धन्यवाद ${donorName} जी। आपकी सेहत सबसे पहले है, इसलिए अभी पास नहीं बना रही। अपना ध्यान रखें!`,
     offerConfirmed: (donorName, spacedCode, hospital) =>
-      `बधाई हो ${donorName} जी, आपका डोनर पास पक्का हो गया है! ${hospital} के लिए आपका कोड है ${spacedCode}। मैंने अस्पताल की लोकेशन और परिवार का नंबर व्हाट्सएप पर भेज दिया है। जीवन बचाने के लिए धन्यवाद!`,
+      `बधाई हो ${donorName} जी, ${hospital} के लिए आपका डोनर पास पक्का हो गया है! आपका कोड ${spacedCode} है और लोकेशन व्हाट्सएप पर भेज दी है। धन्यवाद!`,
   },
   te: {
     askRole:
@@ -184,15 +188,17 @@ const STATIC_COPY = {
     noInputOfferEnd:
       'మీరు బిజీగా ఉన్నట్టున్నారు, పర్వాలేదండి — వాట్సాప్‌లో కూడా వివరాలు పంపాను. జాగ్రత్త!',
     offerIntro: ({ donorName, hospital, distKm, units, bloodGroup }) =>
-      `నమస్కారం ${donorName} గారు, బ్లడ్‌నార్మ్స్ నుండి ప్రియ మాట్లాడుతున్నాను. మీకు ${distKm} కిలోమీటర్ల దూరంలో ఉన్న ${hospital} లో ఒక పేషెంట్‌కు ఇప్పుడు ${units} యూనిట్ల ${bloodGroup} రక్తం అత్యవసరంగా కావాలి. మీరు ఈరోజు రక్తదానం చేసి సహాయం చేయగలరా?`,
+      `నమస్కారం ${donorName} గారు, బ్లడ్‌నార్మ్స్ నుండి ప్రియ. ${distKm} కిలోమీటర్ల దూరంలో ఉన్న ${hospital} లో ఇప్పుడు ${units} యూనిట్ల ${bloodGroup} రక్తం అత్యవసరం. మీరు ఈరోజు సహాయం చేయగలరా?`,
     offerSafetyCheck: (donorName) =>
-      `చాలా ధన్యవాదాలు ${donorName} గారు! మీ డోనర్ పాస్ కన్ఫర్మ్ చేసే ముందు ఒక్క చిన్న మాట — మీరు ఈరోజు జ్వరం లేకుండా ఆరోగ్యంగా ఉండి, గత 24 గంటల్లో మద్యం తీసుకోలేదు కదా?`,
+      `ధన్యవాదాలు ${donorName} గారు! చివరి మాట — మీరు ఈరోజు ఆరోగ్యంగా ఉండి రక్తదానం చేయడానికి సిద్ధంగా ఉంటే అవును నేను సిద్ధం అని చెప్పండి.`,
+    offerSafetyClarify: () =>
+      `ఒక్కసారి స్పష్టం చేయగలరా — మీరు ఆరోగ్యంగా ఉండి ఇప్పుడు రక్తదానం చేయగలరా? దయచేసి అవును నేను సిద్ధం లేదా నేను ఇవ్వలేను అని చెప్పండి.`,
     offerDeclined: (donorName) =>
-      `అర్థమైందండి ${donorName} గారు. వెంటనే చెప్పినందుకు ధన్యవాదాలు — వాట్సాప్‌లో కూడా అప్‌డేట్ చేశాను, మళ్ళీ ఇబ్బంది పెట్టము. జాగ్రత్త!`,
+      `అర్థమైందండి ${donorName} గారు. చెప్పినందుకు ధన్యవాదాలు — వాట్సాప్‌లో కూడా అప్‌డేట్ చేశాను. జాగ్రత్త!`,
     offerIneligible: (donorName) =>
-      `నిజాయితీగా చెప్పినందుకు ధన్యవాదాలు ${donorName} గారు. మీ ఆరోగ్యమే ముఖ్యం కాబట్టి ఇవాళ పాస్ ఇవ్వడం లేదు, వాట్సాప్‌లో అప్‌డేట్ చేశాను. జాగ్రత్త!`,
+      `నిజాయితీగా చెప్పినందుకు ధన్యవాదాలు ${donorName} గారు. మీ ఆరోగ్యమే ముఖ్యం కాబట్టి ఇవాళ పాస్ ఇవ్వడం లేదు. జాగ్రత్త!`,
     offerConfirmed: (donorName, spacedCode, hospital) =>
-      `చాలా సంతోషం ${donorName} గారు, మీ డోనర్ పాస్ కన్ఫర్మ్ అయింది! ${hospital} కోసం మీ పాస్ కోడ్ ${spacedCode}. హాస్పిటల్ లోకేషన్ మరియు కుటుంబం నంబర్ ఇప్పుడే మీ వాట్సాప్‌కు పంపాను. ఒక ప్రాణం కాపాడుతున్నందుకు ధన్యవాదాలు!`,
+      `చాలా సంతోషం ${donorName} గారు, ${hospital} కోసం మీ డోనర్ పాస్ కన్ఫర్మ్ అయింది! మీ కోడ్ ${spacedCode}, వివరాలు వాట్సాప్‌లో పంపాను. ధన్యవాదాలు!`,
   },
 };
 
@@ -222,22 +228,31 @@ async function converseVoiceTurn({
     ? history.slice(-6).map((h) => `${h.role}: ${h.text}`).join(' | ')
     : 'none';
 
-  const systemPrompt =
-    `You are Priya, a compassionate, attentive Indian emergency blood coordinator speaking live on a phone call for BloodNorms India. ` +
-    `CRITICAL RULES:\n` +
-    `1. LISTEN FIRST: Read the caller's words carefully. If they asked ANY question, expressed worry, corrected a detail, or gave a remark (e.g. "is it free?", "how far?", "I donated recently", "wait change blood group", "which hospital?"), put a direct, warm 1-sentence answer (under 18 words) in "direct_answer". Set "direct_answer": null if they only answered cleanly without asking a question or raising a concern.\n` +
-    `2. HANDLE CORRECTIONS: If the caller corrects a previously stored field, set "correction": true and extract the corrected field value.\n` +
-    `3. NO 3-MONTH COOLDOWN: BloodNorms never blocks previously accepted/donated donors from helping on consecutive emergency requests.\n` +
-    `4. GENDER HEALTH RULE: If gender is male or not female, NEVER mention pregnancy or breastfeeding.\n` +
-    `5. BREVITY & NATURAL SPEECH: Speak briefly (1-2 short caring sentences under 22 words total, zero markdown, zero emojis, zero "Press 1" / "Step N") in ${langRule}.\n` +
-    `Mode: ${mode} | Current step: ${step} | Known data: ${JSON.stringify(slots)} | Recent turns: ${recentHistory} | Extra context: ${contextSummary}\n` +
-    `Extract EVERY field spoken even if multiple appear together. Return JSON ONLY:\n` +
-    `{"lang":"en|hi|te|null","intent":"accept|decline|question|unclear|null","role":"need_blood|become_donor|null","agree":true|false|null,"correction":true|false,` +
-    `"full_name":string|null,"age":number|null,"gender":"male|female|other|null","weight_kg":number|null,` +
-    `"blood_group":"O+|O-|A+|A-|B+|B-|AB+|AB-|null","platelets_ok":true|false|null,"health_clear":true|false|null,` +
-    `"location_text":string|null,"travel_radius_km":number|null,"units":number|null,"hospital":string|null,"patient_name":string|null,` +
-    `"direct_answer":string|null,"reply":"concise warm spoken reply addressing caller words and guiding what is missing"}. ` +
-    `Set health_clear=true if they confirm feeling fit/healthy/free of issues, and health_clear=false ONLY if they report an active fever/illness/deferral.`;
+  const isOutbound = String(mode || '').startsWith('outbound_');
+  const schemaLine = isOutbound
+    ? `{"lang":"en|hi|te|null","intent":"accept|decline|question|unclear|null","health_clear":true|false|null,"direct_answer":string|null,"reply":"concise warm reply in caller language for current step ONLY"}`
+    : `{"lang":"en|hi|te|null","intent":"accept|decline|question|unclear|null","role":"need_blood|become_donor|null","agree":true|false|null,"correction":true|false,` +
+      `"full_name":string|null,"age":number|null,"gender":"male|female|other|null","weight_kg":number|null,` +
+      `"blood_group":"O+|O-|A+|A-|B+|B-|AB+|AB-|null","platelets_ok":true|false|null,"health_clear":true|false|null,` +
+      `"location_text":string|null,"travel_radius_km":number|null,"units":number|null,"hospital":string|null,"patient_name":string|null,` +
+      `"direct_answer":string|null,"reply":"concise warm spoken reply addressing caller words and guiding ONLY the current step"}`;
+
+  const systemPrompt = isOutbound
+    ? `You are Priya, a caring Indian blood coordinator on an outbound emergency call. ` +
+      `Rules: Reply warmly in ${langRule} in under 15 words (zero markdown/emojis). Answer any donor question directly in "direct_answer" (else null). ` +
+      `NEVER ask registration fields (age/gender/weight/blood_group/city). Accept transliterated English ("ఎస్సై"/"ఎస్ ఐ కెన్ డొనేట్"/"यस" = accept). ` +
+      `Set health_clear=true if fit/no fever/no issues, false ONLY on explicit illness/alcohol/refusal. ` +
+      `Step: ${step} | Data: ${JSON.stringify(slots)} | Recent: ${recentHistory} | Context: ${contextSummary}\n` +
+      `Return JSON ONLY: ${schemaLine}`
+    : `You are Priya, a compassionate, attentive Indian emergency blood coordinator speaking live on a phone call for BloodNorms India. ` +
+      `CRITICAL RULES:\n` +
+      `1. LISTEN FIRST: Read the caller's words carefully, including phonetic Telugu/Hindi transliterations of English (e.g. "ఎస్సై"/"ఎస్ ఐ కెన్ డొనేట్"/"यस" = "Yes I can donate"). If they asked ANY question, expressed worry, corrected a detail, or gave a remark (e.g. "is it free?", "how far?", "which hospital?"), put a direct, warm 1-sentence answer (under 16 words) in "direct_answer". Set "direct_answer": null if they only answered without asking a question.\n` +
+      `2. HANDLE CORRECTIONS: If the caller corrects a previously stored field, set "correction": true and extract the corrected field value.\n` +
+      `3. NO 3-MONTH COOLDOWN: BloodNorms never blocks previously accepted/donated donors from helping on consecutive emergency requests.\n` +
+      `4. GENDER HEALTH RULE: If gender is male or not female, NEVER mention pregnancy or breastfeeding.\n` +
+      `5. BREVITY & NATURAL SPEECH: Speak briefly (1 short caring sentence under 16 words, zero markdown, zero emojis, zero "Press 1") in ${langRule}.\n` +
+      `Mode: ${mode} | Current step: ${step} | Known data: ${JSON.stringify(slots)} | Recent turns: ${recentHistory} | Extra context: ${contextSummary}\n` +
+      `Extract EVERY field spoken even if multiple appear together. Return JSON ONLY:\n${schemaLine}`;
 
   const ai = cleanSpeech ? await extractJsonWithAI(systemPrompt, cleanSpeech) : null;
   const cleanStr = (v) => (v && String(v).replace(/[*_`#]/g, '').trim()) || '';

@@ -344,7 +344,7 @@ async function handleDonorRegistrationTurn({
   const askedQuestion = isQuestionOrConditional(cleanText);
   const hasQuickAnswer =
     !askedQuestion &&
-    wordCount <= 3 &&
+    wordCount <= 6 &&
     ((state === 'donor_consents' && parseYesNo(cleanText) !== null) ||
       (state === 'donor_age' && parseNumber(cleanText) !== null) ||
       (state === 'donor_gender' && parseGender(cleanText) !== null) ||
@@ -356,7 +356,7 @@ async function handleDonorRegistrationTurn({
       (state === 'donor_radius' && parseNumber(cleanText) !== null));
 
   let aiRes = null;
-  if (isVoice && cleanText && (!hasQuickAnswer || askedQuestion || wordCount >= 3)) {
+  if (isVoice && cleanText && (!hasQuickAnswer || askedQuestion || wordCount >= 6)) {
     aiRes = await converseVoiceTurn({
       mode: 'donor_onboarding',
       step: state,

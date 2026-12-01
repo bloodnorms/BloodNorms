@@ -432,8 +432,9 @@ async function confirmContactByChannel({
     body: patch,
   });
 
-  // Update parent request counters
+  // Update parent request counters first so requester notification has exact accepted count
   const counters = await syncRequestCounters(resolvedRequestId);
+  const parallelSideEffects = [];
 
   // CROSS-CHANNEL SYNC #1: Confirmed or declined on PHONE CALL -> Send WhatsApp acknowledgment!
   if (channel === 'voice') {
@@ -456,63 +457,75 @@ async function confirmContactByChannel({
           `Hi *${donorName}*, we recorded your response from our phone call just now — *no further reply is needed on the earlier WhatsApp alert.* We are alerting another nearby donor. Take care!`;
       }
 
-      await sendWhatsAppMessage(toDonorWa, {
-        text: waFollowup,
-        eventType: `voice_sync_${decision}`,
-      }).catch(() => {});
-
-      await sbFetch(`/rest/v1/request_contacts?id=eq.${contact.id}`, {
-        method: 'PATCH',
-        headers: { Prefer: 'return=minimal' },
-        body: { channel_status_whatsapp: `synced_call_${decision}` },
-      }).catch(() => {});
+      parallelSideEffects.push(
+        sendWhatsAppMessage(toDonorWa, {
+          text: waFollowup,
+          eventType: `voice_sync_${decision}`,
+        })
+          .then(() =>
+            sbFetch(`/rest/v1/request_contacts?id=eq.${contact.id}`, {
+              method: 'PATCH',
+              headers: { Prefer: 'return=minimal' },
+              body: { channel_status_whatsapp: `synced_call_${decision}` },
+            })
+          )
+          .catch(() => {})
+      );
     }
   }
 
   // CROSS-CHANNEL SYNC #2: Confirmed or declined on WHATSAPP or APP -> Cancel still-ringing phone call!
   if (channel !== 'voice' && contact.call_sid) {
-    await cancelOrEndCall(contact.call_sid).catch(() => {});
-    await sbFetch(`/rest/v1/request_contacts?id=eq.${contact.id}`, {
-      method: 'PATCH',
-      headers: { Prefer: 'return=minimal' },
-      body: { channel_status_call: `canceled_${channel}_first` },
-    }).catch(() => {});
+    parallelSideEffects.push(
+      cancelOrEndCall(contact.call_sid)
+        .then(() =>
+          sbFetch(`/rest/v1/request_contacts?id=eq.${contact.id}`, {
+            method: 'PATCH',
+            headers: { Prefer: 'return=minimal' },
+            body: { channel_status_call: `canceled_${channel}_first` },
+          })
+        )
+        .catch(() => {})
+    );
   }
 
   // If ACCEPTED -> notify Requester on WhatsApp + cancel remaining ringing calls if 3 accepted!
   if (decision === 'accepted') {
     if (counters.isMax) {
-      await cancelRingingCallsForRequest(resolvedRequestId, contact.id).catch(() => {});
+      parallelSideEffects.push(cancelRingingCallsForRequest(resolvedRequestId, contact.id).catch(() => {}));
     }
 
     if (req.requester_phone) {
       const toReq = toWhatsAppDigits(req.requester_phone);
       const viaLabel = channel === 'voice' ? 'Phone Call' : channel === 'whatsapp' ? 'WhatsApp' : 'App';
-      if (counters.isMax) {
-        await sendWhatsAppMessage(toReq, {
-          text:
-            `🛑 *SEARCH COMPLETE: ${counters.acceptedCount} DONORS CONFIRMED!* 🩸\n━━━━━━━━━━━━━━━━━━━━\n` +
-            `Donor *${donorName}* (${donor.blood_group || req.blood_group}) confirmed via *${viaLabel}*!\n\n` +
-            `• 🔢 *OTP Pass:* *${code}*\n` +
-            `• 📞 *Direct Call:* ${donor.phone}\n\n` +
-            `📱 *Live Radar:* https://bloodnorms.vercel.app/#/track/${resolvedRequestId}`,
-          buttons: [
-            { id: `btn_search_stop_${resolvedRequestId}`, title: '🛑 Keep Stopped' },
-            { id: `btn_search_more_${resolvedRequestId}`, title: '🔍 Search More' },
-          ],
-        }).catch(() => {});
-      } else {
-        await sendWhatsAppMessage(toReq, {
-          text:
-            `🎉 *DONOR CONFIRMED (${counters.acceptedCount}/${MAX_ACTIVE_DONORS_TARGET})!* 🩸\n━━━━━━━━━━━━━━━━━━━━\n` +
-            `Volunteer donor *${donorName}* (${donor.blood_group || req.blood_group}) confirmed via *${viaLabel}* and is on the way!\n\n` +
-            `• 🔢 *Verification Code:* *${code}*\n` +
-            `• 📞 *Direct Call:* ${donor.phone}\n\n` +
-            `📱 *Live Radar & Route:*\n👉 https://bloodnorms.vercel.app/#/track/${resolvedRequestId}`,
-          buttons: [{ id: `btn_search_stop_${resolvedRequestId}`, title: '🛑 Stop Searching' }],
-        }).catch(() => {});
-      }
+      const reqPayload = counters.isMax
+        ? {
+            text:
+              `🛑 *SEARCH COMPLETE: ${counters.acceptedCount} DONORS CONFIRMED!* 🩸\n━━━━━━━━━━━━━━━━━━━━\n` +
+              `Donor *${donorName}* (${donor.blood_group || req.blood_group}) confirmed via *${viaLabel}*!\n\n` +
+              `• 🔢 *OTP Pass:* *${code}*\n` +
+              `• 📞 *Direct Call:* ${donor.phone}\n\n` +
+              `📱 *Live Radar:* https://bloodnorms.vercel.app/#/track/${resolvedRequestId}`,
+            buttons: [
+              { id: `btn_search_stop_${resolvedRequestId}`, title: '🛑 Keep Stopped' },
+              { id: `btn_search_more_${resolvedRequestId}`, title: '🔍 Search More' },
+            ],
+          }
+        : {
+            text:
+              `🎉 *DONOR CONFIRMED (${counters.acceptedCount}/${MAX_ACTIVE_DONORS_TARGET})!* 🩸\n━━━━━━━━━━━━━━━━━━━━\n` +
+              `Volunteer donor *${donorName}* (${donor.blood_group || req.blood_group}) confirmed via *${viaLabel}* and is on the way!\n\n` +
+              `• 🔢 *Verification Code:* *${code}*\n` +
+              `• 📞 *Direct Call:* ${donor.phone}\n\n` +
+              `📱 *Live Radar & Route:*\n👉 https://bloodnorms.vercel.app/#/track/${resolvedRequestId}`,
+            buttons: [{ id: `btn_search_stop_${resolvedRequestId}`, title: '🛑 Stop Searching' }],
+          };
+      parallelSideEffects.push(sendWhatsAppMessage(toReq, reqPayload).catch(() => {}));
     }
+  }
+
+  if (parallelSideEffects.length > 0) {
+    await Promise.allSettled(parallelSideEffects);
   }
 
   return {

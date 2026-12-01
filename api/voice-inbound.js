@@ -171,7 +171,7 @@ module.exports = async (req, res) => {
 
     let aiRole = null;
     let aiLangTurn = null;
-    const hasExtraContext = rawInput.split(/\s+/).filter(Boolean).length >= 3 || isQuestionOrConditional(rawInput);
+    const hasExtraContext = rawInput.split(/\s+/).filter(Boolean).length >= 5 || isQuestionOrConditional(rawInput);
     if (!chosenLang || (!earlyRole && hasExtraContext) || hasExtraContext) {
       aiLangTurn = await converseVoiceTurn({
         mode: 'inbound_greeting',
@@ -468,12 +468,12 @@ module.exports = async (req, res) => {
   if (state === 'req_blood_group' || state === 'req_units' || state === 'req_location' || state === 'req_patient_name') {
     const wordCount = rawInput.split(/\s+/).filter(Boolean).length;
     const askedQ = isQuestionOrConditional(rawInput);
-    const quickBg = state === 'req_blood_group' && !askedQ && wordCount <= 3 ? parseBloodGroup(rawInput, false) : null;
-    const quickUnits = state === 'req_units' && !askedQ && wordCount <= 3 ? parseNumber(rawInput) : null;
+    const quickBg = state === 'req_blood_group' && !askedQ && wordCount <= 6 ? parseBloodGroup(rawInput, false) : null;
+    const quickUnits = state === 'req_units' && !askedQ && wordCount <= 6 ? parseNumber(rawInput) : null;
     const hasQuickSlot = Boolean(quickBg || (quickUnits && quickUnits >= 1 && quickUnits <= 10));
 
     let turn = null;
-    if (!hasQuickSlot || askedQ || wordCount >= 3) {
+    if (!hasQuickSlot || askedQ || wordCount >= 6) {
       turn = await converseVoiceTurn({
         mode: 'emergency_blood_request',
         step: state,

@@ -6,7 +6,12 @@
 // ============================================================================
 
 const { sbFetch, getSession, saveSession, upsertVoiceCall } = require('./_lib/supabase');
-const { parseYesNo, parseLanguageChoice, isQuestionOrConditional } = require('./_lib/ai-parser');
+const {
+  parseYesNo,
+  hasHealthDeferralPhrase,
+  parseLanguageChoice,
+  isQuestionOrConditional,
+} = require('./_lib/ai-parser');
 const { getCopy, converseVoiceTurn, mergeAnswerAndNextPrompt } = require('./_lib/ai-voice-brain');
 const {
   getTwilioConfig,
@@ -15,6 +20,11 @@ const {
   sendTwiml,
 } = require('./_lib/twilio');
 const { confirmContactByChannel } = require('./donor-dispatch');
+
+const OFFER_HINTS =
+  'yes, yes I can donate, I can donate, sure, okay, no, busy, అవును, ఎస్, యెస్, ఎస్సై, ఎస్ ఐ కెన్ డొనేట్, ఎస్ ఐ కాన్ డొనేట్, నేను ఇస్తాను, కాదు, లేదు, हाँ, मैं दे सकता हूँ, नहीं';
+const ELIGIBILITY_HINTS =
+  'yes, yes I am fit, I am fit, healthy, no fever, no alcohol, fine, అవును, నేను సిద్ధం, బాగున్నాను, జ్వరం లేదు, ఎస్, యెస్, ఎస్సై, ఎస్ ఐ కెన్ డొనేట్, ఎస్ ఐ కాన్ డొనేట్, కాదు, లేదు, हाँ, मैं तैयार हूँ, स्वस्थ हूँ, बुखार नहीं';
 
 function parseBody(req) {
   if (!req.body) return {};
@@ -77,10 +87,14 @@ module.exports = async (req, res) => {
     return sendTwiml(res, hangupTwiml(copy.noInputBye, lang));
   }
 
-  // 2. Load current contact + request + donor state from Supabase
-  const cRes = await sbFetch(
-    `/rest/v1/request_contacts?id=eq.${encodeURIComponent(contactId)}&select=*,requests(*),donors(id,first_name,full_name,blood_group,phone)&limit=1`
-  );
+  // 2. Load current contact + request + donor + call session in parallel (saves an extra RTT per turn)
+  const outboundSessionKey = `out:${contactId}`;
+  const [cRes, outSess] = await Promise.all([
+    sbFetch(
+      `/rest/v1/request_contacts?id=eq.${encodeURIComponent(contactId)}&select=*,requests(*),donors(id,first_name,full_name,blood_group,phone)&limit=1`
+    ),
+    getSession(outboundSessionKey),
+  ]);
   if (!cRes.ok || !Array.isArray(cRes.data) || cRes.data.length === 0) {
     return sendTwiml(res, hangupTwiml(copy.noInputBye, lang));
   }
@@ -111,8 +125,6 @@ module.exports = async (req, res) => {
 
   const rawInput = (body.SpeechResult || body.Digits || '').trim();
   const isTimeout = req.query?.timeout === '1' && !rawInput;
-  const outboundSessionKey = `out:${contact.id}`;
-  const outSess = await getSession(outboundSessionKey);
   const outSlots = { ...(outSess?.slots || {}) };
   const history = Array.isArray(outSlots.history) ? [...outSlots.history] : [];
   if (rawInput) history.push({ role: 'donor', text: rawInput });
@@ -133,11 +145,11 @@ module.exports = async (req, res) => {
         res,
         gatherTwiml({
           actionUrl: `${baseUrl}&step=lang`,
-          promptText: `Namaste ${donorName}, this is Priya calling urgently from BloodNorms. Which language would you prefer — English, Hindi, or Telugu?`,
+          promptText: `Namaste ${donorName}, Priya from BloodNorms. Preferred language — English, Hindi, or Telugu?`,
           lang: 'en',
-          timeout: 7,
+          timeout: 5,
           speechTimeout: '1',
-          hints: 'English, Hindi, Telugu, తెలుగు, हिन्दी',
+          hints: 'English, Hindi, Telugu, తెలుగు, हिन्दी, Telugu please, Hindi please, English please',
         })
       );
     }
@@ -146,9 +158,9 @@ module.exports = async (req, res) => {
     let chosenLang = parseLanguageChoice(rawInput);
     const hasQuestion = isQuestionOrConditional(rawInput);
     const wordCount = rawInput.split(/\s+/).filter(Boolean).length;
-    const immediateDecision = !hasQuestion && wordCount <= 3 ? parseYesNo(rawInput) : null;
+    const immediateDecision = !hasQuestion && wordCount <= 10 ? parseYesNo(rawInput) : null;
     let aiLangTurn = null;
-    if (!chosenLang || hasQuestion || wordCount >= 3) {
+    if (!chosenLang || hasQuestion || wordCount > 5) {
       aiLangTurn = await converseVoiceTurn({
         mode: 'outbound_language',
         step: 'choose_language',
@@ -164,7 +176,7 @@ module.exports = async (req, res) => {
     lang = chosenLang;
     copy = getCopy(lang);
 
-    if (immediateDecision === true || aiLangTurn?.ai?.intent === 'accept') {
+    if (immediateDecision === true || (!hasQuestion && aiLangTurn?.ai?.intent === 'accept')) {
       const nextPrompt = mergeAnswerAndNextPrompt(aiLangTurn?.directAnswer, copy.offerSafetyCheck(donorName));
       await Promise.all([
         callSid
@@ -177,7 +189,7 @@ module.exports = async (req, res) => {
               outcome: 'in_progress',
             }).catch(() => {})
           : Promise.resolve(),
-        saveSession({ sessionKey: outboundSessionKey, channel: 'voice_ai', phone: donor.phone || '+910000000000', state: 'eligibility', slots: { history: [...history, { role: 'priya', text: nextPrompt }].slice(-6) }, language: lang }),
+        saveSession({ sessionKey: outboundSessionKey, channel: 'voice_ai', phone: donor.phone || '+910000000000', state: 'eligibility', slots: { eligibilityClarified: false, history: [...history, { role: 'priya', text: nextPrompt }].slice(-6) }, language: lang }),
       ]);
       return sendTwiml(
         res,
@@ -185,9 +197,9 @@ module.exports = async (req, res) => {
           actionUrl: `${baseUrl}&step=eligibility&lang=${lang}`,
           promptText: nextPrompt,
           lang,
-          timeout: 7,
+          timeout: 5,
           speechTimeout: '1',
-          hints: 'yes, healthy, fine, no fever, fit, అవును, బాగున్నాను, हाँ, ठीक हूँ',
+          hints: ELIGIBILITY_HINTS,
         })
       );
     }
@@ -215,9 +227,9 @@ module.exports = async (req, res) => {
         actionUrl: `${baseUrl}&step=offer&lang=${lang}`,
         promptText: introPrompt,
         lang,
-        timeout: 7,
+        timeout: 5,
         speechTimeout: '1',
-        hints: 'yes, sure, I can donate, where, how far, no, busy, అవును, కాదు, हाँ, नहीं',
+        hints: OFFER_HINTS,
       })
     );
   }
@@ -231,16 +243,16 @@ module.exports = async (req, res) => {
           actionUrl: `${baseUrl}&step=offer&lang=${lang}`,
           promptText: copy.offerIntro({ donorName, hospital, distKm, units, bloodGroup }),
           lang,
-          timeout: 7,
+          timeout: 5,
           speechTimeout: '1',
-          hints: 'yes, sure, I can donate, where, how far, no, busy, అవును, కాదు, हाँ, नहीं',
+          hints: OFFER_HINTS,
         })
       );
     }
 
     const hasQuestion = isQuestionOrConditional(rawInput);
     const wordCount = rawInput.split(/\s+/).filter(Boolean).length;
-    let decision = !hasQuestion && wordCount <= 3 ? parseYesNo(rawInput) : null;
+    let decision = !hasQuestion && wordCount <= 10 ? parseYesNo(rawInput) : null;
     let aiTurn = null;
     if (decision === null) {
       aiTurn = await converseVoiceTurn({
@@ -263,16 +275,16 @@ module.exports = async (req, res) => {
 
     if (decision === true) {
       const safetyPrompt = mergeAnswerAndNextPrompt(aiTurn?.directAnswer, copy.offerSafetyCheck(donorName));
-      await saveSession({ sessionKey: outboundSessionKey, channel: 'voice_ai', phone: donor.phone || '+910000000000', state: 'eligibility', slots: { history: [...history, { role: 'priya', text: safetyPrompt }].slice(-6) }, language: lang });
+      await saveSession({ sessionKey: outboundSessionKey, channel: 'voice_ai', phone: donor.phone || '+910000000000', state: 'eligibility', slots: { eligibilityClarified: false, history: [...history, { role: 'priya', text: safetyPrompt }].slice(-6) }, language: lang });
       return sendTwiml(
         res,
         gatherTwiml({
           actionUrl: `${baseUrl}&step=eligibility&lang=${lang}`,
           promptText: safetyPrompt,
           lang,
-          timeout: 7,
+          timeout: 5,
           speechTimeout: '1',
-          hints: 'yes, healthy, fine, no fever, fit, అవును, బాగున్నాను, haan, avunu, no',
+          hints: ELIGIBILITY_HINTS,
         })
       );
     }
@@ -296,18 +308,19 @@ module.exports = async (req, res) => {
         actionUrl: `${baseUrl}&step=offer&lang=${lang}&retry=${retry + 1}`,
         promptText: conversationalReply,
         lang,
-        timeout: 7,
+        timeout: 5,
         speechTimeout: '1',
-        hints: 'yes, I can donate, no, busy, అవును, కాదు, हाँ, नहीं',
+        hints: OFFER_HINTS,
       })
     );
   }
 
-  // 5. Step 2 ('eligibility') — Natural Clinical Check (No 90-day block!) -> Confirm & Sync WhatsApp!
+  // 5. Step 2 ('eligibility') — Positive Safety Confirmation (Never discard bare "No" without explicit deferral/clarification!)
   if (step === 'eligibility') {
     const hasQuestion = isQuestionOrConditional(rawInput);
     const wordCount = rawInput.split(/\s+/).filter(Boolean).length;
-    let eligible = !hasQuestion && wordCount <= 3 ? parseYesNo(rawInput) : null;
+    const explicitDeferral = hasHealthDeferralPhrase(rawInput);
+    let eligible = !hasQuestion && wordCount <= 10 ? parseYesNo(rawInput) : null;
     let aiTurn = null;
     if (eligible === null) {
       aiTurn = await converseVoiceTurn({
@@ -317,7 +330,7 @@ module.exports = async (req, res) => {
         userSpeech: rawInput,
         slots: { donorName, hospital },
         history,
-        contextSummary: 'Donor already offered to help; confirm ONLY immediate wellness today (no active fever/cold or alcohol in 24h) so we can issue their Donor Pass. There is NO 3-month / 90-day waiting block after past donations or acceptances.',
+        contextSummary: 'Donor already offered to help; confirm ONLY immediate wellness today so we can issue their Donor Pass. If they said "No fever" / "No issues" / "ఎస్సై" / "ఎస్ ఐ కెన్ డొనేట్", set intent="accept" and health_clear=true. Set health_clear=false ONLY for an explicit fever/cold/alcohol deferral or explicit refusal.',
         defaultReply: copy.offerSafetyCheck(donorName),
       });
       if (!hasQuestion && (aiTurn?.ai?.intent === 'accept' || aiTurn?.ai?.health_clear === true)) eligible = true;
@@ -347,6 +360,33 @@ module.exports = async (req, res) => {
       );
     }
 
+    // Disambiguate ambiguous bare "No" / "లేదు" / "नहीं" once so "No [issues/fever]" never mis-triggers ineligible hangup
+    if (eligible === false && !explicitDeferral && !outSlots.eligibilityClarified && !hasQuestion) {
+      const clarifyPrompt = copy.offerSafetyClarify();
+      await saveSession({
+        sessionKey: outboundSessionKey,
+        channel: 'voice_ai',
+        phone: donor.phone || '+910000000000',
+        state: 'eligibility',
+        slots: {
+          eligibilityClarified: true,
+          history: [...history, { role: 'priya', text: clarifyPrompt }].slice(-6),
+        },
+        language: lang,
+      });
+      return sendTwiml(
+        res,
+        gatherTwiml({
+          actionUrl: `${baseUrl}&step=eligibility&lang=${lang}&retry=${retry}`,
+          promptText: clarifyPrompt,
+          lang,
+          timeout: 5,
+          speechTimeout: '1',
+          hints: ELIGIBILITY_HINTS,
+        })
+      );
+    }
+
     if (eligible === false) {
       await confirmContactByChannel({
         contactId: contact.id,
@@ -359,16 +399,16 @@ module.exports = async (req, res) => {
     }
 
     const nextSafetyReply = aiTurn?.reply || copy.offerSafetyCheck(donorName);
-    await saveSession({ sessionKey: outboundSessionKey, channel: 'voice_ai', phone: donor.phone || '+910000000000', state: 'eligibility', slots: { history: [...history, { role: 'priya', text: nextSafetyReply }].slice(-6) }, language: lang });
+    await saveSession({ sessionKey: outboundSessionKey, channel: 'voice_ai', phone: donor.phone || '+910000000000', state: 'eligibility', slots: { eligibilityClarified: Boolean(outSlots.eligibilityClarified), history: [...history, { role: 'priya', text: nextSafetyReply }].slice(-6) }, language: lang });
     return sendTwiml(
       res,
       gatherTwiml({
         actionUrl: `${baseUrl}&step=eligibility&lang=${lang}&retry=${retry + 1}`,
         promptText: nextSafetyReply,
         lang,
-        timeout: 7,
+        timeout: 5,
         speechTimeout: '1',
-        hints: 'yes, fit, healthy, no fever, అవును, బాగున్నాను, haan, nahi',
+        hints: ELIGIBILITY_HINTS,
       })
     );
   }

@@ -256,9 +256,11 @@ function buildTtsUrl(text, lang = 'en') {
 
 /**
  * Triggers non-blocking CDN edge + warm-container pre-generation of a prompt WAV
- * (e.g. while an outbound PSTN call is ringing so first audio plays in 0ms on answer).
+ * when `TWILIO_VOICE_MODE=gemini_wav` is enabled.
  */
 function warmTts(text, lang = 'en') {
+  const voiceMode = (process.env.TWILIO_VOICE_MODE || 'streaming').trim().toLowerCase();
+  if (voiceMode !== 'gemini_wav') return;
   const geminiKey = (process.env.GEMINI_API_KEY || '').trim();
   const cleanText = String(text || '').trim();
   if (!geminiKey || !cleanText || cleanText.length > 450) return;
@@ -268,12 +270,18 @@ function warmTts(text, lang = 'en') {
   }
 }
 
+/**
+ * Renders Twilio speech output:
+ * - Default ('streaming'): Instant (<150ms) Twilio native Google Chirp3-HD neural streaming <Say>
+ *   so there is zero multi-second dead-air delay between conversational turns.
+ * - Opt-in ('gemini_wav'): Uses synchronous Gemini native TTS WAV <Play> via /api/voice-inbound?tts=1.
+ */
 function sayTag(text, lang = 'en') {
   const geminiKey = (process.env.GEMINI_API_KEY || '').trim();
-  const forceSay = (process.env.TWILIO_VOICE_MODE || '').trim().toLowerCase() === 'say';
+  const voiceMode = (process.env.TWILIO_VOICE_MODE || 'streaming').trim().toLowerCase();
   const cleanText = String(text || '').trim();
 
-  if (geminiKey && !forceSay && cleanText.length > 0 && cleanText.length <= 450) {
+  if (voiceMode === 'gemini_wav' && geminiKey && cleanText.length > 0 && cleanText.length <= 450) {
     const playUrl = buildTtsUrl(cleanText, lang);
     if (playUrl.length < 1900) {
       return `<Play>${escapeXml(playUrl)}</Play>`;
@@ -290,15 +298,15 @@ function twimlResponse(innerXml) {
 
 /**
  * Builds a conversational speech <Gather> block (no keypad prompts; supports voice barge-in).
- * Uses speechModel="default" so Twilio's multi-provider STT handles en-IN, hi-IN, and te-IN cleanly.
+ * Uses speechModel="default" and crisp 1s end-of-speech detection so replies trigger rapidly.
  */
 function gatherTwiml({
   actionUrl,
   promptText,
   lang = 'en',
   input = 'speech',
-  timeout = 7,
-  speechTimeout = 'auto',
+  timeout = 5,
+  speechTimeout = '1',
   hints = '',
   fallbackText = null,
 }) {
