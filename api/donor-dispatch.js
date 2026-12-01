@@ -1,49 +1,469 @@
 // ============================================================================
 // BloodNorms | api/donor-dispatch.js
-// Supabase Dispatcher: Real-Time Donor Contacts & WhatsApp Alert Engine
+// Real Dual-Channel Emergency Dispatcher & Cross-Channel Confirmation Sync
+// Callable both via require('./donor-dispatch') and HTTP POST /api/donor-dispatch
 // ============================================================================
 
+const { sbFetch, sbRpc, upsertVoiceCall } = require('./_lib/supabase');
+const { toE164, toWhatsAppDigits, last10 } = require('./_lib/phone');
+const { createOutboundCall, cancelOrEndCall, getTwilioConfig } = require('./_lib/twilio');
+const { parseYesNo } = require('./_lib/ai-parser');
 const { sendWhatsAppMessage } = require('./whatsapp-sender');
 
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://ixrborkhofxlxbedpang.supabase.co';
-const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+const MAX_ACTIVE_DONORS_TARGET = 3;
+const WAVE_FANOUT_LIMIT = 5;
 
-const HEADERS = { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, 'Content-Type': 'application/json' };
-
-async function alertNearbyDonors(requestId, bloodGroup, km = 2.0, locationName = 'Rajahmundry', units = 2) {
-  try {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/donors?state=eq.active&select=id,first_name,full_name,blood_group,phone&limit=8`, { headers: HEADERS });
-    const donors = await res.json();
-    if (!Array.isArray(donors) || donors.length === 0) return 0;
-
-    let matched = donors.filter((d) => d.blood_group === bloodGroup);
-    if (matched.length < 3) matched = donors.slice(0, 4);
-
-    const contacts = matched.map((d, i) => ({
-      request_id: requestId, donor_id: d.id, ring_km: km, wave_no: km > 2 ? 2 : 1,
-      distance_km: +(0.7 + i * 0.4).toFixed(1), status: 'calling', donation_code: `${Math.floor(100000 + Math.random() * 900000)}`,
-    }));
-    await fetch(`${SUPABASE_URL}/rest/v1/request_contacts`, { method: 'POST', headers: HEADERS, body: JSON.stringify(contacts) });
-    await fetch(`${SUPABASE_URL}/rest/v1/requests?id=eq.${requestId}`, { method: 'PATCH', headers: HEADERS, body: JSON.stringify({ donors_contacted: contacts.length, updated_at: new Date().toISOString() }) });
-
-    for (const d of matched) {
-      if (!d.phone) continue;
-      let toPhone = d.phone.replace(/[\s+-]/g, '');
-      if (toPhone.length === 10) toPhone = `91${toPhone}`;
-
-      sendWhatsAppMessage(toPhone, {
-        text: `🚨 *URGENT BLOOD DONOR ALERT (${bloodGroup})* 🩸\n━━━━━━━━━━━━━━━━━━━━\nNamaste ${d.first_name || 'Donor'}! 🙏\n\nA critical patient near *${locationName}* urgently requires *${units} unit(s) of ${bloodGroup} blood*.\n\n• 📍 Distance: ~0.7 - 1.5 km\n• ⏱️ Urgency: Immediate requirement\n\nCan you step forward to save a life today?`,
-        buttons: [{ id: `btn_accept_${requestId}`, title: '✅ Yes, I Can Donate' }, { id: `btn_decline_${requestId}`, title: '❌ Not Available' }],
-      }).catch(() => {});
-    }
-    return contacts.length;
-  } catch (err) {
-    return 0;
-  }
+function getCompatibleDonorGroups(bloodGroup, allowCompatible = true) {
+  if (!allowCompatible) return [bloodGroup];
+  const map = {
+    'O-': ['O-'],
+    'O+': ['O+', 'O-'],
+    'A-': ['A-', 'O-'],
+    'A+': ['A+', 'A-', 'O+', 'O-'],
+    'B-': ['B-', 'O-'],
+    'B+': ['B+', 'B-', 'O+', 'O-'],
+    'AB-': ['AB-', 'A-', 'B-', 'O-'],
+    'AB+': ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'],
+  };
+  return map[bloodGroup] || [bloodGroup];
 }
 
+async function fetchRequestById(requestId) {
+  const res = await sbFetch(`/rest/v1/requests?id=eq.${encodeURIComponent(requestId)}&limit=1`);
+  if (res.ok && Array.isArray(res.data) && res.data.length > 0) {
+    return res.data[0];
+  }
+  return null;
+}
+
+/**
+ * Syncs true contacted & accepted counts on public.requests from request_contacts.
+ */
+async function syncRequestCounters(requestId, targetAcceptedCap = MAX_ACTIVE_DONORS_TARGET) {
+  const res = await sbFetch(
+    `/rest/v1/request_contacts?request_id=eq.${encodeURIComponent(requestId)}&select=id,status`
+  );
+  const rows = res.ok && Array.isArray(res.data) ? res.data : [];
+  const totalContacted = rows.length;
+  const acceptedCount = rows.filter((r) =>
+    ['accepted', 'on_the_way', 'arrived', 'donated'].includes(r.status)
+  ).length;
+
+  const isMax = acceptedCount >= targetAcceptedCap;
+  await sbFetch(`/rest/v1/requests?id=eq.${encodeURIComponent(requestId)}`, {
+    method: 'PATCH',
+    headers: { Prefer: 'return=minimal' },
+    body: {
+      donors_contacted: totalContacted,
+      donors_accepted: acceptedCount,
+      status: isMax ? 'enough_donors' : 'searching',
+      updated_at: new Date().toISOString(),
+    },
+  });
+
+  return { totalContacted, acceptedCount, isMax };
+}
+
+/**
+ * Cancels all remaining active/ringing Twilio calls for a request (except optional contactId).
+ */
+async function cancelRingingCallsForRequest(requestId, exceptContactId = null) {
+  const res = await sbFetch(
+    `/rest/v1/request_contacts?request_id=eq.${encodeURIComponent(requestId)}&status=in.(calling,contacting,queued)&select=id,call_sid`
+  );
+  if (!res.ok || !Array.isArray(res.data)) return 0;
+
+  let canceledCount = 0;
+  for (const row of res.data) {
+    if (exceptContactId && row.id === exceptContactId) continue;
+    if (row.call_sid) {
+      await cancelOrEndCall(row.call_sid).catch(() => {});
+      await sbFetch(`/rest/v1/request_contacts?id=eq.${row.id}`, {
+        method: 'PATCH',
+        headers: { Prefer: 'return=minimal' },
+        body: {
+          channel_status_call: 'canceled_fulfilled',
+          status: 'cancelled',
+          updated_at: new Date().toISOString(),
+        },
+      }).catch(() => {});
+      canceledCount++;
+    }
+  }
+  return canceledCount;
+}
+
+/**
+ * Sends a single donor alert via BOTH Meta WhatsApp AND Twilio Outbound Call in parallel.
+ */
+async function notifySingleDonor({ contact, donor, request }) {
+  const rawPhone = donor.whatsapp_number || donor.phone;
+  const toWa = toWhatsAppDigits(rawPhone);
+  const toCall = toE164(donor.phone || rawPhone);
+  const donorName = donor.first_name || donor.full_name || 'Hero';
+  const distKm = Number(contact.distance_km ?? contact.ring_km ?? 1.0).toFixed(1);
+  const hospital = request.hospital_name || request.hospital_area || 'Nearby Hospital';
+  const bloodGroup = request.blood_group || 'O+';
+  const units = request.units_needed || 1;
+  const twilioCfg = getTwilioConfig();
+
+  const waPromise = (async () => {
+    if (!toWa || contact.channel_status_whatsapp === 'sent') {
+      return { skipped: true };
+    }
+    const alertText =
+      `🚨 *URGENT BLOOD DONOR ALERT (${bloodGroup})* 🩸\n━━━━━━━━━━━━━━━━━━━━\n` +
+      `Namaste *${donorName}*! 🙏\n\n` +
+      `A critical patient at *${hospital}* urgently requires *${units} unit(s) of ${bloodGroup} blood*.\n\n` +
+      `• 📍 *Distance:* ~${distKm} km away\n` +
+      `• 🏥 *Hospital:* ${hospital}\n` +
+      `• ⏱️ *Urgency:* Immediate\n\n` +
+      `📞 *You may also receive an instant confirmation call right now.* You can confirm on *either* this WhatsApp message *or* the phone call!\n\n` +
+      `Can you step forward to save a life today?`;
+
+    const waRes = await sendWhatsAppMessage(toWa, {
+      text: alertText,
+      eventType: 'donor_emergency_alert',
+      buttons: [
+        { id: `btn_accept_${request.id}`, title: '✅ Yes, I Can Donate' },
+        { id: `btn_decline_${request.id}`, title: '❌ Not Available' },
+      ],
+      templateParameters: [donorName, hospital, bloodGroup],
+    });
+
+    await sbFetch(`/rest/v1/request_contacts?id=eq.${contact.id}`, {
+      method: 'PATCH',
+      headers: { Prefer: 'return=minimal' },
+      body: {
+        wa_message_id: waRes?.messageId || null,
+        channel_status_whatsapp: waRes?.ok ? 'sent' : `failed:${waRes?.errorCode || 'err'}`,
+        updated_at: new Date().toISOString(),
+      },
+    }).catch(() => {});
+
+    return waRes;
+  })();
+
+  const voicePromise = (async () => {
+    if (!toCall || contact.channel_status_call === 'ringing' || contact.call_sid) {
+      return { skipped: true };
+    }
+    if (!twilioCfg.isConfigured) {
+      await sbFetch(`/rest/v1/request_contacts?id=eq.${contact.id}`, {
+        method: 'PATCH',
+        headers: { Prefer: 'return=minimal' },
+        body: {
+          channel_status_call: 'twilio_not_configured',
+          updated_at: new Date().toISOString(),
+        },
+      }).catch(() => {});
+      return { ok: false, error: 'twilio_not_configured' };
+    }
+
+    const qs = `contactId=${encodeURIComponent(contact.id)}&requestId=${encodeURIComponent(request.id)}`;
+    const callRes = await createOutboundCall({
+      to: toCall,
+      webhookUrl: `${twilioCfg.baseUrl}/api/voice-donor-outbound?${qs}`,
+      statusCallbackUrl: `${twilioCfg.baseUrl}/api/voice-donor-outbound?event=status&${qs}`,
+    });
+
+    if (callRes.ok && callRes.callSid) {
+      await upsertVoiceCall({
+        callSid: callRes.callSid,
+        phone: toCall,
+        direction: 'outbound',
+        mode: 'ivr',
+        language: 'en',
+        outcome: callRes.status || 'initiated',
+        meta: { request_id: request.id, contact_id: contact.id, donor_id: donor.id },
+      }).catch(() => {});
+    }
+
+    await sbFetch(`/rest/v1/request_contacts?id=eq.${contact.id}`, {
+      method: 'PATCH',
+      headers: { Prefer: 'return=minimal' },
+      body: {
+        call_sid: callRes?.callSid || null,
+        channel_status_call: callRes?.ok ? 'ringing' : `failed:${callRes?.status || 'err'}`,
+        updated_at: new Date().toISOString(),
+      },
+    }).catch(() => {});
+
+    return callRes;
+  })();
+
+  const [waResult, voiceResult] = await Promise.allSettled([waPromise, voicePromise]);
+  return {
+    contactId: contact.id,
+    donorId: donor.id,
+    whatsapp: waResult.status === 'fulfilled' ? waResult.value : { ok: false },
+    voice: voiceResult.status === 'fulfilled' ? voiceResult.value : { ok: false },
+  };
+}
+
+/**
+ * Matches eligible donors & dispatches real WhatsApp + Voice calls for a request.
+ */
+async function dispatchEmergency(requestId, options = {}) {
+  const req = await fetchRequestById(requestId);
+  if (!req || ['cancelled', 'fulfilled', 'expired'].includes(req.status)) {
+    return { ok: false, reason: 'request_not_active', contacted: 0 };
+  }
+
+  const radiusKm = Number(options.radiusKm || req.current_ring_km || 30.0);
+  const allowCompatible = req.allow_compatible !== false;
+
+  // 1. Ensure request_contacts rows exist for newly matched donors (up to wave limit)
+  const existingRes = await sbFetch(
+    `/rest/v1/request_contacts?request_id=eq.${encodeURIComponent(requestId)}&select=donor_id`
+  );
+  const existingDonorIds = new Set(
+    (existingRes.ok && Array.isArray(existingRes.data) ? existingRes.data : []).map((r) => r.donor_id)
+  );
+
+  // Strict Pan-India geospatial match via PostGIS / Haversine RPC (never pull out-of-range donors!)
+  let candidates = [];
+  if (Number.isFinite(Number(req.hospital_lat)) && Number.isFinite(Number(req.hospital_lng))) {
+    const matchedRpc = await sbRpc('find_nearby_eligible_donors', {
+      p_hospital_lat: Number(req.hospital_lat),
+      p_hospital_lng: Number(req.hospital_lng),
+      p_blood_group: req.blood_group || 'O+',
+      p_allow_compatible: allowCompatible,
+      p_radius_km: radiusKm,
+    });
+    if (matchedRpc.ok && Array.isArray(matchedRpc.data)) {
+      candidates = matchedRpc.data;
+    }
+  }
+
+  const freshDonors = candidates
+    .filter((d) => !existingDonorIds.has(d.donor_id))
+    .slice(0, WAVE_FANOUT_LIMIT);
+
+  if (freshDonors.length > 0) {
+    const rowsToInsert = freshDonors.map((d) => ({
+      request_id: requestId,
+      donor_id: d.donor_id,
+      ring_km: radiusKm,
+      wave_no: radiusKm > 5 ? 2 : 1,
+      distance_km: Number(d.distance_km ?? 1.5).toFixed(1),
+      status: 'calling',
+      final_status: 'queued',
+      channel_used: 'whatsapp_and_voice',
+      channel_status_whatsapp: 'pending',
+      channel_status_call: 'pending',
+      donation_code: `${Math.floor(100000 + Math.random() * 900000)}`,
+      contacted_at: new Date().toISOString(),
+    }));
+
+    await sbFetch('/rest/v1/request_contacts', {
+      method: 'POST',
+      headers: { Prefer: 'return=minimal' },
+      body: rowsToInsert,
+    });
+  }
+
+  // 2. Load any contacts that still have pending WhatsApp or Call notifications
+  const pendingRes = await sbFetch(
+    `/rest/v1/request_contacts?request_id=eq.${encodeURIComponent(requestId)}&status=in.(calling,contacting,queued)&select=*,donors(id,first_name,full_name,blood_group,phone,whatsapp_number)`
+  );
+  const contacts = pendingRes.ok && Array.isArray(pendingRes.data) ? pendingRes.data : [];
+
+  const toDispatch = contacts.filter(
+    (c) =>
+      c.donors &&
+      (c.channel_status_whatsapp === 'pending' || c.channel_status_call === 'pending')
+  );
+
+  const dispatches = await Promise.all(
+    toDispatch.map((contact) =>
+      notifySingleDonor({
+        contact,
+        donor: contact.donors,
+        request: req,
+      })
+    )
+  );
+
+  const counters = await syncRequestCounters(requestId);
+  return {
+    ok: true,
+    requestId,
+    dispatchedNow: dispatches.length,
+    totalContacted: counters.totalContacted,
+    acceptedCount: counters.acceptedCount,
+    results: dispatches,
+  };
+}
+
+/**
+ * Unified confirmation handler for BOTH WhatsApp and Twilio Voice.
+ * Guarantees idempotent status updates and instant cross-channel confirmation/cancellation.
+ */
+async function confirmContactByChannel({
+  contactId,
+  requestId,
+  decision, // 'accepted' | 'declined' | 'ineligible'
+  channel,  // 'voice' | 'whatsapp' | 'app'
+  answers = null,
+}) {
+  const res = await sbFetch(
+    `/rest/v1/request_contacts?id=eq.${encodeURIComponent(contactId)}&select=*,requests(*),donors(id,first_name,full_name,blood_group,phone,whatsapp_number)&limit=1`
+  );
+  if (!res.ok || !Array.isArray(res.data) || res.data.length === 0) {
+    return { ok: false, reason: 'contact_not_found' };
+  }
+
+  const contact = res.data[0];
+  const req = contact.requests || {};
+  const donor = contact.donors || {};
+  const resolvedRequestId = requestId || contact.request_id;
+  const code = contact.donation_code || `${Math.floor(100000 + Math.random() * 900000)}`;
+  const donorName = donor.first_name || donor.full_name || 'Hero';
+
+  // Anti-confusion guard: already decided on another channel!
+  if (['accepted', 'declined', 'ineligible', 'on_the_way', 'arrived', 'donated'].includes(contact.status)) {
+    return {
+      ok: true,
+      alreadyDecided: true,
+      priorChannel: contact.confirmed_channel || 'another channel',
+      status: contact.status,
+      code,
+      contact,
+      donor,
+      request: req,
+    };
+  }
+
+  const nowIso = new Date().toISOString();
+  const patch = {
+    status: decision,
+    final_status: decision,
+    confirmed_channel: channel,
+    decided_at: nowIso,
+    updated_at: nowIso,
+    donation_code: code,
+  };
+
+  if (decision === 'accepted') {
+    patch.accepted_at = nowIso;
+    patch.consent_share_phone = true;
+  }
+  if (answers) {
+    patch.answers_json = answers;
+  }
+  if (channel === 'voice') {
+    patch.channel_status_call = `confirmed_${decision}`;
+  } else if (channel === 'whatsapp') {
+    patch.channel_status_whatsapp = `confirmed_${decision}`;
+  }
+
+  await sbFetch(`/rest/v1/request_contacts?id=eq.${contact.id}`, {
+    method: 'PATCH',
+    headers: { Prefer: 'return=minimal' },
+    body: patch,
+  });
+
+  // Update parent request counters
+  const counters = await syncRequestCounters(resolvedRequestId);
+
+  // CROSS-CHANNEL SYNC #1: Confirmed or declined on PHONE CALL -> Send WhatsApp acknowledgment!
+  if (channel === 'voice') {
+    const toDonorWa = toWhatsAppDigits(donor.whatsapp_number || donor.phone);
+    if (toDonorWa) {
+      let waFollowup;
+      if (decision === 'accepted') {
+        waFollowup =
+          `✅ *THANK YOU FOR CONFIRMING ON THE CALL!* 🩸\n━━━━━━━━━━━━━━━━━━━━\n` +
+          `Hi *${donorName}*, we received your confirmation over our phone call just now — *you do NOT need to reply to the earlier WhatsApp alert message.*\n\n` +
+          `• 🏥 *Destination:* ${req.hospital_name || 'Hospital'}\n` +
+          `• 🔢 *Your Donor OTP Pass:* *${code}*\n` +
+          `• 📞 *Family / Requester Phone:* ${req.requester_phone || process.env.EMERGENCY_HELPLINE_PHONE || '+919849497911'}\n\n` +
+          `📱 *Live Navigation & Tracking:*\n` +
+          `👉 https://bloodnorms.vercel.app/#/track/${resolvedRequestId}\n\n` +
+          `Please proceed safely. You are saving a life! 🙏`;
+      } else {
+        waFollowup =
+          `🙏 *THANK YOU FOR ANSWERING OUR CALL!*\n━━━━━━━━━━━━━━━━━━━━\n` +
+          `Hi *${donorName}*, we recorded your response from our phone call just now — *no further reply is needed on the earlier WhatsApp alert.* We are alerting another nearby donor. Take care!`;
+      }
+
+      await sendWhatsAppMessage(toDonorWa, {
+        text: waFollowup,
+        eventType: `voice_sync_${decision}`,
+      }).catch(() => {});
+
+      await sbFetch(`/rest/v1/request_contacts?id=eq.${contact.id}`, {
+        method: 'PATCH',
+        headers: { Prefer: 'return=minimal' },
+        body: { channel_status_whatsapp: `synced_call_${decision}` },
+      }).catch(() => {});
+    }
+  }
+
+  // CROSS-CHANNEL SYNC #2: Confirmed or declined on WHATSAPP or APP -> Cancel still-ringing phone call!
+  if (channel !== 'voice' && contact.call_sid) {
+    await cancelOrEndCall(contact.call_sid).catch(() => {});
+    await sbFetch(`/rest/v1/request_contacts?id=eq.${contact.id}`, {
+      method: 'PATCH',
+      headers: { Prefer: 'return=minimal' },
+      body: { channel_status_call: `canceled_${channel}_first` },
+    }).catch(() => {});
+  }
+
+  // If ACCEPTED -> notify Requester on WhatsApp + cancel remaining ringing calls if 3 accepted!
+  if (decision === 'accepted') {
+    if (counters.isMax) {
+      await cancelRingingCallsForRequest(resolvedRequestId, contact.id).catch(() => {});
+    }
+
+    if (req.requester_phone) {
+      const toReq = toWhatsAppDigits(req.requester_phone);
+      const viaLabel = channel === 'voice' ? 'Phone Call' : channel === 'whatsapp' ? 'WhatsApp' : 'App';
+      if (counters.isMax) {
+        await sendWhatsAppMessage(toReq, {
+          text:
+            `🛑 *SEARCH COMPLETE: ${counters.acceptedCount} DONORS CONFIRMED!* 🩸\n━━━━━━━━━━━━━━━━━━━━\n` +
+            `Donor *${donorName}* (${donor.blood_group || req.blood_group}) confirmed via *${viaLabel}*!\n\n` +
+            `• 🔢 *OTP Pass:* *${code}*\n` +
+            `• 📞 *Direct Call:* ${donor.phone}\n\n` +
+            `📱 *Live Radar:* https://bloodnorms.vercel.app/#/track/${resolvedRequestId}`,
+          buttons: [
+            { id: `btn_search_stop_${resolvedRequestId}`, title: '🛑 Keep Stopped' },
+            { id: `btn_search_more_${resolvedRequestId}`, title: '🔍 Search More' },
+          ],
+        }).catch(() => {});
+      } else {
+        await sendWhatsAppMessage(toReq, {
+          text:
+            `🎉 *DONOR CONFIRMED (${counters.acceptedCount}/${MAX_ACTIVE_DONORS_TARGET})!* 🩸\n━━━━━━━━━━━━━━━━━━━━\n` +
+            `Volunteer donor *${donorName}* (${donor.blood_group || req.blood_group}) confirmed via *${viaLabel}* and is on the way!\n\n` +
+            `• 🔢 *Verification Code:* *${code}*\n` +
+            `• 📞 *Direct Call:* ${donor.phone}\n\n` +
+            `📱 *Live Radar & Route:*\n👉 https://bloodnorms.vercel.app/#/track/${resolvedRequestId}`,
+          buttons: [{ id: `btn_search_stop_${resolvedRequestId}`, title: '🛑 Stop Searching' }],
+        }).catch(() => {});
+      }
+    }
+  }
+
+  return {
+    ok: true,
+    alreadyDecided: false,
+    status: decision,
+    code,
+    contact,
+    donor,
+    request: req,
+    counters,
+  };
+}
+
+/**
+ * Processes an incoming WhatsApp donor alert reply (Accept / Screening / Decline).
+ */
 async function handleDonorResponse(fromPhone, messageObj) {
-  const phoneDigits = fromPhone.replace(/^91/, '').replace(/^\+91/, '').replace(/[\s+-]/g, '');
+  const tail10 = last10(fromPhone);
   let text = '';
   let buttonId = '';
   if (messageObj.type === 'interactive' && messageObj.interactive?.button_reply) {
@@ -57,121 +477,232 @@ async function handleDonorResponse(fromPhone, messageObj) {
   text = text.trim();
   const textUpper = text.toUpperCase();
 
-  const isDecline = buttonId.startsWith('btn_decline') || buttonId.startsWith('btn_not_eligible') || /NOT AVAILABLE|NOT ELIGIBLE|DECLINE|CANNOT|DONATED RECENTLY|కాదు|नहीं/i.test(textUpper);
-  const isEligible = !isDecline && (buttonId.startsWith('btn_eligible') || /(^|\b)(ELIGIBLE|YES ELIGIBLE|I AM ELIGIBLE|FIT TO DONATE)($|\b)/i.test(textUpper));
-  const isAccept = !isDecline && !isEligible && (buttonId.startsWith('btn_accept') || /CAN DONATE|I CAN DONATE|YES, I CAN|WANT TO DONATE/i.test(textUpper) || /(^|\b)(YES|ACCEPT|ACCEPTED|అవును|हाँ)($|\b)/i.test(textUpper));
+  const isDecline =
+    buttonId.startsWith('btn_decline_') ||
+    buttonId.startsWith('btn_not_eligible_') ||
+    /NOT AVAILABLE|NOT ELIGIBLE|DECLINE|CANNOT|DONATED RECENTLY|కాదు|नहीं/i.test(textUpper);
+  const isEligible =
+    !isDecline &&
+    (buttonId.startsWith('btn_eligible_') ||
+      /(^|\b)(ELIGIBLE|YES ELIGIBLE|I AM ELIGIBLE|FIT TO DONATE)($|\b)/i.test(textUpper));
+  const isAccept =
+    !isDecline &&
+    !isEligible &&
+    (buttonId.startsWith('btn_accept_') ||
+      /CAN DONATE|I CAN DONATE|YES, I CAN|WANT TO DONATE/i.test(textUpper));
 
   if (!isAccept && !isEligible && !isDecline) return null;
   const targetRequestId = buttonId.replace(/^btn_(accept|eligible|decline|not_eligible)_/, '');
 
-  try {
-    const dRes = await fetch(`${SUPABASE_URL}/rest/v1/donors?or=(phone.ilike.*${phoneDigits}*,whatsapp_number.ilike.*${phoneDigits}*)&select=id,first_name,blood_group,phone&limit=1`, { headers: HEADERS });
-    const donors = await dRes.json();
-    const donor = Array.isArray(donors) && donors.length > 0 ? donors[0] : { id: null, first_name: 'Volunteer', blood_group: 'O+', phone: fromPhone };
+  const dRes = await sbFetch(
+    `/rest/v1/donors?or=(phone.ilike.*${tail10}*,whatsapp_number.ilike.*${tail10}*)&select=id,first_name,full_name,blood_group,phone&limit=1`
+  );
+  const donor = dRes.ok && Array.isArray(dRes.data) && dRes.data.length > 0 ? dRes.data[0] : null;
+  if (!donor) return null;
 
-    let contactUrl = (donor.id && targetRequestId && targetRequestId !== buttonId)
-      ? `${SUPABASE_URL}/rest/v1/request_contacts?donor_id=eq.${donor.id}&request_id=eq.${targetRequestId}&order=created_at.desc&limit=1&select=id,request_id,donation_code,requests(hospital_name,requester_phone,blood_group)`
-      : donor.id
-      ? `${SUPABASE_URL}/rest/v1/request_contacts?donor_id=eq.${donor.id}&order=created_at.desc&limit=1&select=id,request_id,donation_code,requests(hospital_name,requester_phone,blood_group)`
-      : (targetRequestId && targetRequestId !== buttonId)
-      ? `${SUPABASE_URL}/rest/v1/request_contacts?request_id=eq.${targetRequestId}&order=created_at.desc&limit=1&select=id,request_id,donation_code,requests(hospital_name,requester_phone,blood_group)`
-      : null;
-
-    if (!contactUrl) return null;
-    let cRes = await fetch(contactUrl, { headers: HEADERS });
-    let contacts = await cRes.json();
-    if ((!Array.isArray(contacts) || contacts.length === 0) && targetRequestId && targetRequestId !== buttonId) {
-      cRes = await fetch(`${SUPABASE_URL}/rest/v1/request_contacts?request_id=eq.${targetRequestId}&order=created_at.desc&limit=1&select=id,request_id,donation_code,requests(hospital_name,requester_phone,blood_group)`, { headers: HEADERS });
-      contacts = await cRes.json();
-    }
-    if (!Array.isArray(contacts) || contacts.length === 0) return null;
-    const contact = contacts[0];
-    const req = contact.requests || {};
-    const code = contact.donation_code || `${Math.floor(100000 + Math.random() * 900000)}`;
-
-    if (isDecline) {
-      await fetch(`${SUPABASE_URL}/rest/v1/request_contacts?id=eq.${contact.id}`, { method: 'PATCH', headers: HEADERS, body: JSON.stringify({ status: 'declined', final_status: 'declined' }) });
-      return { text: `Thank you for putting patient safety first, ${donor.first_name || 'Hero'}! 🙏\n\nWe will alert another volunteer donor nearby. Take care!` };
-    }
-
-    if (isAccept) {
-      await fetch(`${SUPABASE_URL}/rest/v1/request_contacts?id=eq.${contact.id}`, { method: 'PATCH', headers: HEADERS, body: JSON.stringify({ status: 'screening', updated_at: new Date().toISOString() }) });
-      return {
-        text: `🙏 *Thank you so much for stepping forward, ${donor.first_name || 'Hero'}!* 🩸\n━━━━━━━━━━━━━━━━━━━━\nBefore we issue your official hospital pass, please confirm 2 quick donor safety checks:\n\n1️⃣ *Have you donated blood in the past 3 months (90 days)?* (Must be No)\n2️⃣ *Are you feeling healthy today?* (No fever, cold, recent medication, or alcohol in past 24 hrs)\n\nAre you eligible to donate today?`,
-        buttons: [{ id: `btn_eligible_${contact.request_id}`, title: '✅ Yes, I Am Eligible' }, { id: `btn_not_eligible_${contact.request_id}`, title: '❌ Not Eligible Today' }],
-      };
-    }
-
-    if (isEligible) {
-      await fetch(`${SUPABASE_URL}/rest/v1/request_contacts?id=eq.${contact.id}`, { method: 'PATCH', headers: HEADERS, body: JSON.stringify({ status: 'accepted', final_status: 'accepted', donation_code: code, accepted_at: new Date().toISOString() }) });
-      const accRes = await fetch(`${SUPABASE_URL}/rest/v1/request_contacts?request_id=eq.${contact.request_id}&status=eq.accepted&select=id`, { headers: HEADERS });
-      const accList = await accRes.json();
-      const count = Array.isArray(accList) ? accList.length : 1;
-      const isMax = count >= 3;
-
-      await fetch(`${SUPABASE_URL}/rest/v1/requests?id=eq.${contact.request_id}`, { method: 'PATCH', headers: HEADERS, body: JSON.stringify({ donors_accepted: count, status: isMax ? 'completed' : 'searching', outcome: isMax ? 'fulfilled' : null, updated_at: new Date().toISOString() }) });
-
-      if (req.requester_phone) {
-        const toReq = req.requester_phone.replace(/[\s+-]/g, '');
-        if (isMax) {
-          sendWhatsAppMessage(toReq, {
-            text: `🛑 *SEARCH COMPLETE: 3 DONORS ACCEPTED!* 🩸\n━━━━━━━━━━━━━━━━━━━━\nVolunteer donor *${donor.first_name || 'Hero'}* (${req.blood_group || 'O+'}) has accepted!\n\n🎉 *3 Donors Confirmed & On the Way!*\nAutomatic search has stopped so extra donors do not travel unnecessarily.\n\n• 🚗 *Latest Donor:* ${donor.first_name || 'Hero'}\n• 🔢 *OTP Pass:* *${code}*\n• 📞 *Direct Call:* ${donor.phone}\n\n📱 *Live Navigation & Tracking:*\n👉 https://bloodnorms.vercel.app/#/track/${contact.request_id}\n\nWould you like to keep the search stopped, or continue alerting more donors?`,
-            buttons: [{ id: `btn_search_stop_${contact.request_id}`, title: '🛑 Keep Stopped' }, { id: `btn_search_more_${contact.request_id}`, title: '🔍 Search More Donors' }],
-          }).catch(() => {});
-        } else {
-          sendWhatsAppMessage(toReq, {
-            text: `🎉 *DONOR ACCEPTED YOUR REQUEST! (${count}/3)* 🩸\n━━━━━━━━━━━━━━━━━━━━\nVolunteer donor *${donor.first_name || 'Hero'}* (${req.blood_group || 'O+'}) has verified eligibility and is on the way!\n\n• 🚗 *Status:* Accepted & On the way\n• ⏱️ *ETA:* ~15 mins\n• 🔢 *Verification Code:* *${code}*\n• 📞 *Direct Call:* ${donor.phone}\n\n📱 *Live Radar & Route:*\n👉 https://bloodnorms.vercel.app/#/track/${contact.request_id}\n\nSearching continues automatically until 3 donors confirm. Tap below if you have enough donors:`,
-            buttons: [{ id: `btn_search_stop_${contact.request_id}`, title: '🛑 Stop Searching' }],
-          }).catch(() => {});
-        }
-      }
-
-      return {
-        text: `🎉 *DONOR PASS CONFIRMED! You are saving a life!* 🩸\n━━━━━━━━━━━━━━━━━━━━\nYour donation confirmation has been dispatched to the hospital & family!\n\n• 🏥 *Destination:* ${req.hospital_name || 'Hospital, Rajahmundry'}\n• 🔢 *Your Donor OTP Pass:* *${code}*\n• 📞 *Hospital Emergency Desk:* +918832462233\n\n📱 *Live Navigation & Route:*\n👉 https://bloodnorms.vercel.app/#/track/${contact.request_id}\n\nPlease proceed safely!`,
-      };
-    }
-  } catch (err) {
-    return null;
+  let query = `/rest/v1/request_contacts?donor_id=eq.${donor.id}&order=created_at.desc&limit=1&select=*,requests(*)`;
+  if (targetRequestId && targetRequestId !== buttonId) {
+    query = `/rest/v1/request_contacts?donor_id=eq.${donor.id}&request_id=eq.${encodeURIComponent(targetRequestId)}&order=created_at.desc&limit=1&select=*,requests(*)`;
   }
+  const cRes = await sbFetch(query);
+  if (!cRes.ok || !Array.isArray(cRes.data) || cRes.data.length === 0) return null;
+  const contact = cRes.data[0];
+  const donorName = donor.first_name || 'Hero';
+
+  // Guard if already confirmed on the phone call!
+  if (contact.status === 'accepted') {
+    return {
+      text:
+        `✅ Your confirmation ${contact.confirmed_channel === 'voice' ? 'from our phone call ' : ''}is already active, *${donorName}*! 🩸\n\n` +
+        `• 🔢 *Your Donor OTP Pass:* *${contact.donation_code}*\n` +
+        `• 🏥 *Hospital:* ${contact.requests?.hospital_name || 'Hospital'}\n` +
+        `📱 *Live Route:* https://bloodnorms.vercel.app/#/track/${contact.request_id}`,
+    };
+  }
+  if (contact.status === 'declined' || contact.status === 'ineligible') {
+    return {
+      text: `🙏 Your unavailability ${contact.confirmed_channel === 'voice' ? 'from our phone call ' : ''}is already noted, *${donorName}*. Thank you!`,
+    };
+  }
+
+  if (isDecline) {
+    const decision = buttonId.startsWith('btn_not_eligible_') ? 'ineligible' : 'declined';
+    await confirmContactByChannel({
+      contactId: contact.id,
+      requestId: contact.request_id,
+      decision,
+      channel: 'whatsapp',
+    });
+    return {
+      text: `Thank you for putting patient safety first, *${donorName}*! 🙏\n\nWe will alert another nearby donor right away. Take care!`,
+    };
+  }
+
+  if (isAccept) {
+    // Cancel still-ringing outbound phone call as soon as donor taps Accept on WhatsApp!
+    if (contact.call_sid) {
+      await cancelOrEndCall(contact.call_sid).catch(() => {});
+    }
+    await sbFetch(`/rest/v1/request_contacts?id=eq.${contact.id}`, {
+      method: 'PATCH',
+      headers: { Prefer: 'return=minimal' },
+      body: {
+        status: 'screening',
+        channel_status_whatsapp: 'screening',
+        channel_status_call: contact.call_sid ? 'canceled_whatsapp_first' : contact.channel_status_call,
+        updated_at: new Date().toISOString(),
+      },
+    });
+    return {
+      text:
+        `🙏 *Thank you for stepping forward, ${donorName}!* 🩸\n━━━━━━━━━━━━━━━━━━━━\n` +
+        `Before we issue your official hospital pass, please confirm 2 quick safety checks:\n\n` +
+        `1️⃣ *Not donated blood in the past 90 days?*\n` +
+        `2️⃣ *Feeling healthy today?* (No fever, cold, antibiotics, or alcohol in 24 hrs)\n\n` +
+        `Are you eligible to donate today?`,
+      buttons: [
+        { id: `btn_eligible_${contact.request_id}`, title: '✅ Yes, I Am Eligible' },
+        { id: `btn_not_eligible_${contact.request_id}`, title: '❌ Not Eligible' },
+      ],
+    };
+  }
+
+  if (isEligible) {
+    const res = await confirmContactByChannel({
+      contactId: contact.id,
+      requestId: contact.request_id,
+      decision: 'accepted',
+      channel: 'whatsapp',
+    });
+    return {
+      text:
+        `🎉 *DONOR PASS CONFIRMED! You are saving a life!* 🩸\n━━━━━━━━━━━━━━━━━━━━\n` +
+        `Confirmation dispatched to the patient's family & hospital!\n\n` +
+        `• 🏥 *Destination:* ${res.request?.hospital_name || 'Hospital'}\n` +
+        `• 🔢 *Your Donor OTP Pass:* *${res.code}*\n` +
+        `• 📞 *Family / Requester:* ${res.request?.requester_phone || process.env.EMERGENCY_HELPLINE_PHONE || '+919849497911'}\n\n` +
+        `📱 *Live Navigation & Route:*\n👉 https://bloodnorms.vercel.app/#/track/${contact.request_id}`,
+    };
+  }
+
   return null;
 }
 
-async function confirmDonorAcceptance(requestId) {
-  try {
-    const checkRes = await fetch(`${SUPABASE_URL}/rest/v1/request_contacts?request_id=eq.${requestId}&status=eq.accepted&select=id,donor_id,donation_code,distance_km,donors(first_name,full_name,phone,blood_group)`, { headers: HEADERS });
-    const existing = await checkRes.json();
-    if (Array.isArray(existing) && existing.length > 0) return existing[0];
-    const pendingRes = await fetch(`${SUPABASE_URL}/rest/v1/request_contacts?request_id=eq.${requestId}&select=id,donor_id,donation_code,distance_km,donors(first_name,full_name,phone,blood_group)&limit=1`, { headers: HEADERS });
-    const contacts = await pendingRes.json();
-    if (!Array.isArray(contacts) || contacts.length === 0) return null;
-    const contact = contacts[0];
-    const code = contact.donation_code || `${Math.floor(100000 + Math.random() * 900000)}`;
-    await fetch(`${SUPABASE_URL}/rest/v1/request_contacts?id=eq.${contact.id}`, { method: 'PATCH', headers: HEADERS, body: JSON.stringify({ status: 'accepted', final_status: 'accepted', donation_code: code, accepted_at: new Date().toISOString() }) });
-    await fetch(`${SUPABASE_URL}/rest/v1/requests?id=eq.${requestId}`, { method: 'PATCH', headers: HEADERS, body: JSON.stringify({ donors_accepted: 1, updated_at: new Date().toISOString() }) });
-    return { ...contact, donation_code: code, status: 'accepted' };
-  } catch (err) { return null; }
+async function alertNearbyDonors(requestId, bloodGroup, km = 30.0) {
+  const res = await dispatchEmergency(requestId, { radiusKm: km, bloodGroup });
+  return res.totalContacted || 0;
 }
 
-async function updatePatientDetails(requestId, patch) {
-  try { await fetch(`${SUPABASE_URL}/rest/v1/requests?id=eq.${requestId}`, { method: 'PATCH', headers: HEADERS, body: JSON.stringify({ ...patch, updated_at: new Date().toISOString() }) }); } catch (_) {}
-}
-
-async function expandSearchRadius(requestId, km, bloodGroup = 'O+') {
-  try {
-    await fetch(`${SUPABASE_URL}/rest/v1/requests?id=eq.${requestId}`, { method: 'PATCH', headers: HEADERS, body: JSON.stringify({ current_ring_km: km, updated_at: new Date().toISOString() }) });
-    await alertNearbyDonors(requestId, bloodGroup, km);
-  } catch (_) {}
+async function expandSearchRadius(requestId, km) {
+  await sbFetch(`/rest/v1/requests?id=eq.${encodeURIComponent(requestId)}`, {
+    method: 'PATCH',
+    headers: { Prefer: 'return=minimal' },
+    body: { current_ring_km: km, updated_at: new Date().toISOString() },
+  });
+  return dispatchEmergency(requestId, { radiusKm: km });
 }
 
 async function stopSearch(requestId) {
-  try { await fetch(`${SUPABASE_URL}/rest/v1/requests?id=eq.${requestId}`, { method: 'PATCH', headers: HEADERS, body: JSON.stringify({ status: 'completed', outcome: 'fulfilled', updated_at: new Date().toISOString() }) }); } catch (_) {}
+  await cancelRingingCallsForRequest(requestId).catch(() => {});
+  await sbFetch(`/rest/v1/requests?id=eq.${encodeURIComponent(requestId)}`, {
+    method: 'PATCH',
+    headers: { Prefer: 'return=minimal' },
+    body: {
+      status: 'fulfilled',
+      outcome: 'stopped_by_requester',
+      closed_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    },
+  });
 }
 
-async function resumeSearch(requestId, bloodGroup = 'O+') {
+async function resumeSearch(requestId) {
+  await sbFetch(`/rest/v1/requests?id=eq.${encodeURIComponent(requestId)}`, {
+    method: 'PATCH',
+    headers: { Prefer: 'return=minimal' },
+    body: { status: 'searching', current_ring_km: 30.0, updated_at: new Date().toISOString() },
+  });
+  return dispatchEmergency(requestId, { radiusKm: 30.0 });
+}
+
+async function updatePatientDetails(requestId, patch) {
+  await sbFetch(`/rest/v1/requests?id=eq.${encodeURIComponent(requestId)}`, {
+    method: 'PATCH',
+    headers: { Prefer: 'return=minimal' },
+    body: { ...patch, updated_at: new Date().toISOString() },
+  });
+}
+
+/**
+ * Vercel HTTP Serverless Endpoint: POST /api/donor-dispatch
+ * Supports Flutter app requests: { action: 'dispatch' | 'widen' | 'stop' | 'sync_accept', requestId, contactId?, donorId?, radiusKm? }
+ */
+async function handler(req, res) {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+
+  if (req.method === 'OPTIONS') {
+    return res.status(204).end();
+  }
+  if (req.method !== 'POST') {
+    return res.status(405).json({ ok: false, error: 'Method Not Allowed' });
+  }
+
   try {
-    await fetch(`${SUPABASE_URL}/rest/v1/requests?id=eq.${requestId}`, { method: 'PATCH', headers: HEADERS, body: JSON.stringify({ status: 'searching', current_ring_km: 10.0, updated_at: new Date().toISOString() }) });
-    await alertNearbyDonors(requestId, bloodGroup, 10.0);
-  } catch (_) {}
+    const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
+    const action = body.action || 'dispatch';
+    const requestId = body.requestId;
+
+    if (!requestId) {
+      return res.status(400).json({ ok: false, error: 'Missing requestId' });
+    }
+
+    if (action === 'stop') {
+      await stopSearch(requestId);
+      return res.status(200).json({ ok: true, action: 'stop', requestId });
+    }
+
+    if (action === 'widen') {
+      const result = await expandSearchRadius(requestId, Number(body.radiusKm) || 30.0);
+      return res.status(200).json(result);
+    }
+
+    if (action === 'sync_accept' && body.donorId) {
+      const lookup = await sbFetch(
+        `/rest/v1/request_contacts?request_id=eq.${encodeURIComponent(requestId)}&donor_id=eq.${encodeURIComponent(body.donorId)}&select=id&limit=1`
+      );
+      if (lookup.ok && Array.isArray(lookup.data) && lookup.data.length > 0) {
+        const result = await confirmContactByChannel({
+          contactId: lookup.data[0].id,
+          requestId,
+          decision: 'accepted',
+          channel: 'app',
+        });
+        return res.status(200).json({ ok: true, action: 'sync_accept', code: result.code });
+      }
+      return res.status(200).json({ ok: true, action: 'sync_accept', note: 'no_existing_contact' });
+    }
+
+    const result = await dispatchEmergency(requestId, { radiusKm: Number(body.radiusKm) || 30.0 });
+    return res.status(200).json(result);
+  } catch (err) {
+    console.error('[donor-dispatch HTTP error]', err);
+    return res.status(500).json({ ok: false, error: String(err) });
+  }
 }
 
-module.exports = { alertNearbyDonors, handleDonorResponse, confirmDonorAcceptance, updatePatientDetails, expandSearchRadius, stopSearch, resumeSearch };
+Object.assign(handler, {
+  dispatchEmergency,
+  alertNearbyDonors,
+  confirmContactByChannel,
+  handleDonorResponse,
+  cancelRingingCallsForRequest,
+  expandSearchRadius,
+  stopSearch,
+  resumeSearch,
+  updatePatientDetails,
+  parseYesNo,
+});
+
+module.exports = handler;

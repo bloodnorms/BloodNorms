@@ -101,7 +101,7 @@ class CampaignAndCoverageFooter extends StatelessWidget {
         ),
         const SizedBox(height: 16),
 
-        // 2. Live Pilot Status & Coverage Footer
+        // 2. Live National Network Coverage Footer
         Center(
           child: Column(
             children: [
@@ -122,13 +122,13 @@ class CampaignAndCoverageFooter extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: const [
                     Icon(
-                      Icons.location_on_outlined,
+                      Icons.public_rounded,
                       size: 14,
                       color: BrandColors.statusError,
                     ),
                     SizedBox(width: 6),
                     Text(
-                      'Live Pilot: Rajahmundry & Kakinada (AP)',
+                      'Pan-India Live Emergency Network · Instant WhatsApp & Call',
                       style: TextStyle(
                         fontFamily: BrandTypography.fontFamily,
                         fontSize: 11,

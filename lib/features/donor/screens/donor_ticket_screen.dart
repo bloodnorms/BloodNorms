@@ -29,13 +29,13 @@ class DonorTicketScreen extends StatefulWidget {
   const DonorTicketScreen({
     super.key,
     this.requestId,
-    this.initialCode = '210418',
-    this.initialHospital = 'Government General Hospital',
-    this.initialArea = 'Danavaipeta, Rajahmundry',
-    this.initialWard = 'Ward 3, Second Floor ICU',
-    this.initialRequesterName = 'Kiran Kumar (Family)',
-    this.initialRequesterPhone = '+919848999888',
-    this.initialBloodGroup = BloodGroup.bPositive,
+    this.initialCode = '------',
+    this.initialHospital = 'Hospital',
+    this.initialArea = '',
+    this.initialWard = '',
+    this.initialRequesterName = 'Requester',
+    this.initialRequesterPhone = '',
+    this.initialBloodGroup = BloodGroup.oPositive,
   });
 
   @override

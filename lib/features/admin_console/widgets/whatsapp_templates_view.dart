@@ -29,7 +29,7 @@ class _WhatsAppTemplatesViewState extends State<WhatsAppTemplatesView> {
   final TextEditingController _templateNameVar =
       TextEditingController(text: 'Suresh');
   final TextEditingController _templateHospVar =
-      TextEditingController(text: 'GGH Rajahmundry');
+      TextEditingController(text: 'City General Hospital');
   final TextEditingController _templateUnitsVar =
       TextEditingController(text: '2 Units of O+');
   final TextEditingController _waTestPhoneController =
@@ -46,7 +46,7 @@ class _WhatsAppTemplatesViewState extends State<WhatsAppTemplatesView> {
 
   String _formatMessageBody() {
     if (_activeTemplateKey == 'camp_invite') {
-      return 'Namaste ${_templateNameVar.text}! 🩸\n\nA voluntary blood camp is organized at ${_templateHospVar.text}. Can you join and donate ${_templateUnitsVar.text} to save local lives in Rajahmundry?\n\nReply YES to confirm your slot.';
+      return 'Namaste ${_templateNameVar.text}! 🩸\n\nA voluntary blood camp is organized at ${_templateHospVar.text}. Can you join and donate ${_templateUnitsVar.text} to save local lives?\n\nReply YES to confirm your slot.';
     } else if (_activeTemplateKey == 'emergency_alert') {
       return '🚨 URGENT: ${_templateUnitsVar.text} needed immediately at ${_templateHospVar.text} for critical patient!\n\n${_templateNameVar.text}, are you available to donate right now? Reply 1 for YES, 2 for NO.';
     } else {

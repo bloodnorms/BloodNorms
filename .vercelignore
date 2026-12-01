@@ -8,8 +8,15 @@ ios
 linux
 macos
 windows
+build
+lib
+web
 test
+qa
 voice-gateway/node_modules
 supabase
 docs
+public/vercel.json
+public/.vercel
+*.md
 

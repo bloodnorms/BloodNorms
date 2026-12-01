@@ -63,11 +63,27 @@ class BankInventoryCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ProgressMeter.stockFreshness(
-                units: bank.unitsAvailable,
-                freshness: bank.stockFreshness,
-                size: 58,
-              ),
+              if (bank.isPartnerVerified)
+                ProgressMeter.stockFreshness(
+                  units: bank.unitsAvailable,
+                  freshness: bank.stockFreshness,
+                  size: 58,
+                )
+              else
+                Container(
+                  width: 58,
+                  height: 58,
+                  decoration: BoxDecoration(
+                    color: BrandColors.surfaceSoft,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: BrandColors.borderSubtle),
+                  ),
+                  child: const Icon(
+                    Icons.local_hospital_outlined,
+                    color: BrandColors.statusError,
+                    size: 26,
+                  ),
+                ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -90,7 +106,10 @@ class BankInventoryCard extends StatelessWidget {
                       runSpacing: 4,
                       children: [
                         _buildPill('${distanceKm.toStringAsFixed(1)} km', BrandColors.textPrimary, BrandColors.surfaceSoft),
-                        _buildPill('Trust: ${bank.trustScore}', BrandColors.statusError, BrandColors.statusErrorTint),
+                        if (bank.isPartnerVerified)
+                          _buildPill('Trust: ${bank.trustScore}', BrandColors.statusError, BrandColors.statusErrorTint)
+                        else
+                          _buildPill('OSM Directory · Call for Stock', BrandColors.textSecondary, BrandColors.surfaceSoft),
                         if (bank.isOpen24x7)
                           _buildPill('24x7 OPEN', BrandColors.statusSuccess, BrandColors.statusSuccessTint),
                       ],
@@ -100,15 +119,17 @@ class BankInventoryCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          AppPillButton(
-            label: 'Call Blood Bank',
-            icon: Icons.phone_outlined,
-            height: 40,
-            variant: AppPillButtonVariant.secondary,
-            isFullWidth: true,
-            onPressed: onCall,
-          ),
+          if (bank.phone.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            AppPillButton(
+              label: 'Call Blood Bank (${bank.phone})',
+              icon: Icons.phone_outlined,
+              height: 40,
+              variant: AppPillButtonVariant.secondary,
+              isFullWidth: true,
+              onPressed: onCall,
+            ),
+          ],
         ],
       ),
     );

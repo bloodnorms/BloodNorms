@@ -19,6 +19,12 @@ extension SupabaseServiceDonorExtension on SupabaseService {
     required double lng,
     String? area,
     String? city,
+    String? email,
+    bool plateletsOk = true,
+    bool healthClear = true,
+    Map<String, dynamic>? healthAnswers,
+    bool consentsAccepted = true,
+    int travelLimitKm = 10,
   }) =>
       DonorService().registerDonor(
         fullName: fullName,
@@ -31,6 +37,12 @@ extension SupabaseServiceDonorExtension on SupabaseService {
         lng: lng,
         area: area,
         city: city,
+        email: email,
+        plateletsOk: plateletsOk,
+        healthClear: healthClear,
+        healthAnswers: healthAnswers,
+        consentsAccepted: consentsAccepted,
+        travelLimitKm: travelLimitKm,
       );
 
   Future<List<RequestAlertModel>> getDonorAlerts({String? bloodGroup}) =>

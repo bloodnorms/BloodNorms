@@ -39,8 +39,8 @@ extension SupabaseServiceAdminExtension on SupabaseService {
     bool is24x7 = true,
     int trustScore = 85,
     String contactPerson = '',
-    double lat = 17.0005,
-    double lng = 81.7800,
+    double? lat,
+    double? lng,
   }) =>
       AdminBankOperationsService().createBloodBankDirect(
         name: name,

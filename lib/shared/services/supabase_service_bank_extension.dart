@@ -71,7 +71,7 @@ extension SupabaseServiceBankExtension on SupabaseService {
     required String title,
     required String venue,
     required String area,
-    String city = 'Rajahmundry',
+    String city = '',
     required DateTime startsAt,
     required DateTime endsAt,
     int capacity = 100,

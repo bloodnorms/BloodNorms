@@ -14,6 +14,7 @@ class RequestDetailsForm extends StatelessWidget {
   final TextEditingController phoneController;
   final TextEditingController noteController;
   final bool allowCompatible;
+  final List<String> nearbyHospitals;
   final ValueChanged<bool> onToggleCompatible;
   final ValueChanged<String> onSelectHospitalChip;
 
@@ -24,17 +25,10 @@ class RequestDetailsForm extends StatelessWidget {
     required this.phoneController,
     required this.noteController,
     required this.allowCompatible,
+    this.nearbyHospitals = const [],
     required this.onToggleCompatible,
     required this.onSelectHospitalChip,
   });
-
-  static const List<String> quickHospitals = [
-    'GGH Rajahmundry',
-    'Red Cross Society Blood Centre',
-    'Swatantra Blood Bank',
-    'Bollineni Hospital',
-    'Suraksha Rotary Centre',
-  ];
 
   @override
   Widget build(BuildContext context) {
@@ -44,14 +38,15 @@ class RequestDetailsForm extends StatelessWidget {
         AppTextField(
           label: 'Hospital Name',
           controller: hospitalController,
-          hintText: 'e.g., GGH Rajahmundry',
+          hintText: 'e.g., Apollo Hospital or City General Hospital',
           prefixIcon: Icons.local_hospital_outlined,
         ),
-        const SizedBox(height: 8),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: quickHospitals.map((hosp) {
+        if (nearbyHospitals.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: nearbyHospitals.map((hosp) {
               return Padding(
                 padding: const EdgeInsets.only(right: 8),
                 child: InkWell(
@@ -79,6 +74,7 @@ class RequestDetailsForm extends StatelessWidget {
             }).toList(),
           ),
         ),
+        ],
         const SizedBox(height: 20),
         AppTextField(
           label: 'Patient First Name',

@@ -6,6 +6,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../shared/constants/app_constants.dart';
+import '../../../shared/services/location_service.dart';
 import '../../../shared/services/supabase_service.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
@@ -24,25 +26,19 @@ class DonorCampsScreen extends StatefulWidget {
 }
 
 class _DonorCampsScreenState extends State<DonorCampsScreen> {
-  static const _cityCoords = {
-    'kakinada': (16.9891, 82.2475), 'visakhapatnam': (17.7042, 83.3032),
-    'vijayawada': (16.5062, 80.6480), 'guntur': (16.3067, 80.4365),
-    'eluru': (16.7107, 81.0952), 'rajahmundry': (17.0005, 81.7820),
-  };
-
   static const _supportedCities = [
-    'Rajahmundry', 'Kakinada', 'Visakhapatnam', 'Vijayawada',
-    'Guntur', 'Eluru', 'Amalapuram', 'Mandapeta', 'All',
+    'All', 'Hyderabad', 'Bengaluru', 'Chennai', 'Mumbai', 'Delhi',
+    'Visakhapatnam', 'Vijayawada', 'Kakinada', 'Rajahmundry',
   ];
 
   final Set<String> _joinedCampIds = {};
   List<CampModel> _allCamps = [];
   bool _isLoading = true;
   String? _donorId;
-  String _selectedCity = 'Rajahmundry';
-  double _selectedRadiusKm = 25.0;
-  double _donorLat = 17.0005;
-  double _donorLng = 81.7820;
+  String _selectedCity = 'All';
+  double _selectedRadiusKm = 100.0;
+  double _donorLat = AppConstants.defaultLat;
+  double _donorLng = AppConstants.defaultLng;
   double _donorTravelRadius = 15.0;
   bool _isAway = false;
 
@@ -59,8 +55,8 @@ class _DonorCampsScreenState extends State<DonorCampsScreen> {
     final locPrefs = (_donorId != null && _donorId!.isNotEmpty)
         ? await SupabaseService().getDonorLocationPreferences(_donorId!)
         : <String, dynamic>{};
-    final cityPref = locPrefs['city']?.toString() ?? 'Rajahmundry';
-    _resolveCityCoordinates(cityPref);
+    final cityPref = locPrefs['city']?.toString() ?? '';
+    await _resolveCityCoordinates(cityPref);
 
     final results = await SupabaseService().getCamps();
     final joined = (_donorId != null && _donorId!.isNotEmpty)
@@ -70,7 +66,7 @@ class _DonorCampsScreenState extends State<DonorCampsScreen> {
     if (mounted) {
       setState(() {
         _allCamps = results;
-        _selectedCity = cityPref;
+        _selectedCity = cityPref.isNotEmpty ? cityPref : 'All';
         _donorTravelRadius = (locPrefs['travel_radius_km'] as num?)?.toDouble() ?? 15.0;
         _isAway = locPrefs['is_away'] == true;
         _joinedCampIds.clear();
@@ -80,10 +76,20 @@ class _DonorCampsScreenState extends State<DonorCampsScreen> {
     }
   }
 
-  void _resolveCityCoordinates(String city) {
-    final coords = _cityCoords[city.toLowerCase()] ?? _cityCoords['rajahmundry']!;
-    _donorLat = coords.$1;
-    _donorLng = coords.$2;
+  Future<void> _resolveCityCoordinates(String city) async {
+    if (city.isNotEmpty && city != 'All') {
+      final hits = await LocationService.searchPlace(city);
+      if (hits.isNotEmpty) {
+        _donorLat = hits.first.lat;
+        _donorLng = hits.first.lng;
+        return;
+      }
+    }
+    final pos = await LocationService.getCurrentPosition();
+    if (pos != null) {
+      _donorLat = pos.latitude;
+      _donorLng = pos.longitude;
+    }
   }
 
   Future<void> _toggleJoin(String id) async {
@@ -109,10 +115,11 @@ class _DonorCampsScreenState extends State<DonorCampsScreen> {
       context: context,
       selectedCity: _selectedCity,
       supportedCities: _supportedCities,
-      onCitySelected: (city) {
+      onCitySelected: (city) async {
+        await _resolveCityCoordinates(city);
+        if (!mounted) return;
         setState(() {
           _selectedCity = city;
-          if (city != 'All') _resolveCityCoordinates(city);
         });
       },
     );
@@ -126,7 +133,11 @@ class _DonorCampsScreenState extends State<DonorCampsScreen> {
       final camp = item['camp'] as CampModel;
       final dist = item['distance'] as double;
       final matchesCity = _selectedCity == 'All' || camp.city.toLowerCase() == _selectedCity.toLowerCase();
-      return matchesCity && (dist <= _selectedRadiusKm);
+      final withinRadius = (_selectedCity == 'All' &&
+              _donorLat == AppConstants.defaultLat &&
+              _donorLng == AppConstants.defaultLng) ||
+          (dist <= _selectedRadiusKm);
+      return matchesCity && withinRadius;
     }).toList()..sort((a, b) => (a['distance'] as double).compareTo(b['distance'] as double));
   }
 

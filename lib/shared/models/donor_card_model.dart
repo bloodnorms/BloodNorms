@@ -6,6 +6,8 @@
 // Deserialized from the `get_donors_for_request` Supabase RPC.
 // ============================================================================
 
+import '../constants/app_constants.dart';
+
 /// A donor who has been matched to an emergency blood request.
 class DonorCardModel {
   final String id;
@@ -34,11 +36,11 @@ class DonorCardModel {
   final String? gender;
   final int? age;
 
-  /// Latitude with pilot-city fallback.
-  double get lat => latitude ?? 17.0005;
+  /// Latitude with national center fallback when GPS is withheld.
+  double get lat => latitude ?? AppConstants.defaultLat;
 
-  /// Longitude with pilot-city fallback.
-  double get lng => longitude ?? 81.7800;
+  /// Longitude with national center fallback when GPS is withheld.
+  double get lng => longitude ?? AppConstants.defaultLng;
 
   const DonorCardModel({
     required this.id,

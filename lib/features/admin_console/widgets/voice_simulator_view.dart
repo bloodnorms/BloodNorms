@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
 import '../../../shared/widgets/app_pill_button.dart';
+import '../services/admin_voice_ai_config_service.dart';
 import 'voice_simulator_result_card.dart';
 
 class VoiceSimulatorView extends StatefulWidget {
@@ -23,7 +24,7 @@ class VoiceSimulatorView extends StatefulWidget {
 
 class _VoiceSimulatorViewState extends State<VoiceSimulatorView> {
   final TextEditingController _aiTestInputController = TextEditingController(
-    text: 'Hello, my father is admitted in GSL Hospital and urgently needs 2 units of B+ blood for cardiac surgery.',
+    text: 'Emergency: need 2 units of B+ blood at Apollo Hospital, Hyderabad for surgery.',
   );
   String _aiTestLanguage = 'en';
   Map<String, dynamic>? _aiTestSimulationResult;
@@ -55,7 +56,7 @@ class _VoiceSimulatorViewState extends State<VoiceSimulatorView> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'AI speech triage simulator',
+                    'AI speech triage tester',
                     style: TextStyle(
                       fontFamily: BrandTypography.fontFamily,
                       fontWeight: FontWeight.w600,
@@ -65,7 +66,7 @@ class _VoiceSimulatorViewState extends State<VoiceSimulatorView> {
                   ),
                   SizedBox(height: 2),
                   Text(
-                    'Simulate natural caller speech and verify clinical entity extraction',
+                    'Evaluate real clinical entity extraction on sample caller utterances',
                     style: TextStyle(
                       fontFamily: BrandTypography.fontFamily,
                       fontSize: 13,
@@ -78,8 +79,8 @@ class _VoiceSimulatorViewState extends State<VoiceSimulatorView> {
                 value: _aiTestLanguage,
                 underline: const SizedBox(),
                 items: const [
-                  DropdownMenuItem(value: 'en', child: Text('English (Indian)')),
-                  DropdownMenuItem(value: 'te', child: Text('Telugu (Godavari)')),
+                  DropdownMenuItem(value: 'en', child: Text('English (India)')),
+                  DropdownMenuItem(value: 'te', child: Text('Telugu')),
                   DropdownMenuItem(value: 'hi', child: Text('Hindi')),
                 ],
                 onChanged: (val) {
@@ -93,7 +94,7 @@ class _VoiceSimulatorViewState extends State<VoiceSimulatorView> {
             controller: _aiTestInputController,
             maxLines: 2,
             decoration: const InputDecoration(
-              labelText: 'Simulated caller transcript',
+              labelText: 'Caller utterance to parse',
             ),
           ),
           const SizedBox(height: 16),
@@ -120,21 +121,25 @@ class _VoiceSimulatorViewState extends State<VoiceSimulatorView> {
   }
 
   Future<void> _runVoiceSimulation() async {
+    final text = _aiTestInputController.text.trim();
+    if (text.isEmpty) {
+      widget.onShowToast('Enter a caller transcript to parse');
+      return;
+    }
     setState(() => _isAiTesting = true);
-    await Future.delayed(const Duration(milliseconds: 600));
+    final parsed = AdminVoiceAiConfigService().simulateAITriageResponse(text);
     if (mounted) {
       setState(() {
         _isAiTesting = false;
         _aiTestSimulationResult = {
-          'recognized_group': 'B+',
-          'urgency': 'CRITICAL',
-          'hospital': 'GSL General Hospital, Rajahmundry',
-          'units': 2,
-          'confidence': 0.98,
-          'safety_clearance': true,
+          'recognized_group': parsed['detected_group'],
+          'urgency': parsed['urgency_tier'],
+          'hospital': parsed['detected_hospital'],
+          'units': parsed['units'] ?? 1,
+          'safety_clearance': parsed['detected_group'] != 'Not specified',
         };
       });
-      widget.onShowToast('Voice simulation completed successfully');
+      widget.onShowToast('Speech entity extraction completed');
     }
   }
 }

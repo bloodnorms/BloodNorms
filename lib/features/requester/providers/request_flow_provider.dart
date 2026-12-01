@@ -1,4 +1,4 @@
-﻿// ============================================================================
+// ============================================================================
 // BloodNorms | request_flow_provider.dart
 // State management for Requester wizard flow
 // ============================================================================
@@ -33,7 +33,7 @@ class RequestFlowState {
     this.component = BloodComponentType.wholeBlood,
     this.lat = AppConstants.defaultLat,
     this.lng = AppConstants.defaultLng,
-    this.placeLabel = 'Rajahmundry, Andhra Pradesh',
+    this.placeLabel = 'Select Hospital / City in India',
     this.hospitalName = '',
     this.hospitalArea = '',
     this.patientFirstName = '',

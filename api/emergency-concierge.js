@@ -1,185 +1,160 @@
 // ============================================================================
 // BloodNorms | api/emergency-concierge.js
-// Stateful WhatsApp Emergency Intake & Donor Search Concierge
+// Pan-India Request Creation, Geocoding, Live Bank Lookup, & Intake Parsers
 // ============================================================================
 
+const { sbFetch, getSession, saveSession } = require('./_lib/supabase');
+const { toE164 } = require('./_lib/phone');
+const { resolveLocation, fetchNearestBanks } = require('./_lib/geo');
+const { parseBloodGroup, extractJsonWithAI } = require('./_lib/ai-parser');
 const {
-  alertNearbyDonors,
-  confirmDonorAcceptance,
-  updatePatientDetails,
+  dispatchEmergency,
   expandSearchRadius,
   stopSearch,
   resumeSearch,
+  updatePatientDetails,
 } = require('./donor-dispatch');
 
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://ixrborkhofxlxbedpang.supabase.co';
-const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+/**
+ * Formats verified DB blood banks or real OpenStreetMap blood banks nearby.
+ * Returns honest fallback text when no blood banks exist near the requested place.
+ */
+async function formatLiveBanksReply({ lat, lng, locName, bloodGroup, isVoice = false }) {
+  const banks = await fetchNearestBanks(lat, lng, bloodGroup, 3);
+  if (isVoice) {
+    if (banks.length === 0) {
+      return `No listed blood banks were found immediately near ${locName}, so we are alerting verified volunteer ${bloodGroup} donors directly.`;
+    }
+    const top = banks[0];
+    const stockNote = top.isPartnerVerified && Number(top.unitsAvailable) > 0
+      ? `with ${top.unitsAvailable} units recorded`
+      : 'please call directly to verify stock';
+    return `Nearest blood centre is ${top.name}, ${top.distanceKm} kilometers away, ${stockNote}.`;
+  }
 
-function getSupabaseKey() {
-  return SERVICE_KEY;
+  if (banks.length === 0) {
+    return (
+      `📍 *Area:* ${locName} | 🩸 *Group:* *${bloodGroup}*\n\n` +
+      `No blood banks are currently listed within 25–50 km of *${locName}*.\n\n` +
+      `Would you like us to **instantly call & message** registered volunteer donors nearby?`
+    );
+  }
+
+  const allOsmDirectory = banks.every((b) => !b.isPartnerVerified);
+  const bankLines = banks
+    .map((b, i) => {
+      const phoneStr = b.phones?.[0] ? `\n   📞 ${b.phones[0]}` : '';
+      const badge = b.isPartnerVerified
+        ? (b.unitsAvailable > 0 ? ` · *${b.unitsAvailable} units verified*` : ' · Partner Bank')
+        : ' · Directory listing (call for stock)';
+      return `${i + 1}. *${b.name}* (${b.distanceKm} km${badge})${phoneStr}`;
+    })
+    .join('\n\n');
+
+  const header = allOsmDirectory
+    ? `🏥 *Nearby Blood Banks (${bloodGroup}) near ${locName}:*\n*(Discovered via OpenStreetMap — call directly to confirm availability)*`
+    : `🏥 *Nearest Verified Blood Centres (${bloodGroup}) near ${locName}:*`;
+
+  return (
+    `${header}\n\n` +
+    `${bankLines}\n\n` +
+    `👉 *View Live Blood Banks & Map:*\nhttps://bloodnorms.vercel.app/#/banks\n\n` +
+    `Would you like us to also **automatically call & WhatsApp** verified volunteer donors nearby?`
+  );
 }
 
 /**
- * Normalizes blood group variations (e.g. "o positive", "O+", "b-")
+ * Creates a real blood emergency request in Supabase and fires WhatsApp + Voice dispatch.
  */
-function extractBloodGroup(text) {
-  if (!text) return null;
-  const n = text.toLowerCase().replace(/[\s_-]+/g, ' ').trim();
-  const map = {
-    'o pos': 'O+', 'o positive': 'O+', 'o+': 'O+',
-    'o neg': 'O-', 'o negative': 'O-', 'o-': 'O-',
-    'a pos': 'A+', 'a positive': 'A+', 'a+': 'A+',
-    'a neg': 'A-', 'a negative': 'A-', 'a-': 'A-',
-    'b pos': 'B+', 'b positive': 'B+', 'b+': 'B+',
-    'b neg': 'B-', 'b negative': 'B-', 'b-': 'B-',
-    'ab pos': 'AB+', 'ab positive': 'AB+', 'ab+': 'AB+',
-    'ab neg': 'AB-', 'ab negative': 'AB-', 'ab-': 'AB-',
+async function createBloodRequest({ phone, slots, details, origin = 'whatsapp' }) {
+  const phoneE164 = toE164(phone) || '+910000000000';
+  const loc = slots.location;
+  if (!loc || !Number.isFinite(Number(loc.lat)) || !Number.isFinite(Number(loc.lng))) {
+    throw new Error('Cannot create request without valid hospital coordinates.');
+  }
+
+  const body = {
+    blood_group: slots.blood_group || 'O+',
+    component: slots.component || 'whole_blood',
+    units_needed: Math.min(10, Math.max(1, Number(details.units) || 1)),
+    urgency: details.urgency || 'now',
+    needed_by: new Date(Date.now() + 4 * 60 * 60 * 1000).toISOString(),
+    hospital_name: details.hospital || loc.name || 'Hospital',
+    hospital_lat: Number(loc.lat),
+    hospital_lng: Number(loc.lng),
+    hospital_area: loc.area || loc.city || loc.name || '',
+    patient_first_name: details.name || 'Patient',
+    patient_age: Math.min(110, Math.max(1, Number(details.age) || 35)),
+    relation: 'family',
+    reason: details.reason || 'Emergency medical need',
+    requester_phone: phoneE164,
+    requester_name: details.requesterName || details.name || 'Family Coordinator',
+    allow_compatible: true,
+    origin,
+    status: 'searching',
+    current_ring_km: 30.0,
   };
-  for (const [key, val] of Object.entries(map)) {
-    if (n === key || n.includes(` ${key} `) || n.startsWith(`${key} `) || n.endsWith(` ${key}`) || n.includes(`${key}`)) {
-      return val;
+
+  const res = await sbFetch('/rest/v1/requests', {
+    method: 'POST',
+    headers: { Prefer: 'return=representation' },
+    body,
+  });
+
+  const created = res.ok && Array.isArray(res.data) && res.data.length > 0 ? res.data[0] : null;
+  if (!created) return { created: null, dispatch: null };
+
+  const dispatch = await dispatchEmergency(created.id, { radiusKm: 30.0 });
+  return { created, dispatch };
+}
+
+/**
+ * Parses patient details cleanly with regex + optional AI structured extraction.
+ */
+async function parsePatientDetails(text) {
+  const raw = String(text || '').trim();
+  const unitsMatch = raw.match(/(\d+)\s*(?:unit|units|pkt|pkts|bag|bags|bottles?)/i);
+  const ageMatch = raw.match(/(\d{1,2})\s*(?:yrs?|years?|y\/o|age)\b/i) || raw.match(/,\s*(\d{1,2})\s*(?:,|$)/);
+
+  let units = unitsMatch ? parseInt(unitsMatch[1], 10) : 1;
+  let age = ageMatch ? parseInt(ageMatch[1], 10) : 35;
+
+  const parts = raw.split(/[,;\n]/).map((p) => p.trim()).filter(Boolean);
+  let name = parts[0]
+    ? parts[0].replace(/\b(name|patient|mr|mrs|sri)\b[:\s]*/gi, '').trim()
+    : 'Patient';
+  let reason = parts.length > 2 ? parts[2] : (/accident/i.test(raw) ? 'Accident surgery' : 'Emergency requirement');
+
+  if (!unitsMatch || !ageMatch || parts.length < 2) {
+    const ai = await extractJsonWithAI(
+      'Extract patient details from this emergency blood message: {"name": string, "age": number, "units": number, "reason": string}. Use defaults name="Patient", age=35, units=1, reason="Emergency need" only if absent.',
+      raw
+    );
+    if (ai) {
+      if (ai.name) name = String(ai.name).trim();
+      if (Number(ai.age) > 0) age = Number(ai.age);
+      if (Number(ai.units) > 0) units = Number(ai.units);
+      if (ai.reason) reason = String(ai.reason).trim();
     }
   }
-  return null;
-}
 
-/**
- * Normalizes location text to known Rajahmundry / AP areas
- */
-function normalizeLocation(text) {
-  if (!text) return 'Rajahmundry';
-  const clean = text.replace(/\b(location|area|place|near|at|hospital)\b/gi, '').trim();
-  if (/diwancheruvu|diwanchervuvu|divancheruvu/i.test(clean)) {
-    return 'Diwancheruvu, Rajahmundry';
-  }
-  if (/danavaipeta|danavaypeta/i.test(clean)) {
-    return 'Danavaipeta, Rajahmundry';
-  }
-  if (/morampudi/i.test(clean)) {
-    return 'Morampudi, Rajahmundry';
-  }
-  if (/lalacheruvu/i.test(clean)) {
-    return 'Lalacheruvu, Rajahmundry';
-  }
-  if (/kakinada/i.test(clean)) {
-    return 'Kakinada';
-  }
-  return clean || 'Rajahmundry';
-}
-
-/**
- * Fetches active inbound session for phone number
- */
-const SESSIONS = new Map();
-
-async function getSession(phoneE164) {
-  if (SESSIONS.has(phoneE164)) {
-    return SESSIONS.get(phoneE164);
-  }
-  const key = getSupabaseKey();
-  try {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/inbound_sessions?phone_e164=eq.${encodeURIComponent(phoneE164)}&channel=eq.whatsapp&order=updated_at.desc&limit=1`, {
-      headers: { apikey: key, Authorization: `Bearer ${key}` },
-    });
-    const rows = await res.json();
-    const session = Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
-    if (session) SESSIONS.set(phoneE164, session);
-    return session;
-  } catch (err) {
-    return null;
-  }
-}
-
-async function saveSession(phoneE164, state, slots, requestId = null) {
-  const sessionObj = {
-    phone_e164: phoneE164,
-    channel: 'whatsapp',
-    state,
-    slots: slots || {},
-    request_id: requestId,
-    updated_at: new Date().toISOString(),
-    expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+  return {
+    name: name || 'Patient',
+    age: Math.min(110, Math.max(1, age)),
+    units: Math.min(10, Math.max(1, units)),
+    reason,
   };
-  SESSIONS.set(phoneE164, sessionObj);
-
-  const key = getSupabaseKey();
-  try {
-    await fetch(`${SUPABASE_URL}/rest/v1/inbound_sessions`, {
-      method: 'POST',
-      headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-      body: JSON.stringify(sessionObj),
-    });
-  } catch (err) {}
-}
-
-async function createBloodRequest(phoneE164, slots, details) {
-  const key = getSupabaseKey();
-  try {
-    const body = {
-      blood_group: slots.blood_group || 'O+',
-      units_needed: details.units || 1,
-      urgency: 'now',
-      hospital_name: slots.location?.name || 'Hospital, Rajahmundry',
-      hospital_lat: slots.location?.lat || 17.0005,
-      hospital_lng: slots.location?.lng || 81.7800,
-      hospital_area: slots.location?.name || 'Danavaipeta',
-      patient_first_name: details.name || 'Patient',
-      patient_age: details.age || 35,
-      relation: 'family',
-      reason: details.reason || 'Accident surgery',
-      requester_phone: phoneE164,
-      requester_name: 'Family Coordinator',
-      origin: 'whatsapp',
-      status: 'searching',
-      current_ring_km: 2.0,
-    };
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/requests`, {
-      method: 'POST',
-      headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Prefer: 'return=representation' },
-      body: JSON.stringify(body),
-    });
-    const rows = await res.json();
-    const created = Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
-    if (created) {
-      await alertNearbyDonors(
-        created.id,
-        slots.blood_group || 'O+',
-        2.0,
-        slots.location?.name || 'Diwancheruvu, Rajahmundry',
-        details.units || 2
-      );
-    }
-    return created;
-  } catch (err) {
-    return null;
-  }
-}
-
-/**
- * Parses user-provided patient details
- */
-function parsePatientDetails(text) {
-  const unitsMatch = text.match(/(\d+)\s*(unit|units|pkt|pkts|bottles)/i) || text.match(/(\d+)\s*units?/i);
-  const units = unitsMatch ? parseInt(unitsMatch[1], 10) : 2;
-
-  const ageMatch = text.match(/(\d{1,2})\s*(yrs|yr|years|y\/o|age)/i) || text.match(/,\s*(\d{1,2})\s*,/);
-  const age = ageMatch ? parseInt(ageMatch[1], 10) : 40;
-
-  const parts = text.split(/[,;\n]/).map((p) => p.trim()).filter(Boolean);
-  const name = parts[0] ? parts[0].replace(/\b(name|patient|mr|mrs|sri)\b[:\s]*/i, '').trim() : 'Patient';
-  const reason = parts.length > 2 ? parts[2] : (text.includes('accident') ? 'Accident surgery' : 'Emergency medical need');
-
-  return { name, age, units, reason };
 }
 
 module.exports = {
-  extractBloodGroup,
-  normalizeLocation,
+  extractBloodGroup: parseBloodGroup,
+  resolveLocation,
+  fetchNearestBanks,
+  formatLiveBanksReply,
   getSession,
   saveSession,
   createBloodRequest,
   expandSearchRadius,
-  confirmDonorAcceptance,
   updatePatientDetails,
   stopSearch,
   resumeSearch,

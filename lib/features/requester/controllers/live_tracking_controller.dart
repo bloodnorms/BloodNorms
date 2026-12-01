@@ -5,6 +5,7 @@
 
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import '../../../shared/constants/app_constants.dart';
 import '../../../shared/services/supabase_service.dart';
 
 class LiveTrackingData {
@@ -29,8 +30,8 @@ class LiveTrackingData {
     this.need = 1,
     this.hospitalName = 'Hospital',
     this.bloodGroup = 'Blood',
-    this.hospitalLat = 17.0005,
-    this.hospitalLng = 81.7820,
+    this.hospitalLat = AppConstants.defaultLat,
+    this.hospitalLng = AppConstants.defaultLng,
     this.isClosed = false,
     this.closedStatus = '',
     this.closedOutcome = '',
@@ -116,14 +117,12 @@ class LiveTrackingController {
               d.status == 'on_the_way' ||
               d.status == 'arrived')
           .length;
+      final contactedCount = (req?['donors_contacted'] as num?)?.toInt();
+      final reqAcceptedCount = (req?['donors_accepted'] as num?)?.toInt();
       data = data.copyWith(
         donors: initialContacts,
-        contacted: (req != null && (req['donors_contacted'] as num?)?.toInt() != null)
-            ? (req['donors_contacted'] as num)!.toInt()
-            : initialContacts.length,
-        accepted: (req != null && (req['donors_accepted'] as num?)?.toInt() != null)
-            ? (req['donors_accepted'] as num)!.toInt()
-            : acceptedCount,
+        contacted: contactedCount ?? initialContacts.length,
+        accepted: reqAcceptedCount ?? acceptedCount,
         isLoading: false,
       );
       onDataChanged(data);

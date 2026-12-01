@@ -65,12 +65,13 @@ class AdminTelemetryService {
       }
     }
     return {
-      'provider': 'Twilio / Exotel',
-      'caller_id': '+918832471234',
+      'provider': 'Twilio',
+      'caller_id': '+15703881774',
+      'emergency_helpline': '+919849497911',
       'max_retries': 3,
       'retry_interval_sec': 60,
       'fallback_to_ivr': true,
-      'record_calls': true,
+      'record_calls': false,
     };
   }
 

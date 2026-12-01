@@ -167,7 +167,7 @@ class _WhatsAppDispatcherCardState extends State<WhatsAppDispatcherCard> {
     final res = await WhatsAppService().sendTextMessage(
       toPhone: widget.testPhoneController.text,
       bodyText:
-          '🚨 URGENT BLOOD ALERT: 2 Units of O+ required at GGH Rajahmundry. Can you donate today to save a life? Reply YES to confirm.',
+          '🚨 URGENT BLOOD ALERT: 2 Units of O+ required at City General Hospital. Can you donate today to save a life? Reply YES to confirm.',
     );
     _finishSending(res);
   }

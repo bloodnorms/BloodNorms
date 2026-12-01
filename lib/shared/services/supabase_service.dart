@@ -42,11 +42,15 @@ class SupabaseService {
   bool get isInitialized => _isInitialized;
 
   Future<void> initialize({String? url, String? anonKey}) async {
+    final envUrl = dotenv.isInitialized ? dotenv.env['SUPABASE_URL'] : null;
+    final envAnon = dotenv.isInitialized ? dotenv.env['SUPABASE_ANON_KEY'] : null;
+    final envPub = dotenv.isInitialized ? dotenv.env['SUPABASE_PUBLISHABLE_KEY'] : null;
+
     final effectiveUrl =
-        url ?? dotenv.env['SUPABASE_URL'] ?? AppConstants.defaultSupabaseUrl;
+        url ?? envUrl ?? AppConstants.defaultSupabaseUrl;
     final effectiveKey = anonKey ??
-        dotenv.env['SUPABASE_ANON_KEY'] ??
-        dotenv.env['SUPABASE_PUBLISHABLE_KEY'] ??
+        envAnon ??
+        envPub ??
         AppConstants.defaultSupabaseAnonKey;
 
     if (effectiveUrl.isEmpty || effectiveKey.isEmpty) {

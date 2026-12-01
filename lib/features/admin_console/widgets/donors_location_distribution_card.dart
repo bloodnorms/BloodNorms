@@ -1,6 +1,6 @@
 // ============================================================================
 // BloodNorms | donors_location_distribution_card.dart
-// Donor regional distribution and travel preferences card
+// Live donor regional distribution and travel preferences card
 // ============================================================================
 
 import 'package:flutter/material.dart';
@@ -8,10 +8,34 @@ import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
 
 class DonorsLocationDistributionCard extends StatelessWidget {
-  const DonorsLocationDistributionCard({super.key});
+  final List<Map<String, dynamic>> donorsList;
+
+  const DonorsLocationDistributionCard({
+    super.key,
+    required this.donorsList,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final Map<String, List<double>> cityRadii = {};
+    int awayOrRestingCount = 0;
+
+    for (final d in donorsList) {
+      final state = d['state']?.toString().toLowerCase() ?? 'active';
+      final isAway = d['is_away'] == true || state == 'paused' || state == 'resting';
+      if (isAway) {
+        awayOrRestingCount++;
+      }
+
+      final rawCity = d['city']?.toString().trim() ?? '';
+      final city = rawCity.isNotEmpty ? rawCity : 'Unspecified City';
+      final radius = (d['travel_radius_km'] as num?)?.toDouble() ?? 15.0;
+      cityRadii.putIfAbsent(city, () => []).add(radius);
+    }
+
+    final sortedCities = cityRadii.entries.toList()
+      ..sort((a, b) => b.value.length.compareTo(a.value.length));
+
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
@@ -22,9 +46,9 @@ class DonorsLocationDistributionCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Donor regional distribution & travel preferences',
-            style: TextStyle(
+          Text(
+            'Donor regional distribution & travel preferences (${donorsList.length} registered)',
+            style: const TextStyle(
               fontFamily: BrandTypography.fontFamily,
               fontWeight: FontWeight.w600,
               fontSize: 16,
@@ -32,17 +56,40 @@ class DonorsLocationDistributionCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          _buildLocationItem('Rajahmundry (Primary Pilot)', '340 donors · Average travel radius: 12.4 km'),
-          _buildLocationItem('Kakinada (Extended Zone)', '85 donors'),
-          _buildLocationItem('Visakhapatnam', '15 donors'),
-          _buildLocationItem('Vijayawada', '10 donors'),
-          _buildLocationItem('Currently out of station / away', '12 donors (Auto-suppressed from broadcasts)', isWarning: true),
+          if (sortedCities.isEmpty)
+            const Text(
+              'No donor location data recorded yet.',
+              style: TextStyle(
+                fontFamily: BrandTypography.fontFamily,
+                fontSize: 13,
+                color: BrandColors.textSecondary,
+              ),
+            )
+          else
+            ...sortedCities.map((entry) {
+              final count = entry.value.length;
+              final avgRadius = entry.value.reduce((a, b) => a + b) / count;
+              return _buildLocationItem(
+                entry.key,
+                '$count donor${count == 1 ? '' : 's'} · Average travel radius: ${avgRadius.toStringAsFixed(1)} km',
+              );
+            }),
+          if (awayOrRestingCount > 0)
+            _buildLocationItem(
+              'Currently out of station / resting',
+              '$awayOrRestingCount donor${awayOrRestingCount == 1 ? '' : 's'} (Auto-suppressed from broadcasts)',
+              isWarning: true,
+            ),
         ],
       ),
     );
   }
 
-  Widget _buildLocationItem(String title, String subtitle, {bool isWarning = false}) {
+  Widget _buildLocationItem(
+    String title,
+    String subtitle, {
+    bool isWarning = false,
+  }) {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
@@ -54,28 +101,30 @@ class DonorsLocationDistributionCard extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  fontFamily: BrandTypography.fontFamily,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13,
-                  color: BrandColors.textPrimary,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontFamily: BrandTypography.fontFamily,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13,
+                    color: BrandColors.textPrimary,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                subtitle,
-                style: const TextStyle(
-                  fontFamily: BrandTypography.fontFamily,
-                  fontSize: 12,
-                  color: BrandColors.textSecondary,
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    fontFamily: BrandTypography.fontFamily,
+                    fontSize: 12,
+                    color: BrandColors.textSecondary,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           if (isWarning)
             Container(
@@ -99,4 +148,3 @@ class DonorsLocationDistributionCard extends StatelessWidget {
     );
   }
 }
-

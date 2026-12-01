@@ -1,11 +1,12 @@
 // ============================================================================
 // BloodNorms | api/webhook.js
-// Meta WhatsApp Cloud API Production Webhook & AI Responder Gateway
+// Meta WhatsApp Cloud API Production Webhook Gateway
 // ============================================================================
 
 const { handleUserInteraction } = require('./ai-responder');
 const { handleDonorResponse } = require('./donor-dispatch');
 const { sendWhatsAppMessage } = require('./whatsapp-sender');
+const { logMessageEvent } = require('./_lib/supabase');
 
 module.exports = async (req, res) => {
   // 1. Meta Webhook Verification Handshake (GET)
@@ -20,43 +21,64 @@ module.exports = async (req, res) => {
       (configuredToken && token === configuredToken);
 
     if (mode === 'subscribe' && isTokenValid) {
-      console.log('[WhatsApp Webhook] Handshake verified successfully');
       return res.status(200).send(challenge);
     }
-
-    console.warn('[WhatsApp Webhook] Handshake rejected for token:', token);
     return res.status(403).send('Forbidden: Invalid verify token');
   }
 
-  // 2. Incoming Messages & Events from WhatsApp (POST)
+  // 2. Incoming Messages & Delivery Statuses from Meta WhatsApp (POST)
   if (req.method === 'POST') {
     try {
-      const body = req.body || {};
+      const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
       const entry = body.entry?.[0];
       const changes = entry?.changes?.[0];
       const value = changes?.value;
-      const message = value?.messages?.[0];
 
+      // Handle delivery status webhooks cleanly
+      const statusEvent = value?.statuses?.[0];
+      if (statusEvent && !value?.messages?.[0]) {
+        await logMessageEvent({
+          channel: 'whatsapp',
+          direction: 'outbound',
+          phone: statusEvent.recipient_id || '',
+          eventType: 'delivery_status',
+          status: statusEvent.status || 'unknown',
+          payloadMeta: { message_id: statusEvent.id, errors: statusEvent.errors || null },
+        }).catch(() => {});
+        return res.status(200).json({ status: 'status_logged' });
+      }
+
+      const message = value?.messages?.[0];
       if (!message) {
         return res.status(200).json({ status: 'ignored_no_message' });
       }
 
-      const from = message.from; // Sender phone without '+'
-      const messageType = message.type;
-      const text = message.text?.body?.trim() || '';
+      const from = message.from;
+      const msgText =
+        message.interactive?.button_reply?.title ||
+        message.interactive?.list_reply?.title ||
+        message.text?.body ||
+        message.type;
 
-      console.log(`[WhatsApp Webhook] Received ${messageType} from ${from}: "${text}"`);
+      await logMessageEvent({
+        channel: 'whatsapp',
+        direction: 'inbound',
+        phone: from,
+        eventType: message.type || 'text',
+        status: 'received',
+        payloadMeta: { message_id: message.id, preview: String(msgText || '').slice(0, 40) },
+      }).catch(() => {});
 
-      // 1. Check if incoming message is a volunteer donor response
+      // 1. Check if incoming reply is for an active Emergency Donor Alert
       const donorReply = await handleDonorResponse(from, message);
       if (donorReply) {
-        await sendWhatsAppMessage(from, donorReply);
+        await sendWhatsAppMessage(from, { ...donorReply, eventType: 'donor_response_ack' });
         return res.status(200).json({ status: 'donor_handled', from });
       }
 
-      // 2. Generate conversational AI / emergency intake concierge reply
+      // 2. Route to Unified Role Selector / Blood Request / Donor Onboarding Engine
       const reply = await handleUserInteraction(message, from);
-      await sendWhatsAppMessage(from, reply);
+      await sendWhatsAppMessage(from, { ...reply, eventType: 'concierge_reply' });
 
       return res.status(200).json({ status: 'success', from });
     } catch (err) {

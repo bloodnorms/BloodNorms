@@ -7,6 +7,8 @@
 // Deserialized from the `requests` table via the matching engine.
 // ============================================================================
 
+import '../constants/app_constants.dart';
+
 /// A blood request alert dispatched to a donor's device.
 class RequestAlertModel {
   final String id;
@@ -56,12 +58,12 @@ class RequestAlertModel {
       component: json['component']?.toString() ?? 'whole_blood',
       unitsNeeded: (json['units_needed'] as num?)?.toInt() ?? 1,
       urgency: json['urgency']?.toString() ?? 'now',
-      hospitalName: json['hospital_name']?.toString() ?? 'General Hospital',
-      hospitalArea: json['hospital_area']?.toString() ?? 'Rajahmundry',
-      lat: (json['hospital_lat'] as num?)?.toDouble() ?? 17.0005,
-      lng: (json['hospital_lng'] as num?)?.toDouble() ?? 81.7800,
+      hospitalName: json['hospital_name']?.toString() ?? 'Hospital',
+      hospitalArea: json['hospital_area']?.toString() ?? '',
+      lat: (json['hospital_lat'] as num?)?.toDouble() ?? AppConstants.defaultLat,
+      lng: (json['hospital_lng'] as num?)?.toDouble() ?? AppConstants.defaultLng,
       requesterName: json['requester_name']?.toString() ?? 'Family',
-      requesterPhone: json['requester_phone']?.toString() ?? '+919848123456',
+      requesterPhone: json['requester_phone']?.toString() ?? '',
       createdAt: json['created_at'] != null ? DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now() : DateTime.now(),
     );
   }

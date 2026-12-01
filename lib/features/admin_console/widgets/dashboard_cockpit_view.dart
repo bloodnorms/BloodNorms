@@ -77,7 +77,7 @@ class DashboardCockpitView extends StatelessWidget {
                       ),
                       SizedBox(height: 2),
                       Text(
-                        'Real-time donor matching in pilot network',
+                        'Real-time Pan-India donor matching and blood bank network',
                         style: TextStyle(
                           fontFamily: BrandTypography.fontFamily,
                           fontSize: 13,

@@ -5,6 +5,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../constants/app_constants.dart';
 import '../theme/brand_colors.dart';
 import '../theme/brand_typography.dart';
 import 'app_pill_button.dart';
@@ -123,7 +124,7 @@ class NotFoundScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 24),
                 Text(
-                  'Need urgent blood right now? Call 24x7 Helpline +91 883 247 1234',
+                  'Need urgent blood right now? Call 24x7 Helpline ${AppConstants.supportPhoneDisplay}',
                   style: BrandTypography.caption(color: BrandColors.textSecondary),
                   textAlign: TextAlign.center,
                 ),

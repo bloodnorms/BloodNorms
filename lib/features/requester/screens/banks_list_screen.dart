@@ -106,19 +106,59 @@ class _BanksListScreenState extends State<BanksListScreen> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Verified blood banks within 100 km radius',
+                          _banks.isEmpty
+                              ? 'No listed blood banks near ${globalRequestFlow.state.placeLabel}'
+                              : _banks.every((b) => !b.isPartnerVerified)
+                                  ? 'Public blood banks nearby via OpenStreetMap — call to confirm stock'
+                                  : 'Verified blood banks within 100 km radius',
                           style: BrandTypography.subhead(color: BrandColors.textSecondary),
                         ),
                         const SizedBox(height: 16),
-                        ..._banks.asMap().entries.map((entry) {
-                          final idx = entry.key;
-                          final bank = entry.value;
-                          return BankInventoryCard(
-                            bank: bank,
-                            isHighlighted: _selectedBankIndex == idx,
-                            onCall: () => _callBank(bank.phone),
-                          );
-                        }),
+                        if (_banks.isEmpty)
+                          Container(
+                            padding: const EdgeInsets.all(20),
+                            decoration: BoxDecoration(
+                              color: BrandColors.background,
+                              borderRadius: BorderRadius.circular(BrandColors.radiusCard),
+                              border: Border.all(color: BrandColors.borderSubtle),
+                            ),
+                            child: Column(
+                              children: const [
+                                Icon(Icons.local_hospital_outlined, size: 36, color: BrandColors.textSecondary),
+                                SizedBox(height: 10),
+                                Text(
+                                  'No blood banks found immediately near this pin',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontFamily: BrandTypography.fontFamily,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 15,
+                                    color: BrandColors.textPrimary,
+                                  ),
+                                ),
+                                SizedBox(height: 6),
+                                Text(
+                                  'Tap "Search Verified Donors" below to send instant WhatsApp alerts & phone calls to registered donors nearby.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontFamily: BrandTypography.fontFamily,
+                                    fontSize: 13,
+                                    color: BrandColors.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        else
+                          ..._banks.asMap().entries.map((entry) {
+                            final idx = entry.key;
+                            final bank = entry.value;
+                            return BankInventoryCard(
+                              bank: bank,
+                              isHighlighted: _selectedBankIndex == idx,
+                              onCall: () => _callBank(bank.phone),
+                            );
+                          }),
                         const SizedBox(height: 12),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,

@@ -42,11 +42,7 @@ class LocationSearchHeader extends StatelessWidget {
               icon: const Icon(Icons.arrow_forward_rounded, color: BrandColors.primaryAction),
               onPressed: () => onSearchSubmitted(searchController.text),
             ),
-            onChanged: (val) {
-              if (val.length > 3) {
-                onSearchSubmitted(val);
-              }
-            },
+            onSubmitted: (val) => onSearchSubmitted(val),
           ),
           const SizedBox(height: 12),
           SingleChildScrollView(

@@ -32,7 +32,7 @@ class VoiceSimulatorResultCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'Simulation outcome (Verified against prompt v2.4)',
+            'Extracted speech triage fields',
             style: TextStyle(
               fontFamily: BrandTypography.fontFamily,
               fontWeight: FontWeight.w600,
@@ -51,7 +51,7 @@ class VoiceSimulatorResultCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            '• Urgency: ${result['urgency']} · Confidence: 98%',
+            '• Urgency: ${result['urgency']} · Safety clearance: ${result['safety_clearance'] == true ? 'Ready' : 'Needs clarification'}',
             style: const TextStyle(
               fontFamily: BrandTypography.fontFamily,
               fontSize: 13,

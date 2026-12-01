@@ -43,7 +43,7 @@ class ExpectedDonorsTabView extends StatelessWidget {
                 children: [
                   const SpeechBubble(
                     emoji: '👥',
-                    text: 'Donors heading to requests in Rajahmundry. Keep beds prepared and welcome them with warmth!',
+                    text: 'Incoming donors confirmed for nearby emergency requests. Keep beds prepared and welcome them with warmth!',
                   ),
                   const SizedBox(height: 16),
                   Container(

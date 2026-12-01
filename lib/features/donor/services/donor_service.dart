@@ -30,20 +30,53 @@ class DonorService {
     required double lng,
     String? area,
     String? city,
+    String? email,
+    bool plateletsOk = true,
+    bool healthClear = true,
+    Map<String, dynamic>? healthAnswers,
+    bool consentsAccepted = true,
+    int travelLimitKm = 10,
   }) async {
+    String formattedPhone = phone.replaceAll(RegExp(r'[^0-9+]'), '');
+    if (!formattedPhone.startsWith('+')) {
+      if (formattedPhone.length == 10) {
+        formattedPhone = '+91$formattedPhone';
+      } else if (formattedPhone.startsWith('91') && formattedPhone.length == 12) {
+        formattedPhone = '+$formattedPhone';
+      }
+    }
+    final waDigits = formattedPhone.replaceAll(RegExp(r'[^0-9]'), '');
+
     final client = _client;
     if (client != null) {
       try {
         final donorRes = await client.from('donors').insert({
           'full_name': fullName,
           'first_name': fullName.split(' ').first,
-          'phone': phone,
+          'phone': formattedPhone,
+          'whatsapp_number': waDigits,
+          if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
           'blood_group': bloodGroup,
           'gender': gender.toLowerCase(),
           'dob':
               '${dob.year}-${dob.month.toString().padLeft(2, '0')}-${dob.day.toString().padLeft(2, '0')}',
           'weight_kg': weightKg,
-          'state': 'active',
+          'platelets_ok': plateletsOk,
+          'health_clear': healthClear,
+          'health_answers': healthAnswers ?? <String, dynamic>{},
+          'consents_accepted': consentsAccepted,
+          'consents_json': {
+            'charter_6_points': consentsAccepted,
+            'channel': 'web',
+            'accepted_at': DateTime.now().toIso8601String(),
+          },
+          'city': city ?? AppConstants.defaultCity,
+          'area': area ?? '',
+          'travel_radius_km': travelLimitKm,
+          'max_travel_km': travelLimitKm,
+          'is_away': !healthClear,
+          'state': healthClear ? 'active' : 'paused',
+          'registered_via': 'web',
           'trust_level': 1,
         }).select('id').single();
 
@@ -53,13 +86,15 @@ class DonorService {
             'donor_id': donorId,
             'home_lat': lat,
             'home_lng': lng,
-            'area': area ?? 'Danavaipeta',
-            'city': city ?? AppConstants.pilotCity,
+            'area': area ?? '',
+            'city': city ?? AppConstants.defaultCity,
+            'max_travel_km': travelLimitKm,
           });
           return donorId;
         }
       } catch (e) {
         debugPrint('registerDonor error: $e');
+        rethrow;
       }
     }
     return null;
@@ -97,27 +132,22 @@ class DonorService {
     return null;
   }
 
-  /// Get donors list with local fallback
+  /// Get live donors list from Supabase
   Future<List<Map<String, dynamic>>> getAllDonors() async {
     final client = _client;
     if (client != null) {
       try {
         final res = await client
             .from('donors')
-            .select('id, full_name, phone, blood_group, state, total_donations, travel_radius_km, city, created_at')
+            .select('id, full_name, phone, blood_group, state, donations_count, travel_radius_km, city, created_at')
             .order('created_at', ascending: false)
-            .limit(20);
-        if (res.isNotEmpty) return List<Map<String, dynamic>>.from(res);
+            .limit(50);
+        return List<Map<String, dynamic>>.from(res);
       } catch (e) {
         debugPrint('getAllDonors error: $e');
       }
     }
-    return [
-      {'id': 'dn-001', 'full_name': 'Ravi Teja Varma', 'phone': '+91 98480 12345', 'blood_group': 'O+', 'state': 'active', 'total_donations': 4, 'travel_radius_km': 15, 'city': 'Rajahmundry', 'created_at': DateTime.now().subtract(const Duration(days: 45)).toIso8601String()},
-      {'id': 'dn-002', 'full_name': 'Ananya Krishna', 'phone': '+91 94401 56789', 'blood_group': 'A-', 'state': 'active', 'total_donations': 2, 'travel_radius_km': 10, 'city': 'Rajahmundry', 'created_at': DateTime.now().subtract(const Duration(days: 30)).toIso8601String()},
-      {'id': 'dn-003', 'full_name': 'K. Suresh Kumar', 'phone': '+91 98660 98765', 'blood_group': 'B+', 'state': 'paused', 'total_donations': 6, 'travel_radius_km': 25, 'city': 'Kakinada', 'created_at': DateTime.now().subtract(const Duration(days: 90)).toIso8601String()},
-      {'id': 'dn-004', 'full_name': 'Deepika Reddy', 'phone': '+91 88324 11223', 'blood_group': 'AB+', 'state': 'active', 'total_donations': 1, 'travel_radius_km': 5, 'city': 'Rajahmundry', 'created_at': DateTime.now().subtract(const Duration(days: 12)).toIso8601String()},
-    ];
+    return [];
   }
 
   /// Get donors expected at blood banks

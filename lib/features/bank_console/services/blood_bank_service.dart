@@ -1,12 +1,17 @@
 // ============================================================================
 // BloodNorms | blood_bank_service.dart
-// Blood bank operations: stock queries, verification, nearby search, and caching
+// Pan-India Blood Bank Discovery:
+// 1) Verified Partner Blood Banks + Stock from Supabase within radius
+// 2) Live OpenStreetMap Blood Banks when in a new region without partner banks
 // ============================================================================
 
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../shared/constants/app_constants.dart';
 import '../../../shared/models/blood_bank_model.dart';
+import '../../../shared/services/location_service.dart';
 import '../../../shared/services/supabase_service.dart';
+import '../../../shared/utils/geo_utils.dart';
 import 'blood_bank_cache.dart';
 
 class BloodBankService {
@@ -16,77 +21,103 @@ class BloodBankService {
 
   SupabaseClient? get _client => SupabaseService().client;
 
-  /// Find nearest banks via RPC or table query with offline cache fallback
+  /// Find nearest verified DB banks around (lat, lng) within 100 km;
+  /// if none registered in that city, discovers real OSM blood banks nearby.
   Future<List<BloodBankModel>> getNearestBanks({
     required double lat,
     required double lng,
     String? bloodGroup,
     String component = 'whole_blood',
   }) async {
+    final isNationalCentroid =
+        lat == AppConstants.defaultLat && lng == AppConstants.defaultLng;
+
     final client = _client;
     if (client != null) {
-      try {
-        final res = await client.rpc('find_nearby_banks_with_stock', params: {
-          'p_lat': lat,
-          'p_lng': lng,
-          'p_blood_group': bloodGroup ?? 'O+',
-          'p_radius_km': 50.0,
-        });
+      if (!isNationalCentroid) {
+        try {
+          final res = await client.rpc('find_nearby_banks_with_stock', params: {
+            'p_lat': lat,
+            'p_lng': lng,
+            'p_blood_group': bloodGroup ?? 'O+',
+            'p_radius_km': 50.0,
+          });
 
-        if (res is List && res.isNotEmpty) {
-          final banks = res
-              .map((item) =>
-                  BloodBankModel.fromJson(Map<String, dynamic>.from(item)))
-              .toList();
-          cacheBloodBanks(banks);
-          return banks;
+          if (res is List && res.isNotEmpty) {
+            final banks = res
+                .map((item) => BloodBankModel.fromJson(Map<String, dynamic>.from(item)))
+                .toList();
+            cacheBloodBanks(banks);
+            return banks;
+          }
+        } catch (e) {
+          debugPrint('find_nearby_banks_with_stock RPC error: $e');
         }
-      } catch (e) {
-        debugPrint('find_nearby_banks_with_stock RPC error: $e');
+
+        try {
+          final res = await client.rpc('nearest_banks', params: {
+            'p_lat': lat,
+            'p_lng': lng,
+            'p_group': bloodGroup,
+            'p_component': component,
+            'p_limit': 10,
+            'p_max_km': 100.0,
+          });
+
+          if (res is List && res.isNotEmpty) {
+            final banks = res
+                .map((item) => BloodBankModel.fromJson(Map<String, dynamic>.from(item)))
+                .toList();
+            cacheBloodBanks(banks);
+            return banks;
+          }
+        } catch (e) {
+          debugPrint('nearest_banks RPC error: $e');
+        }
       }
 
+      // Direct geo-filtered query from blood_banks (strictly <= 100 km unless showing all at national zoom)
       try {
-        final res = await client.rpc('nearest_banks', params: {
-          'p_lat': lat,
-          'p_lng': lng,
-          'p_group': bloodGroup,
-          'p_component': component,
-          'p_limit': 10,
-          'p_max_km': 100.0,
-        });
-
-        if (res is List && res.isNotEmpty) {
-          final banks = res
-              .map((item) =>
-                  BloodBankModel.fromJson(Map<String, dynamic>.from(item)))
-              .toList();
-          cacheBloodBanks(banks);
-          return banks;
-        }
-      } catch (e) {
-        debugPrint('nearest_banks RPC error: $e');
-      }
-
-      try {
-        final res = await client.from('blood_banks').select().limit(10);
+        final res = await client.from('blood_banks').select().limit(50);
         if (res.isNotEmpty) {
-          final banks = res
-              .map((item) =>
-                  BloodBankModel.fromJson(Map<String, dynamic>.from(item)))
-              .toList();
-          cacheBloodBanks(banks);
-          return banks;
+          final mapped = <BloodBankModel>[];
+          for (final item in res) {
+            final map = Map<String, dynamic>.from(item);
+            final bLat = (map['lat'] as num?)?.toDouble();
+            final bLng = (map['lng'] as num?)?.toDouble();
+            if (bLat == null || bLng == null) continue;
+            final distKm = calculateHaversineDistanceKm(lat, lng, bLat, bLng);
+            if (!isNationalCentroid && distKm > 100.0) continue;
+            map['distance_km'] = double.parse(distKm.toStringAsFixed(1));
+            mapped.add(BloodBankModel.fromJson(map));
+          }
+          mapped.sort((a, b) => a.distanceKm.compareTo(b.distanceKm));
+          if (mapped.isNotEmpty) {
+            cacheBloodBanks(mapped);
+            return mapped;
+          }
         }
       } catch (e) {
         debugPrint('direct blood_banks select error: $e');
       }
     }
 
-    final cached = await getCachedBloodBanks();
-    if (cached.isNotEmpty) {
-      debugPrint('Returning ${cached.length} blood banks from cache');
-      return cached;
+    // No partner bank in DB within 100 km -> discover real public blood banks via OpenStreetMap!
+    if (!isNationalCentroid) {
+      final externalBanks = await LocationService.findExternalBloodBanksNearby(lat, lng);
+      if (externalBanks.isNotEmpty) {
+        return externalBanks;
+      }
     }
+
+    // Offline cache fallback only if within 100 km of requested coordinates
+    final cached = await getCachedBloodBanks();
+    final nearbyCached = cached.where((b) {
+      if (isNationalCentroid) return true;
+      if (b.latitude == null || b.longitude == null) return false;
+      return calculateHaversineDistanceKm(lat, lng, b.latitude!, b.longitude!) <= 100.0;
+    }).toList();
+    if (nearbyCached.isNotEmpty) return nearbyCached;
 
     return [];
   }
@@ -97,33 +128,42 @@ class BloodBankService {
   Future<List<BloodBankModel>> getCachedBloodBanks() =>
       BloodBankCache.get();
 
+  Future<String?> _resolveDefaultBankId(SupabaseClient client) async {
+    try {
+      final rows = await client.from('blood_banks').select('id').limit(1);
+      if (rows.isNotEmpty) return rows.first['id']?.toString();
+    } catch (_) {}
+    return null;
+  }
+
   /// Get blood bank stock by component
   Future<Map<String, int>> getBankStock({
     String? bankId,
     String component = 'whole_blood',
   }) async {
-    final bId = bankId ?? 'b1000000-0000-0000-0000-000000000001';
     final map = <String, int>{
       'A+': 0, 'A-': 0, 'B+': 0, 'B-': 0,
       'AB+': 0, 'AB-': 0, 'O+': 0, 'O-': 0,
     };
     final client = _client;
-    if (client != null) {
-      try {
-        final res = await client
-            .from('bank_stock')
-            .select('blood_group, units')
-            .eq('bank_id', bId)
-            .eq('component', component);
+    if (client == null) return map;
+    final bId = bankId ?? await _resolveDefaultBankId(client);
+    if (bId == null) return map;
 
-        for (var row in res) {
-          final group = row['blood_group']?.toString() ?? '';
-          final units = (row['units'] as num?)?.toInt() ?? 0;
-          if (group.isNotEmpty) map[group] = units;
-        }
-      } catch (e) {
-        debugPrint('getBankStock error: $e');
+    try {
+      final res = await client
+          .from('bank_stock')
+          .select('blood_group, units')
+          .eq('bank_id', bId)
+          .eq('component', component);
+
+      for (var row in res) {
+        final group = row['blood_group']?.toString() ?? '';
+        final units = (row['units'] as num?)?.toInt() ?? 0;
+        if (group.isNotEmpty) map[group] = units;
       }
+    } catch (e) {
+      debugPrint('getBankStock error: $e');
     }
     return map;
   }
@@ -133,29 +173,30 @@ class BloodBankService {
     List<Map<String, dynamic>> rows, {
     String? bankId,
   }) async {
-    final bId = bankId ?? 'b1000000-0000-0000-0000-000000000001';
     final client = _client;
-    if (client != null) {
-      try {
-        final formattedRows = rows
-            .map((r) => {
-                  'bank_id': bId,
-                  'blood_group': r['group'] ?? r['blood_group'],
-                  'component': r['component'] ?? 'whole_blood',
-                  'units': r['units'] ?? 0,
-                  'source': 'bank_console',
-                })
-            .toList();
+    if (client == null) return 0;
+    final bId = bankId ?? await _resolveDefaultBankId(client);
+    if (bId == null) return 0;
 
-        final res = await client.rpc('bank_set_stock', params: {
-          'p_rows': formattedRows,
-        });
-        return (res as num).toInt();
-      } catch (e) {
-        debugPrint('setBankStock RPC error: $e');
-      }
+    try {
+      final formattedRows = rows
+          .map((r) => {
+                'bank_id': bId,
+                'blood_group': r['group'] ?? r['blood_group'],
+                'component': r['component'] ?? 'whole_blood',
+                'units': r['units'] ?? 0,
+                'source': 'bank_console',
+              })
+          .toList();
+
+      final res = await client.rpc('bank_set_stock', params: {
+        'p_rows': formattedRows,
+      });
+      return (res as num).toInt();
+    } catch (e) {
+      debugPrint('setBankStock RPC error: $e');
+      return 0;
     }
-    return rows.length;
   }
 
   /// Confirm donation via 6-digit verification code

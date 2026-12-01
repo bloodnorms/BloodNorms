@@ -77,7 +77,7 @@ class DonorHomeTabView extends StatelessWidget {
             SpeechBubble(
               emoji: '🩸',
               text:
-                  'Welcome back, $donorName. You are currently ${isAvailable ? "active and ready to save lives" : "paused"} in Rajahmundry.',
+                  'Welcome back, $donorName. You are currently ${isAvailable ? "active and ready to save lives" : "paused"} in the live donor network.',
             ),
             const SizedBox(height: 20),
             Text(

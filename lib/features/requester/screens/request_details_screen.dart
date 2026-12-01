@@ -5,7 +5,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../../../shared/constants/app_constants.dart';
+import '../../../shared/services/supabase_service.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
 import '../../../shared/widgets/app_pill_button.dart';
@@ -27,6 +27,7 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
   final _phoneController = TextEditingController();
   final _noteController = TextEditingController();
   bool _allowCompatible = true;
+  List<String> _nearbyHospitalChips = const [];
 
   @override
   void initState() {
@@ -34,13 +35,22 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
     final state = globalRequestFlow.state;
     _hospitalController.text = state.hospitalName.isNotEmpty
         ? state.hospitalName
-        : (state.placeLabel.isNotEmpty && state.placeLabel != 'Rajahmundry, Andhra Pradesh'
+        : (state.placeLabel.isNotEmpty && !state.placeLabel.startsWith('Select')
             ? state.placeLabel.split(',').first.trim()
             : '');
     _patientController.text = state.patientFirstName;
     _phoneController.text = state.requesterPhone;
     _noteController.text = state.note;
     _allowCompatible = state.allowCompatible;
+    _loadNearbyBankNames(state.lat, state.lng);
+  }
+
+  Future<void> _loadNearbyBankNames(double lat, double lng) async {
+    final banks = await SupabaseService().getNearestBanks(lat: lat, lng: lng);
+    if (!mounted) return;
+    setState(() {
+      _nearbyHospitalChips = banks.take(5).map((b) => b.name).toList();
+    });
   }
 
   @override
@@ -90,7 +100,11 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
       return;
     }
 
-    globalRequestFlow.setHospitalDetails(name: hosp, area: AppConstants.pilotCity);
+    final derivedArea = globalRequestFlow.state.placeLabel.isNotEmpty &&
+            !globalRequestFlow.state.placeLabel.startsWith('Select')
+        ? globalRequestFlow.state.placeLabel
+        : hosp;
+    globalRequestFlow.setHospitalDetails(name: hosp, area: derivedArea);
     globalRequestFlow.setPatientDetails(firstName: patient);
     globalRequestFlow.setRequesterPhone(phone);
     globalRequestFlow.setAllowCompatible(_allowCompatible);
@@ -132,6 +146,7 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
                       phoneController: _phoneController,
                       noteController: _noteController,
                       allowCompatible: _allowCompatible,
+                      nearbyHospitals: _nearbyHospitalChips,
                       onToggleCompatible: (val) => setState(() => _allowCompatible = val),
                       onSelectHospitalChip: (hosp) => setState(() => _hospitalController.text = hosp),
                     ),

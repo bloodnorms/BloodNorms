@@ -27,9 +27,9 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  int _registeredDonors = 5;
-  int _bloodCenters = 5;
-  int _campsOrganised = 3;
+  int _registeredDonors = 0;
+  int _bloodCenters = 0;
+  int _campsOrganised = 0;
   bool _isLoadingStats = true;
 
   Map<String, dynamic>? _activeRequest;
@@ -75,9 +75,9 @@ class _HomeScreenState extends State<HomeScreen> {
       final stats = await SupabaseService().getPlatformStats();
       if (mounted) {
         setState(() {
-          _registeredDonors = stats['donors'] ?? 5;
-          _bloodCenters = stats['banks'] ?? 5;
-          _campsOrganised = stats['camps'] ?? 3;
+          _registeredDonors = stats['donors'] ?? 0;
+          _bloodCenters = stats['banks'] ?? 0;
+          _campsOrganised = stats['camps'] ?? 0;
           _isLoadingStats = false;
         });
       }

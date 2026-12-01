@@ -5,6 +5,7 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../shared/services/backend_dispatch_client.dart';
 import '../../../shared/services/supabase_service.dart';
 
 class RequestLifecycleService {
@@ -28,6 +29,7 @@ class RequestLifecycleService {
           'current_ring_km': newRadiusKm,
           'updated_at': DateTime.now().toIso8601String(),
         }).eq('id', requestId);
+        await BackendDispatchClient.triggerWiden(requestId, newRadiusKm);
         return true;
       } catch (e) {
         debugPrint('widenRequest error: $e');
@@ -62,6 +64,7 @@ class RequestLifecycleService {
             }).eq('request_id', requestId);
           } catch (_) {}
         }
+        await BackendDispatchClient.triggerStop(requestId);
         return true;
       } catch (e) {
         debugPrint('closeRequest error: $e');

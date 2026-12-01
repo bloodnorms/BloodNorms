@@ -1,15 +1,10 @@
 // ============================================================================
 // BloodNorms | shared/models/blood_bank_model.dart
 //
-// Data model for a blood bank, including stock, trust score, and location.
-// Deserialized from the `find_nearby_banks_with_stock` and `nearest_banks`
-// Supabase RPCs. Used by BanksListScreen, PublicBanksScreen, and
-// LiveTrackingScreen.
+// Data model for BloodNorms partner blood banks (from Supabase) AND live
+// public blood banks discovered via OpenStreetMap for any city in India.
 // ============================================================================
 
-import '../constants/app_constants.dart';
-
-/// A blood bank with its current stock level, location, and trust score.
 class BloodBankModel {
   final String id;
   final String name;
@@ -26,25 +21,16 @@ class BloodBankModel {
   final DateTime? stockUpdatedAt;
   final double? latitude;
   final double? longitude;
+  final bool isPartnerVerified;
 
-  // Convenience getters
-  /// Latitude with deterministic fallback based on bank ID hash.
-  double get lat => latitude ?? (16.9890 + (id.hashCode % 10) * 0.003);
-
-  /// Longitude with deterministic fallback based on bank ID hash.
-  double get lng => longitude ?? (81.7840 + (id.hashCode % 10) * 0.003);
-
-  /// Distance in meters (for callers that prefer SI units).
+  double get lat => latitude ?? 0.0;
+  double get lng => longitude ?? 0.0;
   double get distanceMeters => distanceKm * 1000;
-
-  /// Alias for stockUnits (used by some screens).
   int get unitsAvailable => stockUnits;
-
-  /// Whether the bank operates around the clock.
   bool get isOpen24x7 => is24x7;
 
-  /// Primary phone number, with the emergency helpline as final fallback.
-  String get phone => phones.isNotEmpty ? phones.first : '+91 883 2471234';
+  /// Primary listed phone number, or empty string if unprovided in directory.
+  String get phone => phones.isNotEmpty ? phones.first : '';
 
   const BloodBankModel({
     required this.id,
@@ -62,25 +48,26 @@ class BloodBankModel {
     this.stockUpdatedAt,
     this.latitude,
     this.longitude,
+    this.isPartnerVerified = true,
   });
 
-  /// Parses a blood bank from the JSON shape returned by both RPCs.
-  /// Handles both `bank_id`/`bank_name` (RPC v1) and `id`/`name` (RPC v2).
   factory BloodBankModel.fromJson(Map<String, dynamic> json) {
     final rawPhones = json['phones'];
     List<String> parsedPhones = [];
     if (rawPhones is List) {
-      parsedPhones = rawPhones.map((e) => e.toString()).toList();
+      parsedPhones = rawPhones.map((e) => e.toString()).where((e) => e.isNotEmpty).toList();
     } else if (rawPhones is String && rawPhones.isNotEmpty) {
       parsedPhones = [rawPhones];
     }
 
+    final partnerVerified = json['is_partner_verified'] != false;
+
     final rawTrust = json['trust_score'];
-    int parsedTrust = 80;
+    int parsedTrust = partnerVerified ? 80 : 0;
     if (rawTrust is num) {
       parsedTrust = rawTrust.toInt();
     } else if (rawTrust is String) {
-      parsedTrust = double.tryParse(rawTrust)?.toInt() ?? 80;
+      parsedTrust = double.tryParse(rawTrust)?.toInt() ?? (partnerVerified ? 80 : 0);
     }
 
     final units = ((json['units_available'] ?? json['stock_units'] ?? json['units']) as num?)?.toInt() ?? 0;
@@ -89,15 +76,18 @@ class BloodBankModel {
       id: (json['bank_id'] ?? json['id'])?.toString() ?? '',
       name: (json['bank_name'] ?? json['name'])?.toString() ?? 'Blood Bank',
       address: json['address']?.toString() ?? '',
-      city: json['city']?.toString() ?? AppConstants.pilotCity,
+      city: json['city']?.toString() ?? '',
       district: json['district']?.toString(),
       phones: parsedPhones,
       is24x7: json['is_24x7'] == true,
-      distanceKm: (json['distance_km'] as num?)?.toDouble() ?? 1.5,
+      distanceKm: (json['distance_km'] as num?)?.toDouble() ?? 0.0,
       stockUnits: units,
-      stockFreshness: json['stock_freshness']?.toString() ?? (units > 0 ? 'verified' : 'fresh'),
+      stockFreshness: json['stock_freshness']?.toString() ??
+          (partnerVerified ? (units > 0 ? 'verified' : 'fresh') : 'unknown'),
       trustScore: parsedTrust,
-      trustLabel: parsedTrust >= 85 ? 'Reliable' : (parsedTrust >= 70 ? 'OK' : 'Unverified'),
+      trustLabel: !partnerVerified
+          ? 'OSM Directory'
+          : (parsedTrust >= 85 ? 'Reliable' : (parsedTrust >= 70 ? 'OK' : 'Unverified')),
       stockUpdatedAt: (json['stock_updated_at'] ?? json['updated_at']) != null
           ? DateTime.tryParse((json['stock_updated_at'] ?? json['updated_at']).toString())
           : null,
@@ -107,7 +97,7 @@ class BloodBankModel {
       longitude: (json['lng'] ?? json['longitude']) != null
           ? ((json['lng'] ?? json['longitude']) as num).toDouble()
           : null,
+      isPartnerVerified: partnerVerified,
     );
   }
 }
-

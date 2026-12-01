@@ -5,6 +5,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../../shared/constants/app_constants.dart';
 import '../../../shared/theme/brand_typography.dart';
 
 void showHelplineCallDialog(BuildContext context) {
@@ -45,7 +46,7 @@ void showHelplineCallDialog(BuildContext context) {
       content: const Text(
         'Select an immediate assistance channel:\n\n'
         '• 108 — National Emergency Ambulance\n'
-        '• BloodNorms Helpline — 24/7 Verified Blood Desk',
+        '• ${AppConstants.supportPhoneDisplay} — BloodNorms 24/7 Emergency Helpline',
         style: TextStyle(
           fontFamily: BrandTypography.fontFamily,
           fontSize: 13,
@@ -95,7 +96,7 @@ void showHelplineCallDialog(BuildContext context) {
                 ),
                 onPressed: () async {
                   Navigator.pop(ctx);
-                  final uri = Uri.parse('tel:+918832471234');
+                  final uri = Uri.parse('tel:${AppConstants.supportPhone}');
                   if (await canLaunchUrl(uri)) {
                     await launchUrl(uri);
                   }

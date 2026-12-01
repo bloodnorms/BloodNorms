@@ -5,7 +5,6 @@
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../../../shared/constants/app_constants.dart';
 import '../../../shared/i18n/app_localizations.dart';
 import '../../../shared/services/supabase_service.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -49,7 +48,7 @@ class _ReviewSendScreenState extends State<ReviewSendScreen> {
         unitsNeeded: state.units,
         urgency: state.urgency.code,
         hospitalName: state.hospitalName,
-        hospitalArea: state.hospitalArea.isNotEmpty ? state.hospitalArea : AppConstants.pilotCity,
+        hospitalArea: state.hospitalArea.isNotEmpty ? state.hospitalArea : state.placeLabel,
         lat: state.lat,
         lng: state.lng,
         requesterName: state.requesterName.isNotEmpty ? state.requesterName : state.patientFirstName,

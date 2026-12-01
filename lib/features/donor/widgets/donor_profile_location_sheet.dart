@@ -30,14 +30,14 @@ void showDonorProfileLocationSheet({
   bool tempAway = currentIsAway;
 
   final supportedCities = [
-    'Rajahmundry',
-    'Kakinada',
+    'Hyderabad',
+    'Bengaluru',
+    'Chennai',
+    'Mumbai',
+    'Delhi',
     'Visakhapatnam',
     'Vijayawada',
-    'Guntur',
-    'Eluru',
-    'Amalapuram',
-    'Mandapeta',
+    'Rajahmundry',
   ];
 
   showModalBottomSheet(
@@ -116,7 +116,7 @@ void showDonorProfileLocationSheet({
               TextField(
                 controller: areaController,
                 decoration: InputDecoration(
-                  hintText: 'e.g. Danavaipeta, Kotipalli, Morampudi',
+                  hintText: 'e.g. Banjara Hills, Indiranagar, Andheri',
                   contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 ),
@@ -158,7 +158,7 @@ void showDonorProfileLocationSheet({
                 variant: ActionButtonVariant.success,
                 height: 44,
                 onPressed: () async {
-                  final finalArea = areaController.text.trim().isEmpty ? 'Danavaipeta' : areaController.text.trim();
+                  final finalArea = areaController.text.trim().isEmpty ? tempCity : areaController.text.trim();
                   await SupabaseService().updateDonorLocationPreferences(
                     donorId: donorId,
                     city: tempCity,

@@ -81,7 +81,7 @@ void showDonorBadgeCertificateDialog({
             ),
             const SizedBox(height: 6),
             Text(
-              'For voluntary blood donation ($bloodGroup) contributing directly to saving human lives across Rajahmundry & East Godavari.',
+              'For voluntary blood donation ($bloodGroup) contributing directly to saving human lives through the BloodNorms emergency network.',
               textAlign: TextAlign.center,
               style: BrandTypography.body(color: BrandColors.textSecondary),
             ),

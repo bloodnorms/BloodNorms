@@ -1,7 +1,6 @@
 // ============================================================================
 // BloodNorms | public_banks_screen.dart
-// Public Blood Banks Directory (/b) with Map — Thin Screen Composing Map & Cards
-// Interactive OpenStreetMap, honest stock rings, verified hospital directory
+// Pan-India Public Blood Banks Directory (/b) with Live Search & OSM Discovery
 // ============================================================================
 
 import 'package:flutter/material.dart';
@@ -12,10 +11,12 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../shared/constants/app_constants.dart';
 import '../../../shared/i18n/app_localizations.dart';
 import '../../../shared/models/blood_bank_model.dart';
+import '../../../shared/services/location_service.dart';
 import '../../../shared/services/supabase_service.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
 import '../../../shared/widgets/app_pill_button.dart';
+import '../../../shared/widgets/app_text_field.dart';
 import '../../../shared/widgets/screen_header.dart';
 import '../../../shared/widgets/speech_bubble.dart';
 import '../widgets/bank_inventory_card.dart';
@@ -32,29 +33,78 @@ class _PublicBanksScreenState extends State<PublicBanksScreen> {
   List<BloodBankModel> _banks = [];
   bool _isLoading = true;
   late final MapController _mapController;
+  final TextEditingController _searchController = TextEditingController();
   int? _selectedBankIndex;
+  double _centerLat = AppConstants.defaultLat;
+  double _centerLng = AppConstants.defaultLng;
+  String _activeCityLabel = 'India';
 
   @override
   void initState() {
     super.initState();
     _mapController = MapController();
-    _fetchBanks();
+    _initLocationAndFetch();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _initLocationAndFetch() async {
+    final pos = await LocationService.getCurrentPosition();
+    if (pos != null && mounted) {
+      _centerLat = pos.latitude;
+      _centerLng = pos.longitude;
+      final label = await LocationService.reverseGeocode(pos.latitude, pos.longitude);
+      if (mounted && label != null) {
+        _activeCityLabel = label;
+      }
+    }
+    await _fetchBanks();
   }
 
   Future<void> _fetchBanks() async {
+    setState(() => _isLoading = true);
     final results = await SupabaseService().getNearestBanks(
-      lat: AppConstants.defaultLat,
-      lng: AppConstants.defaultLng,
+      lat: _centerLat,
+      lng: _centerLng,
     );
     if (mounted) {
       setState(() {
         _banks = results;
         _isLoading = false;
       });
+      if (_centerLat != AppConstants.defaultLat || _centerLng != AppConstants.defaultLng) {
+        try {
+          _mapController.move(LatLng(_centerLat, _centerLng), 12.0);
+        } catch (_) {}
+      }
+    }
+  }
+
+  Future<void> _searchCityOrPincode(String query) async {
+    final q = query.trim();
+    if (q.length < 2) return;
+    setState(() => _isLoading = true);
+    final hits = await LocationService.searchPlace(q);
+    if (!mounted) return;
+    if (hits.isNotEmpty) {
+      _centerLat = hits.first.lat;
+      _centerLng = hits.first.lng;
+      _activeCityLabel = hits.first.city ?? hits.first.displayName;
+      await _fetchBanks();
+    } else {
+      setState(() => _isLoading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not locate "$q" in India. Try city name or pincode.')),
+      );
     }
   }
 
   Future<void> _callBank(String phone) async {
+    if (phone.isEmpty) return;
     final uri = Uri.parse('tel:${phone.replaceAll(' ', '')}');
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri);
@@ -62,7 +112,7 @@ class _PublicBanksScreenState extends State<PublicBanksScreen> {
   }
 
   Future<void> _launchWhatsApp() async {
-    final uri = Uri.parse('https://wa.me/918832471234?text=Hi');
+    final uri = Uri.parse('https://wa.me/${AppConstants.whatsappBotPhone}?text=Hi');
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     }
@@ -71,7 +121,7 @@ class _PublicBanksScreenState extends State<PublicBanksScreen> {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context);
-    final cityPoint = LatLng(AppConstants.defaultLat, AppConstants.defaultLng);
+    final cityPoint = LatLng(_centerLat, _centerLng);
 
     return Scaffold(
       backgroundColor: BrandColors.surfaceSoft,
@@ -82,15 +132,28 @@ class _PublicBanksScreenState extends State<PublicBanksScreen> {
       body: SafeArea(
         child: Column(
           children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+              child: AppTextField(
+                controller: _searchController,
+                hintText: 'Search city, hospital, or 6-digit pincode...',
+                prefixIcon: Icons.search_rounded,
+                suffix: IconButton(
+                  icon: const Icon(Icons.my_location_rounded, color: BrandColors.primaryAction),
+                  onPressed: _initLocationAndFetch,
+                ),
+                onSubmitted: _searchCityOrPincode,
+              ),
+            ),
             Expanded(
               child: _isLoading
                   ? const Center(child: CircularProgressIndicator(color: BrandColors.primaryAction))
                   : ListView(
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                       children: [
                         const SpeechBubble(
-                          emoji: '🏦',
-                          text: 'Browse honest stock from verified blood banks in Rajahmundry. Call before you go.',
+                          emoji: '🏥',
+                          text: 'Live pan-India blood bank directory. Call before you travel to confirm real-time stock.',
                         ),
                         const SizedBox(height: 16),
                         PublicBanksMapWidget(
@@ -103,35 +166,42 @@ class _PublicBanksScreenState extends State<PublicBanksScreen> {
                         const SizedBox(height: 20),
                         Text(loc.t('banks.title'), style: BrandTypography.title2(color: BrandColors.textPrimary)),
                         const SizedBox(height: 4),
-                        Text('Verified blood banks in ${AppConstants.pilotCity}', style: BrandTypography.subhead(color: BrandColors.textSecondary)),
+                        Text(
+                          _banks.isEmpty
+                              ? 'No listed blood banks near $_activeCityLabel'
+                              : 'Blood banks near $_activeCityLabel (${_banks.length})',
+                          style: BrandTypography.subhead(color: BrandColors.textSecondary),
+                        ),
                         const SizedBox(height: 16),
-                        ..._banks.asMap().entries.map((entry) {
-                          final idx = entry.key;
-                          final bank = entry.value;
-                          return BankInventoryCard(
-                            bank: bank,
-                            isHighlighted: _selectedBankIndex == idx,
-                            onCall: () => _callBank(bank.phone),
-                          );
-                        }),
-                        const SizedBox(height: 12),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(Icons.info_outline_rounded, size: 16, color: BrandColors.textSecondary),
-                            const SizedBox(width: 6),
-                            Text(
-                              loc.t('banks.call_before'),
-                              style: const TextStyle(
+                        if (_banks.isEmpty)
+                          Container(
+                            padding: const EdgeInsets.all(20),
+                            decoration: BoxDecoration(
+                              color: BrandColors.background,
+                              borderRadius: BorderRadius.circular(BrandColors.radiusCard),
+                              border: Border.all(color: BrandColors.borderSubtle),
+                            ),
+                            child: const Text(
+                              'No blood banks listed near this area yet. Tap "Need Blood" below to mobilize nearby volunteer donors via WhatsApp & Call.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
                                 fontFamily: BrandTypography.fontFamily,
                                 fontSize: 13,
-                                fontWeight: FontWeight.w500,
                                 color: BrandColors.textSecondary,
                               ),
                             ),
-                          ],
-                        ),
-                        const SizedBox(height: 20),
+                          )
+                        else
+                          ..._banks.asMap().entries.map((entry) {
+                            final idx = entry.key;
+                            final bank = entry.value;
+                            return BankInventoryCard(
+                              bank: bank,
+                              isHighlighted: _selectedBankIndex == idx,
+                              onCall: () => _callBank(bank.phone),
+                            );
+                          }),
+                        const SizedBox(height: 12),
                       ],
                     ),
             ),

@@ -7,8 +7,9 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../../../shared/constants/mock_camps.dart';
+import '../../../shared/constants/app_constants.dart';
 import '../../../shared/models/camp_model.dart';
+import '../../../shared/services/location_service.dart';
 import '../../../shared/services/supabase_service.dart';
 
 class CampService {
@@ -89,7 +90,7 @@ class CampService {
       return cached;
     }
 
-    return getBaselineBloodCamps();
+    return [];
   }
 
   /// Sign up / RSVP donor for a camp
@@ -115,7 +116,7 @@ class CampService {
     required String title,
     required String venue,
     required String area,
-    String city = 'Rajahmundry',
+    String city = '',
     required DateTime startsAt,
     required DateTime endsAt,
     int capacity = 100,
@@ -126,13 +127,39 @@ class CampService {
     String? coordinatorName,
     String? coordinatorPhone,
   }) async {
-    final effectiveLat = lat ?? 17.0005;
-    final effectiveLng = lng ?? 81.7820;
+    double? effectiveLat = lat;
+    double? effectiveLng = lng;
+    if (effectiveLat == null || effectiveLng == null) {
+      final query = [area.trim(), city.trim(), 'India']
+          .where((s) => s.isNotEmpty)
+          .join(', ');
+      if (query.isNotEmpty) {
+        final places = await LocationService.searchPlace(query);
+        if (places.isNotEmpty) {
+          effectiveLat = places.first.lat;
+          effectiveLng = places.first.lng;
+        }
+      }
+    }
+
+    final client = _client;
+    String effectiveBankId = bankId?.trim() ?? '';
+    if (effectiveBankId.isEmpty && client != null) {
+      try {
+        final banks = await client.from('blood_banks').select('id').limit(1);
+        if (banks.isNotEmpty) {
+          effectiveBankId = banks.first['id']?.toString() ?? '';
+        }
+      } catch (e) {
+        debugPrint('createCamp bank lookup error: $e');
+      }
+    }
+
     final id = 'camp-${DateTime.now().millisecondsSinceEpoch}';
 
     final campObj = CampModel(
       id: id,
-      bankId: bankId ?? 'b1000000-0000-0000-0000-000000000001',
+      bankId: effectiveBankId,
       title: title,
       venue: venue,
       area: area,
@@ -141,34 +168,25 @@ class CampService {
       endsAt: endsAt,
       capacity: capacity,
       status: 'published',
-      lat: effectiveLat,
-      lng: effectiveLng,
+      lat: effectiveLat ?? AppConstants.defaultLat,
+      lng: effectiveLng ?? AppConstants.defaultLng,
       targetRadiusKm: targetRadiusKm,
       directionsUrl: directionsUrl,
       coordinatorName: coordinatorName,
       coordinatorPhone: coordinatorPhone,
     );
 
-    final client = _client;
     if (client != null) {
       try {
         await client.from('bank_camps').insert(campObj.toJson());
         return true;
       } catch (e) {
         debugPrint('createCamp error: $e');
+        return false;
       }
     }
 
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final cached = prefs.getString('cached_camps');
-      List list = cached != null ? jsonDecode(cached) as List : [];
-      list.insert(0, campObj.toJson());
-      await prefs.setString('cached_camps', jsonEncode(list));
-      return true;
-    } catch (_) {}
-
-    return true;
+    return false;
   }
 
   /// Query set of camp IDs joined by donor

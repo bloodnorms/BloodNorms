@@ -55,7 +55,7 @@ class VoicePromptsView extends StatelessWidget {
                   borderRadius: BorderRadius.circular(BrandColors.radiusPill),
                 ),
                 child: const Text(
-                  'v2.4-godavari · Temp 0.30',
+                  'v2.4-live · Temp 0.30',
                   style: TextStyle(
                     fontFamily: BrandTypography.fontFamily,
                     fontSize: 12,
@@ -83,7 +83,7 @@ class VoicePromptsView extends StatelessWidget {
                 ),
                 SizedBox(height: 8),
                 Text(
-                  '2. In Godavari Telugu, speak with natural polite phrasing ("Namaste andi, em blood group kavali?").',
+                  '2. Respond naturally and politely in English, Hindi, or Telugu depending on the caller language.',
                   style: TextStyle(fontFamily: BrandTypography.fontFamily, fontSize: 13, color: BrandColors.textPrimary),
                 ),
                 SizedBox(height: 8),

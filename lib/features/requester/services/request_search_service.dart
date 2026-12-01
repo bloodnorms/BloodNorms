@@ -114,13 +114,6 @@ class RequestSearchService {
             final distKm =
                 (row['distance_km'] ?? row['ring_km'] as num?)?.toDouble() ?? 1.5;
 
-            if (dLat == null || dLng == null) {
-              final hash = (row['id']?.toString() ?? 'donor').hashCode.abs();
-              final offset = (distKm / 111.0) * 0.7;
-              dLat = 17.0005 + offset * (hash % 2 == 0 ? 1.0 : -0.8);
-              dLng = 81.7800 + offset * (hash % 3 == 0 ? 0.9 : -1.1);
-            }
-
             final rawStatus = row['status']?.toString() ?? 'queued';
 
             final dobStr = donor['dob']?.toString();

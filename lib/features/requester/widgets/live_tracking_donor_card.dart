@@ -20,23 +20,15 @@ class LiveTrackingDonorCard extends StatelessWidget {
     required this.onCallDonor,
   });
 
-  String _getAvatarUrl() {
-    final name = donor.firstName.toLowerCase();
-    if (name.contains('vihaan')) {
-      return 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80';
-    }
-    if (name.contains('lakshya')) {
-      return 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80';
-    }
-    if (donor.gender == 'female') {
-      return 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80';
-    }
-    return 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80';
-  }
-
   Future<void> _openWhatsApp(BuildContext context) async {
     final rawPhone = donor.phone?.replaceAll(RegExp(r'[\s+-]'), '') ?? '';
-    final toPhone = rawPhone.length == 10 ? '91$rawPhone' : (rawPhone.isEmpty ? '919052493747' : rawPhone);
+    if (rawPhone.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Donor phone will be shared once confirmed.')),
+      );
+      return;
+    }
+    final toPhone = rawPhone.length == 10 ? '91$rawPhone' : rawPhone;
     final msg = Uri.encodeComponent('Namaste ${donor.firstName}! BloodNorms emergency request for blood donation.');
     final uri = Uri.parse('https://wa.me/$toPhone?text=$msg');
     try {
@@ -71,22 +63,21 @@ class LiveTrackingDonorCard extends StatelessWidget {
             children: [
               Stack(
                 children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(24),
-                    child: Image.network(
-                      _getAvatarUrl(),
-                      width: 48,
-                      height: 48,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Container(
-                        width: 48,
-                        height: 48,
-                        color: BrandColors.surfaceSoft,
-                        child: Center(
-                          child: Text(
-                            donor.firstName.isNotEmpty ? donor.firstName[0].toUpperCase() : 'D',
-                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: BrandColors.textPrimary),
-                          ),
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: BrandColors.surfaceSoft,
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: BrandColors.borderSubtle),
+                    ),
+                    child: Center(
+                      child: Text(
+                        donor.firstName.isNotEmpty ? donor.firstName[0].toUpperCase() : 'D',
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: BrandColors.textPrimary,
                         ),
                       ),
                     ),

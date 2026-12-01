@@ -5,6 +5,7 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../shared/services/location_service.dart';
 import '../../../shared/services/supabase_service.dart';
 import '../../bank_console/services/camp_service.dart';
 import 'broadcast_audience_filter.dart';
@@ -50,8 +51,8 @@ class AdminBroadcastService {
       }
     }
 
-    double effectiveLat = centerLat ?? 17.0005;
-    double effectiveLng = centerLng ?? 81.8040;
+    double? effectiveLat = centerLat;
+    double? effectiveLng = centerLng;
     String venueName = 'Designated Center';
 
     if (campId != null) {
@@ -64,7 +65,50 @@ class AdminBroadcastService {
       }
     }
 
-    return computeLocalAudience(
+    if ((effectiveLat == null || effectiveLng == null) && targetCity != 'All') {
+      final places = await LocationService.searchPlace('$targetCity, India');
+      if (places.isNotEmpty) {
+        effectiveLat = places.first.lat;
+        effectiveLng = places.first.lng;
+      }
+    }
+
+    final liveDonors = <Map<String, dynamic>>[];
+    if (client != null) {
+      try {
+        final donorRows = await client
+            .from('donors')
+            .select(
+              'id, full_name, blood_group, state, city, area, travel_radius_km, is_away, donor_location(home_lat, home_lng)',
+            );
+        for (final row in (donorRows as List)) {
+          final loc = row['donor_location'];
+          Map<String, dynamic>? locMap;
+          if (loc is Map<String, dynamic>) {
+            locMap = loc;
+          } else if (loc is List && loc.isNotEmpty && loc.first is Map<String, dynamic>) {
+            locMap = loc.first as Map<String, dynamic>;
+          }
+          liveDonors.add({
+            'id': row['id'],
+            'full_name': row['full_name'] ?? 'Donor',
+            'blood_group': row['blood_group'] ?? '',
+            'state': row['state'] ?? 'active',
+            'city': row['city'] ?? '',
+            'area': row['area'] ?? '',
+            'travel_radius_km': row['travel_radius_km'] ?? 15,
+            'is_away': row['is_away'] == true,
+            'lat': locMap?['home_lat'],
+            'lng': locMap?['home_lng'],
+          });
+        }
+      } catch (e) {
+        debugPrint('previewBroadcastAudience donor query error: $e');
+      }
+    }
+
+    return computeAudienceFromDonors(
+      donors: liveDonors,
       effectiveLat: effectiveLat,
       effectiveLng: effectiveLng,
       targetCity: targetCity,

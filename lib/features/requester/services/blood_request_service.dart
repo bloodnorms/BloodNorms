@@ -6,6 +6,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../shared/models/donor_card_model.dart';
+import '../../../shared/services/backend_dispatch_client.dart';
 import '../../../shared/services/supabase_service.dart';
 import 'prescription_slip_service.dart';
 import 'request_lifecycle_service.dart';
@@ -97,14 +98,20 @@ class BloodRequestService {
               'p_allow_compatible': allowCompatible,
               'p_radius_km': 30.0,
             });
-          } catch (_) {}
+          } catch (rpcErr) {
+            debugPrint('dispatch_request_to_donors RPC notice: $rpcErr');
+          }
+
+          // Trigger real Meta WhatsApp alerts + Twilio Voice calls immediately
+          await BackendDispatchClient.triggerDispatch(reqId, radiusKm: 30.0);
           return reqId;
         }
       } catch (e) {
-        debugPrint('Supabase createRequest fallback: $e');
+        debugPrint('Supabase createRequest error: $e');
+        rethrow;
       }
     }
-    return 'req-${DateTime.now().millisecondsSinceEpoch}';
+    throw StateError('Supabase client is not initialized; cannot send real emergency request.');
   }
 
   /// Get contacts for an active request

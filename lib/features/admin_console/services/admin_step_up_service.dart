@@ -72,15 +72,7 @@ class AdminStepUpSecurityService {
       }
     }
 
-    return [
-      {
-        'id': 'sess-current',
-        'device_info': 'Admin Console Desktop (macOS / Chrome)',
-        'ip_address': '49.205.112.45 (Rajahmundry, AP)',
-        'last_active_at': DateTime.now().toIso8601String(),
-        'is_current': true,
-      },
-    ];
+    return [];
   }
 
   /// Revoke an active admin session remotely

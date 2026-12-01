@@ -8,27 +8,27 @@ import '../../../shared/services/supabase_service.dart';
 
 mixin AdminBroadcastMixin on ChangeNotifier {
   final TextEditingController broadcastTitleController = TextEditingController(
-    text: 'Mega Voluntary Blood Camp at Rotary Diamond Hall',
+    text: 'Voluntary Blood Donation Camp Alert',
   );
   final TextEditingController broadcastMsgController = TextEditingController(
     text:
-        'Dear BloodNorms Hero, a voluntary blood camp is organized this Sunday 9 AM at Rotary Diamond Hall, Main Road. Would you like to attend and donate? Reply YES to confirm.',
+        'Dear BloodNorms Donor, a voluntary blood camp is scheduled near your area. Reply YES to confirm your availability.',
   );
   String? _selectedCampId;
-  String _selectedTargetCity = 'Rajahmundry';
+  String _selectedTargetCity = 'All';
   double _broadcastRadiusKm = 10.0;
   bool _respectDonorTravelRadius = true;
   final String _selectedGroupFilter = 'All';
   String _selectedChannel = 'whatsapp';
   bool _isBroadcasting = false;
   Map<String, dynamic> _audiencePreview = {
-    'eligible_count': 4,
-    'suppressed_count': 2,
-    'estimated_cost_inr': 3.40,
+    'eligible_count': 0,
+    'suppressed_count': 0,
+    'estimated_cost_inr': 0.0,
     'requires_approval': false,
     'sample_donors': [],
     'suppressed_sample': [],
-    'area_breakdown': {'Danavaipeta': 2, 'Morampudi': 1, 'Innespeta': 1},
+    'area_breakdown': <String, int>{},
   };
 
   String? get selectedCampId => _selectedCampId;

@@ -35,9 +35,9 @@ class _DonorProfileScreenState extends State<DonorProfileScreen> {
   List<DonorBadgeModel> _badges = [];
   bool _isLoading = true;
 
-  String _city = 'Rajahmundry';
-  String _area = 'Danavaipeta';
-  double _travelRadiusKm = 15.0;
+  String _city = 'India';
+  String _area = '';
+  double _travelRadiusKm = 10.0;
   bool _isAway = false;
 
   @override
@@ -69,8 +69,9 @@ class _DonorProfileScreenState extends State<DonorProfileScreen> {
       });
 
       final loc = await SupabaseService().getDonorLocationPreferences(dId);
-      _city = loc['city']?.toString() ?? 'Rajahmundry';
-      _area = loc['area']?.toString() ?? 'Danavaipeta';
+      final locCity = loc['city']?.toString() ?? '';
+      _city = locCity.isNotEmpty ? locCity : 'India';
+      _area = loc['area']?.toString() ?? '';
       _travelRadiusKm = (loc['travel_radius_km'] as num?)?.toDouble() ?? 15.0;
       _isAway = loc['is_away'] == true;
 

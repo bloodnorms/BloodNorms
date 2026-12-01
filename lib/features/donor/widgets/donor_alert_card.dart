@@ -65,12 +65,14 @@ class DonorAlertCard extends StatelessWidget {
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
-                    children: const [
-                      Icon(Icons.location_on_outlined, size: 14, color: BrandColors.textSecondary),
-                      SizedBox(width: 4),
+                    children: [
+                      const Icon(Icons.location_on_outlined, size: 14, color: BrandColors.textSecondary),
+                      const SizedBox(width: 4),
                       Text(
-                        'RAJAHMUNDRY',
-                        style: TextStyle(
+                        alert.hospitalArea.isNotEmpty
+                            ? alert.hospitalArea.toUpperCase()
+                            : 'NEARBY',
+                        style: const TextStyle(
                           fontFamily: BrandTypography.fontFamily,
                           color: BrandColors.textSecondary,
                           fontWeight: FontWeight.w600,

@@ -66,7 +66,7 @@ class KillswitchSettingsView extends StatelessWidget {
                   Text(
                     killSwitchActive
                         ? 'Active: All outbound calls, SMS and intake are paused in Supabase'
-                        : 'Normal operations running smoothly across all pilot regions',
+                        : 'Normal operations running smoothly across all active regions',
                     style: const TextStyle(
                       fontFamily: BrandTypography.fontFamily,
                       fontSize: 12,

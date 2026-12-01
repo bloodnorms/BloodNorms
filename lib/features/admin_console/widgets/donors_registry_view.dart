@@ -41,7 +41,7 @@ class _DonorsRegistryViewState extends State<DonorsRegistryView> {
   @override
   Widget build(BuildContext context) {
     if (widget.subPage == 'donors_location') {
-      return const DonorsLocationDistributionCard();
+      return DonorsLocationDistributionCard(donorsList: widget.donorsList);
     }
     return _buildDonorsListPage();
   }
@@ -142,7 +142,7 @@ class _DonorsRegistryViewState extends State<DonorsRegistryView> {
                 final state = d['state'] ?? 'active';
                 final isPaused = state != 'active';
                 final radius = d['travel_radius_km'] ?? 10;
-                final city = d['city'] ?? 'Rajahmundry';
+                final city = d['city'] ?? 'Unspecified';
 
                 return DataRow(cells: [
                   DataCell(Column(

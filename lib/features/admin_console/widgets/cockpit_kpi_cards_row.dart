@@ -40,7 +40,7 @@ class CockpitKPICardsRow extends StatelessWidget {
           AppStatCard(
             label: 'Active donors',
             value: '${donorsList.length}',
-            trendText: '+8.4% today',
+            trendText: 'Verified registry',
             icon: Icons.people_outline_rounded,
           ),
           const SizedBox(width: 12),
@@ -54,7 +54,7 @@ class CockpitKPICardsRow extends StatelessWidget {
           AppStatCard(
             label: 'Blood centers',
             value: '${banksList.length}',
-            trendText: 'Pilot active',
+            trendText: 'Pan-India live',
             icon: Icons.local_hospital_outlined,
           ),
           const SizedBox(width: 12),
@@ -68,7 +68,7 @@ class CockpitKPICardsRow extends StatelessWidget {
           AppStatCard(
             label: 'Drives scheduled',
             value: '${campsList.length}',
-            trendText: '+12% this month',
+            trendText: 'Upcoming drives',
             icon: Icons.event_available_outlined,
           ),
           const SizedBox(width: 12),

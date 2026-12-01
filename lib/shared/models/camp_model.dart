@@ -6,6 +6,8 @@
 // Deserialized from the `bank_camps` Supabase table.
 // ============================================================================
 
+import '../constants/app_constants.dart';
+
 /// A scheduled blood donation drive organized by a blood bank.
 class CampModel {
   final String id;
@@ -46,9 +48,9 @@ class CampModel {
     required this.title,
     required this.venue,
     required this.area,
-    this.city = 'Rajahmundry',
-    this.district = 'East Godavari',
-    this.pincode = '533101',
+    this.city = '',
+    this.district = '',
+    this.pincode = '',
     required this.startsAt,
     required this.endsAt,
     required this.capacity,
@@ -69,16 +71,16 @@ class CampModel {
       bankId: json['bank_id']?.toString() ?? '',
       title: json['title']?.toString() ?? 'Blood Donation Camp',
       venue: json['venue']?.toString() ?? 'Community Hall',
-      area: json['area']?.toString() ?? 'Rajahmundry',
-      city: json['city']?.toString() ?? 'Rajahmundry',
-      district: json['district']?.toString() ?? 'East Godavari',
-      pincode: json['pincode']?.toString() ?? '533101',
+      area: json['area']?.toString() ?? '',
+      city: json['city']?.toString() ?? '',
+      district: json['district']?.toString() ?? '',
+      pincode: json['pincode']?.toString() ?? '',
       startsAt: json['starts_at'] != null ? DateTime.tryParse(json['starts_at'].toString()) ?? DateTime.now() : DateTime.now(),
       endsAt: json['ends_at'] != null ? DateTime.tryParse(json['ends_at'].toString()) ?? DateTime.now() : DateTime.now(),
       capacity: (json['capacity'] as num?)?.toInt() ?? 100,
       status: json['status']?.toString() ?? 'published',
-      lat: (json['lat'] as num?)?.toDouble() ?? 17.0005,
-      lng: (json['lng'] as num?)?.toDouble() ?? 81.7800,
+      lat: (json['lat'] as num?)?.toDouble() ?? AppConstants.defaultLat,
+      lng: (json['lng'] as num?)?.toDouble() ?? AppConstants.defaultLng,
       attendeesCheckedIn: (json['attendees_checked_in'] as num?)?.toInt() ?? 0,
       unitsCollected: (json['units_collected'] as num?)?.toInt() ?? 0,
       targetRadiusKm: (json['target_radius_km'] as num?)?.toDouble() ?? 10.0,

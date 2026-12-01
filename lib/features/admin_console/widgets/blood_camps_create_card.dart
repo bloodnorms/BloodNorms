@@ -4,8 +4,10 @@
 // ============================================================================
 
 import 'package:flutter/material.dart';
+import '../../../shared/constants/app_constants.dart';
 import '../../../shared/models/blood_bank_model.dart';
 import '../../../shared/models/camp_model.dart';
+import '../../../shared/services/location_service.dart';
 import '../../../shared/services/supabase_service.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
@@ -31,7 +33,7 @@ class _BloodCampsCreateCardState extends State<BloodCampsCreateCard> {
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _venueController = TextEditingController();
   final TextEditingController _areaController = TextEditingController();
-  final TextEditingController _cityController = TextEditingController(text: 'Rajahmundry');
+  final TextEditingController _cityController = TextEditingController();
   final TextEditingController _capacityController = TextEditingController(text: '100');
 
   @override
@@ -82,34 +84,53 @@ class _BloodCampsCreateCardState extends State<BloodCampsCreateCard> {
             variant: AppPillButtonVariant.primary,
             onPressed: () async {
               if (_titleController.text.isNotEmpty && _venueController.text.isNotEmpty) {
+                final area = _areaController.text.trim().isEmpty
+                    ? 'Central'
+                    : _areaController.text.trim();
+                final city = _cityController.text.trim();
+                final places = await LocationService.searchPlace(
+                  [area, city, 'India'].where((s) => s.isNotEmpty).join(', '),
+                );
+                final effectiveLat =
+                    places.isNotEmpty ? places.first.lat : AppConstants.defaultLat;
+                final effectiveLng =
+                    places.isNotEmpty ? places.first.lng : AppConstants.defaultLng;
+
                 final newCamp = CampModel(
                   id: 'camp-${DateTime.now().millisecondsSinceEpoch}',
-                  bankId: widget.banksList.isNotEmpty ? widget.banksList.first.id : 'bank-01',
+                  bankId: widget.banksList.isNotEmpty ? widget.banksList.first.id : '',
                   title: _titleController.text.trim(),
                   venue: _venueController.text.trim(),
-                  area: _areaController.text.trim().isEmpty ? 'Central' : _areaController.text.trim(),
-                  city: _cityController.text.trim(),
+                  area: area,
+                  city: city,
                   startsAt: DateTime.now().add(const Duration(days: 3)),
                   endsAt: DateTime.now().add(const Duration(days: 3, hours: 6)),
                   capacity: int.tryParse(_capacityController.text.trim()) ?? 100,
                   status: 'published',
-                  lat: 17.0005,
-                  lng: 81.7820,
+                  lat: effectiveLat,
+                  lng: effectiveLng,
                   targetRadiusKm: 10.0,
                 );
 
-                await SupabaseService().createCamp(
+                final created = await SupabaseService().createCamp(
+                  bankId: newCamp.bankId.isNotEmpty ? newCamp.bankId : null,
                   title: newCamp.title,
                   venue: newCamp.venue,
                   area: newCamp.area,
                   city: newCamp.city,
+                  lat: newCamp.lat,
+                  lng: newCamp.lng,
                   startsAt: newCamp.startsAt,
                   endsAt: newCamp.endsAt,
                   capacity: newCamp.capacity,
                 );
 
-                widget.onCampCreated(newCamp);
-                widget.onShowToast('Blood camp drive successfully scheduled and published!');
+                if (created) {
+                  widget.onCampCreated(newCamp);
+                  widget.onShowToast('Blood camp drive successfully scheduled and published!');
+                } else {
+                  widget.onShowToast('Failed to publish blood camp to Supabase.');
+                }
               }
             },
           ),

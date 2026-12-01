@@ -32,7 +32,7 @@ class AdminPlatformService {
         debugPrint('getPlatformStats error: $e');
       }
     }
-    return {'donors': 5, 'banks': 5, 'camps': 3};
+    return {'donors': 0, 'banks': 0, 'camps': 0};
   }
 
   /// Master kill switch status

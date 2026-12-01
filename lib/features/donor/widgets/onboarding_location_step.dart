@@ -1,12 +1,10 @@
 // ============================================================================
 // BloodNorms | onboarding_location_step.dart
-// City selection, locality input, and travel limit radius selector
+// Clean, minimalist Location & Travel Radius Step matching the reference UI
 // ============================================================================
 
 import 'package:flutter/material.dart';
-import '../../../shared/theme/brand_colors.dart';
-import '../../../shared/theme/brand_typography.dart';
-import '../../../shared/widgets/speech_bubble.dart';
+import 'onboarding_assist_card.dart';
 
 class OnboardingLocationStep extends StatelessWidget {
   final String selectedCity;
@@ -25,125 +23,176 @@ class OnboardingLocationStep extends StatelessWidget {
   });
 
   static const List<int> travelOptions = [3, 5, 10, 25, 50, 100];
-  static const List<String> cities = ['Rajahmundry', 'Kakinada', 'Visakhapatnam', 'Vijayawada', 'Guntur', 'Eluru'];
+  static const List<String> cities = [
+    'Hyderabad',
+    'Bengaluru',
+    'Chennai',
+    'Mumbai',
+    'Delhi',
+    'Visakhapatnam',
+    'Vijayawada',
+    'Rajahmundry',
+  ];
 
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SpeechBubble(
-          emoji: '🚗',
-          text: 'Where are you based, and how far can you travel for emergency blood drives?',
+        const Md3AssistCard(
+          icon: Icons.explore_outlined,
+          title: 'Emergency Travel Range',
+          description:
+              'BloodNorms filters alerts by geo-distance. You will never receive notifications outside your chosen travel limit.',
+          badgeText: 'Geo-Targeted',
         ),
-        const SizedBox(height: 18),
-        Text('Primary City', style: BrandTypography.title2(color: BrandColors.textPrimary)),
-        const SizedBox(height: 8),
+        const SizedBox(height: 24),
+        const Text(
+          'Primary City',
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: Color(0xFF1E232A),
+          ),
+        ),
+        const SizedBox(height: 10),
+        // Pill chips matching the exact Property Type chips in Screenshot 2
         Wrap(
-          spacing: 8,
-          runSpacing: 8,
+          spacing: 10,
+          runSpacing: 10,
           children: cities.map((c) {
             final isSel = selectedCity.toLowerCase() == c.toLowerCase();
-            return ChoiceChip(
-              label: Text(
-                c,
-                style: TextStyle(
-                  fontFamily: BrandTypography.fontFamily,
-                  color: isSel ? BrandColors.primaryDark : BrandColors.textSecondary,
-                  fontWeight: isSel ? FontWeight.bold : FontWeight.normal,
-                  fontSize: 12,
+            return GestureDetector(
+              onTap: () => onCityChanged(c),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 150),
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                decoration: BoxDecoration(
+                  color: isSel ? const Color(0xFF181C2E) : const Color(0xFFF1F3F5),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  c,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: isSel ? FontWeight.bold : FontWeight.w500,
+                    color: isSel ? Colors.white : const Color(0xFF495057),
+                  ),
                 ),
               ),
-              selected: isSel,
-              selectedColor: BrandColors.surfaceSoft,
-              backgroundColor: BrandColors.surface,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(BrandColors.radiusPill),
-                side: BorderSide(
-                  color: isSel ? BrandColors.primaryDark : BrandColors.borderSubtle,
-                  width: 1.0,
-                ),
-              ),
-              onSelected: (_) => onCityChanged(c),
             );
           }).toList(),
         ),
-        const SizedBox(height: 16),
-        Text('Area / Locality', style: BrandTypography.title2(color: BrandColors.textPrimary)),
-        const SizedBox(height: 6),
-        TextField(
-          controller: areaController,
-          decoration: InputDecoration(
-            hintText: 'e.g. Danavaipeta, Kotipalli, Morampudi',
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            filled: true,
-            fillColor: BrandColors.surface,
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(BrandColors.radiusCard),
-              borderSide: const BorderSide(color: BrandColors.borderSubtle, width: 1.0),
+        const SizedBox(height: 24),
+        const Text(
+          'Area / Locality',
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: Color(0xFF1E232A),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFFE9ECEF), width: 1.0),
+          ),
+          child: TextFormField(
+            controller: areaController,
+            textCapitalization: TextCapitalization.words,
+            style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFF181C2E),
             ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(BrandColors.radiusCard),
-              borderSide: const BorderSide(color: BrandColors.primaryDark, width: 1.5),
+            decoration: const InputDecoration(
+              hintText: 'e.g. Banjara Hills, Indiranagar, Andheri, Danavaipeta',
+              hintStyle: TextStyle(
+                fontSize: 14,
+                color: Color(0xFFADB5BD),
+                fontWeight: FontWeight.normal,
+              ),
+              prefixIcon: Icon(
+                Icons.location_on_outlined,
+                size: 20,
+                color: Color(0xFF757575),
+              ),
+              border: InputBorder.none,
+              contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
             ),
           ),
-          style: const TextStyle(fontFamily: BrandTypography.fontFamily, fontSize: 13),
         ),
         const SizedBox(height: 10),
+        // Live Radar Info Pill
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(
-            color: BrandColors.surfaceSoft,
-            borderRadius: BorderRadius.circular(BrandColors.radiusPill),
-            border: Border.all(color: BrandColors.borderSubtle),
+            color: const Color(0xFFF1F3F5),
+            borderRadius: BorderRadius.circular(999),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.my_location_rounded, size: 14, color: BrandColors.primaryDark),
+              const Icon(
+                Icons.my_location_rounded,
+                size: 15,
+                color: Color(0xFF181C2E),
+              ),
               const SizedBox(width: 8),
-              Text(
-                'Live Radar GPS: Auto-mapped to $selectedCity coordinates',
-                style: BrandTypography.caption(color: BrandColors.textSecondary),
+              Flexible(
+                child: Text(
+                  'Live Radar: Auto-mapped to $selectedCity coordinates',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF495057),
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 18),
-        Text('Maximum Travel Limit', style: BrandTypography.title2(color: BrandColors.textPrimary)),
+        const SizedBox(height: 24),
+        const Text(
+          'Maximum Travel Radius',
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: Color(0xFF1E232A),
+          ),
+        ),
         const SizedBox(height: 4),
         const Text(
-          'Drives outside this radius will not disturb you.',
-          style: TextStyle(fontFamily: BrandTypography.fontFamily, fontSize: 11, color: BrandColors.textSecondary),
+          'Emergency requests outside this radius will not disturb you.',
+          style: TextStyle(
+            fontSize: 12,
+            color: Color(0xFF757575),
+          ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
+        // Pill chips matching Bathrooms: 1+ Bath, 2+ Bath from Screenshot 2
         Wrap(
           spacing: 10,
           runSpacing: 10,
           children: travelOptions.map((km) {
             final isSel = travelLimitKm == km;
-            return InkWell(
+            return GestureDetector(
               onTap: () => onTravelLimitChanged(km),
-              borderRadius: BorderRadius.circular(BrandColors.radiusPill),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 150),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 11),
                 decoration: BoxDecoration(
-                  color: isSel ? BrandColors.primaryDark : BrandColors.surface,
-                  borderRadius: BorderRadius.circular(BrandColors.radiusPill),
-                  border: Border.all(
-                    color: isSel ? BrandColors.primaryDark : BrandColors.borderSubtle,
-                    width: 1.0,
-                  ),
-                  boxShadow: isSel ? BrandColors.shadowSubtle : null,
+                  color: isSel ? const Color(0xFF181C2E) : const Color(0xFFF1F3F5),
+                  borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
                   '$km KM',
                   style: TextStyle(
-                    fontFamily: BrandTypography.fontFamily,
-                    color: isSel ? Colors.white : BrandColors.textPrimary,
-                    fontWeight: isSel ? FontWeight.bold : FontWeight.w500,
                     fontSize: 13,
+                    fontWeight: isSel ? FontWeight.bold : FontWeight.w500,
+                    color: isSel ? Colors.white : const Color(0xFF495057),
                   ),
                 ),
               ),

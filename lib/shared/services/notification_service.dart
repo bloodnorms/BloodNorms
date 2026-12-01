@@ -61,41 +61,7 @@ class NotificationService {
 
     if (results.isNotEmpty) return results;
 
-    return [
-      InAppNotificationModel(
-        id: 'notif-1',
-        recipientRole: 'all',
-        title: 'Emergency Alert: O- Required at GGH',
-        body:
-            'Urgent request for 2 units O- at Government General Hospital, Danavaipeta. Contact hospital or tap to respond.',
-        category: 'emergency',
-        payload: {'request_id': 'req-ggh-01', 'blood_group': 'O-'},
-        isRead: false,
-        createdAt: DateTime.now().subtract(const Duration(minutes: 12)),
-      ),
-      InAppNotificationModel(
-        id: 'notif-2',
-        recipientRole: 'donor',
-        title: 'Rotary Blood Donation Camp Tomorrow',
-        body:
-            'Join the mega blood donation drive at Rotary Diamond Hall, Innespeta from 9:00 AM to 5:00 PM.',
-        category: 'camp',
-        payload: {'camp_id': 'camp-rotary-01'},
-        isRead: false,
-        createdAt: DateTime.now().subtract(const Duration(hours: 3)),
-      ),
-      InAppNotificationModel(
-        id: 'notif-3',
-        recipientRole: 'all',
-        title: 'Milestone Honor Unlocked',
-        body:
-            'BloodNorms community has helped coordinate over 1,200 emergency blood units across Godavari region.',
-        category: 'milestone',
-        payload: {'achievement': 'godavari_1200'},
-        isRead: true,
-        createdAt: DateTime.now().subtract(const Duration(days: 1)),
-      ),
-    ];
+    return [];
   }
 
   /// Mark a notification as read

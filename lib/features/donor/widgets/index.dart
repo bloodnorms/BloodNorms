@@ -29,6 +29,7 @@ export 'donor_registration_nav_tile.dart';
 export 'donor_status_availability_card.dart';
 export 'donor_ticket_actions.dart';
 export 'donor_ticket_certificate_dialog.dart';
+export 'onboarding_assist_card.dart';
 export 'onboarding_bio_blood_step.dart';
 export 'onboarding_consents_step.dart';
 export 'onboarding_contact_steps.dart';

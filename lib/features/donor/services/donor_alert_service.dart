@@ -7,6 +7,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../shared/models/request_alert_model.dart';
+import '../../../shared/services/backend_dispatch_client.dart';
 import '../../../shared/services/supabase_service.dart';
 
 class DonorAlertService {
@@ -62,8 +63,11 @@ class DonorAlertService {
           await client.from('request_contacts').update({
             'status': 'accepted',
             'final_status': 'accepted',
+            'confirmed_channel': 'app',
             'accepted_at': DateTime.now().toIso8601String(),
+            'decided_at': DateTime.now().toIso8601String(),
           }).eq('id', existing['id']);
+          await BackendDispatchClient.triggerAcceptSync(requestId, donorId);
           return existing['donation_code'].toString();
         }
 
@@ -73,8 +77,10 @@ class DonorAlertService {
           'donor_id': donorId,
           'status': 'accepted',
           'final_status': 'accepted',
+          'confirmed_channel': 'app',
           'donation_code': code,
           'accepted_at': DateTime.now().toIso8601String(),
+          'decided_at': DateTime.now().toIso8601String(),
         });
 
         final req = await client
@@ -88,6 +94,7 @@ class DonorAlertService {
           'updated_at': DateTime.now().toIso8601String(),
         }).eq('id', requestId);
 
+        await BackendDispatchClient.triggerAcceptSync(requestId, donorId);
         return code;
       } catch (e) {
         debugPrint('acceptDonorAlert error: $e');

@@ -160,13 +160,37 @@ class DataExportsView extends StatelessWidget {
       reason: 'Routine quarterly audit export for health authorities',
     );
     if (res['ok'] == true && context.mounted) {
-      final sampleRows = [
+      final exportRows = <List<String>>[
         ['id', 'name', 'phone', 'blood_group', 'city'],
-        ['#101', 'Suresh M.', '+91******3210', 'O+', 'Rajahmundry'],
-        ['#102', 'K. Ravi', '+91******4321', 'B+', 'Rajahmundry'],
       ];
-      final csvContent = _buildSanitizedCsv(sampleRows);
+      final client = SupabaseService().client;
+      if (client != null) {
+        try {
+          final rows = await client
+              .from('donors')
+              .select('id, full_name, phone, blood_group, city')
+              .order('created_at', ascending: false)
+              .limit(200);
+          for (final d in (rows as List)) {
+            final phone = d['phone']?.toString() ?? '';
+            final maskedPhone = phone.length >= 4
+                ? '******${phone.substring(phone.length - 4)}'
+                : '****';
+            exportRows.add([
+              d['id']?.toString() ?? '',
+              d['full_name']?.toString() ?? 'Donor',
+              maskedPhone,
+              d['blood_group']?.toString() ?? '',
+              d['city']?.toString() ?? '',
+            ]);
+          }
+        } catch (e) {
+          debugPrint('export live query error: $e');
+        }
+      }
+      final csvContent = _buildSanitizedCsv(exportRows);
 
+      if (!context.mounted) return;
       showDataExportResultDialog(
         context: context,
         filename: res['filename']?.toString() ?? 'export.csv',

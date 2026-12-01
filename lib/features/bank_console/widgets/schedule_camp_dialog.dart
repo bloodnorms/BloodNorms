@@ -16,8 +16,8 @@ void showScheduleCampDialog({
 }) {
   final titleCtrl = TextEditingController(text: 'Community Voluntary Blood Drive');
   final venueCtrl = TextEditingController(text: 'Community Hall, Main Road');
-  final areaCtrl = TextEditingController(text: 'Danavaipeta');
-  String selectedCity = 'Rajahmundry';
+  final areaCtrl = TextEditingController(text: '');
+  String selectedCity = 'Hyderabad';
   int capacity = 100;
   double radiusKm = 10.0;
 
@@ -69,11 +69,23 @@ void showScheduleCampDialog({
                       initialValue: selectedCity,
                       decoration: const InputDecoration(
                           labelText: 'City', border: OutlineInputBorder()),
-                      items: ['Rajahmundry', 'Kakinada', 'Vijayawada', 'Visakhapatnam']
+                      items: [
+                        'Hyderabad',
+                        'Bengaluru',
+                        'Chennai',
+                        'Mumbai',
+                        'Delhi',
+                        'Kolkata',
+                        'Pune',
+                        'Visakhapatnam',
+                        'Vijayawada',
+                        'Kakinada',
+                        'Rajahmundry',
+                      ]
                           .map((c) => DropdownMenuItem(value: c, child: Text(c)))
                           .toList(),
                       onChanged: (v) =>
-                          setDialogState(() => selectedCity = v ?? 'Rajahmundry'),
+                          setDialogState(() => selectedCity = v ?? 'Hyderabad'),
                     ),
                   ),
                   const SizedBox(width: 10),

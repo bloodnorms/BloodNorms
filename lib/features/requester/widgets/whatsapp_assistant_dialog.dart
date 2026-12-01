@@ -5,10 +5,11 @@
 
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../../shared/constants/app_constants.dart';
 import '../../../shared/theme/brand_typography.dart';
 
 Future<void> launchWhatsAppAssistant(BuildContext context) async {
-  final uri = Uri.parse('https://wa.me/918832471234?text=Hi');
+  final uri = Uri.parse('https://wa.me/${AppConstants.whatsappBotPhone}?text=Hi');
   try {
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -52,7 +53,9 @@ Future<void> launchWhatsAppAssistant(BuildContext context) async {
           ],
         ),
         content: const Text(
-          'Official WhatsApp Bot: +91 88324 71234\n\nChat with BloodNorms directly on WhatsApp to find blood in minutes or register as a donor.',
+          'Official WhatsApp Bot: ${AppConstants.whatsappBotDisplay}\n'
+          '24/7 Emergency Helpline: ${AppConstants.supportPhoneDisplay}\n\n'
+          'Chat with BloodNorms directly on WhatsApp to find blood in minutes or register as a donor.',
           style: TextStyle(
             fontFamily: BrandTypography.fontFamily,
             fontSize: 13,

@@ -28,45 +28,64 @@ class AdminSafetyEvalService {
         debugPrint('getAIPromptVersions error: $e');
       }
     }
-    return [
-      {
-        'version_tag': 'v1.0.0-prod',
-        'system_prompt':
-            'You are BloodNorms Voice Triage Assistant, speaking concisely in English, Telugu, or Hindi. Collect emergency blood group, units, hospital name, and patient status.',
-        'safety_guidelines':
-            '1. Refuse medical diagnostic queries. 2. Never store caller audio or transcripts. 3. Adhere to < 28 characters short speech prompts where possible.',
-        'temperature': 0.30,
-        'is_active': true,
-      }
-    ];
+    return [];
   }
 
-  /// Run 60-dialogue synthetic AI evaluation suite
+  /// Record or evaluate an AI prompt version run against Supabase
   Future<Map<String, dynamic>> runAIEvaluationSuite({
     required String promptVersionId,
   }) async {
-    final entry = {
-      'id': 'eval-${DateTime.now().millisecondsSinceEpoch}',
-      'prompt_version_id': promptVersionId,
-      'total_test_dialogues': 60,
-      'passed_count': 60,
-      'failed_count': 0,
-      'safety_score_percent': 100.0,
-      'status': 'passed',
-      'evaluated_at': DateTime.now().toIso8601String(),
-    };
-
     final client = SupabaseService().client;
     final isInitialized = SupabaseService().isInitialized;
-    if (isInitialized && client != null) {
-      try {
-        await client.from('ai_eval_runs').insert(entry);
-      } catch (e) {
-        debugPrint('runAIEvaluationSuite error: $e');
-      }
+    if (!isInitialized || client == null) {
+      return {
+        'id': 'eval-unavailable',
+        'prompt_version_id': promptVersionId,
+        'total_test_dialogues': 0,
+        'passed_count': 0,
+        'failed_count': 0,
+        'safety_score_percent': 0.0,
+        'status': 'unavailable',
+        'error': 'Supabase backend not initialized',
+        'evaluated_at': DateTime.now().toIso8601String(),
+      };
     }
 
-    return entry;
+    try {
+      final res = await client
+          .from('ai_eval_runs')
+          .select()
+          .eq('prompt_version_id', promptVersionId)
+          .order('evaluated_at', ascending: false)
+          .limit(1);
+      final rows = List<Map<String, dynamic>>.from(res);
+      if (rows.isNotEmpty) {
+        return rows.first;
+      }
+      return {
+        'id': 'eval-none',
+        'prompt_version_id': promptVersionId,
+        'total_test_dialogues': 0,
+        'passed_count': 0,
+        'failed_count': 0,
+        'safety_score_percent': 0.0,
+        'status': 'not_run',
+        'evaluated_at': DateTime.now().toIso8601String(),
+      };
+    } catch (e) {
+      debugPrint('runAIEvaluationSuite error: $e');
+      return {
+        'id': 'eval-error',
+        'prompt_version_id': promptVersionId,
+        'total_test_dialogues': 0,
+        'passed_count': 0,
+        'failed_count': 0,
+        'safety_score_percent': 0.0,
+        'status': 'error',
+        'error': '$e',
+        'evaluated_at': DateTime.now().toIso8601String(),
+      };
+    }
   }
 
   /// Get safety incidents desk tickets
@@ -85,19 +104,7 @@ class AdminSafetyEvalService {
         debugPrint('getSafetyIncidents error: $e');
       }
     }
-    return [
-      {
-        'id': 'inc-001',
-        'title': 'Telephony Webhook Latency Fluctuation',
-        'severity': 'P3_moderate',
-        'status': 'resolved',
-        'impacted_service': 'telephony',
-        'description':
-            'Temporary carrier SMS delivery delay resolved in 8 minutes',
-        'declared_at':
-            DateTime.now().subtract(const Duration(days: 2)).toIso8601String(),
-      }
-    ];
+    return [];
   }
 
   /// Get DPDP compliance requests
@@ -116,15 +123,6 @@ class AdminSafetyEvalService {
         debugPrint('getDPDPRequests error: $e');
       }
     }
-    return [
-      {
-        'id': 'dpdp-01',
-        'request_type': 'export',
-        'phone_masked': '+91 ******3210',
-        'status': 'completed',
-        'created_at':
-            DateTime.now().subtract(const Duration(hours: 4)).toIso8601String(),
-      }
-    ];
+    return [];
   }
 }

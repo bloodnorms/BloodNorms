@@ -64,8 +64,36 @@ class BroadcastDispatchView extends StatelessWidget {
               Expanded(
                 child: DropdownButtonFormField<String>(
                   decoration: const InputDecoration(labelText: 'Target city'),
-                  initialValue: selectedTargetCity,
-                  items: ['Rajahmundry', 'Kakinada', 'Vijayawada', 'Visakhapatnam']
+                  initialValue: const [
+                    'All',
+                    'Hyderabad',
+                    'Bengaluru',
+                    'Chennai',
+                    'Mumbai',
+                    'Delhi',
+                    'Kolkata',
+                    'Pune',
+                    'Visakhapatnam',
+                    'Vijayawada',
+                    'Kakinada',
+                    'Rajahmundry',
+                  ].contains(selectedTargetCity)
+                      ? selectedTargetCity
+                      : 'All',
+                  items: [
+                    'All',
+                    'Hyderabad',
+                    'Bengaluru',
+                    'Chennai',
+                    'Mumbai',
+                    'Delhi',
+                    'Kolkata',
+                    'Pune',
+                    'Visakhapatnam',
+                    'Vijayawada',
+                    'Kakinada',
+                    'Rajahmundry',
+                  ]
                       .map((c) => DropdownMenuItem(value: c, child: Text(c)))
                       .toList(),
                   onChanged: (val) {
@@ -143,7 +171,7 @@ class BroadcastDispatchView extends StatelessWidget {
             controller: broadcastTitleController,
             decoration: const InputDecoration(
               labelText: 'Campaign title',
-              hintText: 'e.g. Urgent O+ Donors Needed at GSL Hospital',
+              hintText: 'e.g. Urgent O+ Donors Needed at Apollo Hospital',
             ),
           ),
           const SizedBox(height: 12),

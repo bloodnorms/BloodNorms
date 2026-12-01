@@ -42,13 +42,13 @@ class AdminVoiceAiConfigService {
 
         return {
           'prompt': voiceVal['prompt'] ??
-              'You are BloodNorms Voice AI Lifesaver Assistant for Rajahmundry. Triage emergency blood requests with calm urgency.',
+              'You are BloodNorms Voice AI Lifesaver Assistant across India. Triage emergency blood requests and donor registrations calmly.',
           'persona': voiceVal['persona'] ?? 'Priya (Clinical Coordinator)',
-          'language': voiceVal['language'] ?? 'te-IN / en-IN',
+          'language': voiceVal['language'] ?? 'en-IN / hi-IN / te-IN',
           'temperature':
               (voiceVal['temperature'] as num?)?.toDouble() ?? 0.3,
           'guidelines': voiceVal['guidelines'] ??
-              '1. Zero commercial transactions.\n2. Verify hospital location.\n3. Escalate rare groups immediately.',
+              '1. Zero commercial transactions.\n2. Verify hospital and city location.\n3. Escalate rare groups immediately.',
           'daily_minutes_cap': capMinutes,
         };
       } catch (e) {
@@ -57,12 +57,12 @@ class AdminVoiceAiConfigService {
     }
     return {
       'prompt':
-          'You are BloodNorms Voice AI Lifesaver Assistant for Rajahmundry.',
+          'You are BloodNorms Voice AI Lifesaver Assistant across India.',
       'persona': 'Priya (Clinical Coordinator)',
-      'language': 'te-IN / en-IN',
+      'language': 'en-IN / hi-IN / te-IN',
       'temperature': 0.3,
       'guidelines':
-          '1. Zero commercial transactions.\n2. Verify hospital location.\n3. Escalate rare groups.',
+          '1. Zero commercial transactions.\n2. Verify hospital and city location.\n3. Escalate rare groups immediately.',
       'daily_minutes_cap': 60,
     };
   }
@@ -121,21 +121,35 @@ class AdminVoiceAiConfigService {
     return false;
   }
 
-  /// Simulate Voice AI Triage Test
+  /// Evaluate Voice AI entity extraction on a caller utterance
   Map<String, dynamic> simulateAITriageResponse(
     String userSpeech, {
     String prompt = '',
   }) {
-    final lower = userSpeech.toLowerCase();
-    String detectedHospital = 'GGH Rajahmundry';
-    if (lower.contains('swatantra')) detectedHospital = 'Swatantra Hospital';
-    if (lower.contains('bollineni')) detectedHospital = 'Bollineni Hospital';
-    if (lower.contains('rotary') || lower.contains('suraksha')) {
-      detectedHospital = 'Suraksha Rotary Blood Bank';
+    final trimmed = userSpeech.trim();
+    final lower = trimmed.toLowerCase();
+
+    String detectedHospital = 'Not specified in speech';
+    final hospitalMatch = RegExp(
+      r'(?:at|in|near)\s+([a-z0-9\s,&.-]{3,60}?(?:hospital|medical|clinic|institute|center|centre|care|apollo|kims|aiims|care))',
+      caseSensitive: false,
+    ).firstMatch(trimmed);
+    if (hospitalMatch != null && hospitalMatch.group(1) != null) {
+      detectedHospital = hospitalMatch.group(1)!.trim();
+    } else if (trimmed.isNotEmpty) {
+      final atMatch = RegExp(r'(?:at|in)\s+([a-z0-9\s,.-]{3,50})', caseSensitive: false)
+          .firstMatch(trimmed);
+      if (atMatch != null && atMatch.group(1) != null) {
+        detectedHospital = atMatch.group(1)!.split(RegExp(r'\s+(?:and|for|urgently)\s+', caseSensitive: false)).first.trim();
+      }
     }
 
-    String detectedGroup = 'O+';
-    if (lower.contains('o-') || lower.contains('o negative')) {
+    String detectedGroup = 'Not specified';
+    if (lower.contains('ab-') || lower.contains('ab negative')) {
+      detectedGroup = 'AB-';
+    } else if (lower.contains('ab+') || lower.contains('ab positive')) {
+      detectedGroup = 'AB+';
+    } else if (lower.contains('o-') || lower.contains('o negative')) {
       detectedGroup = 'O-';
     } else if (lower.contains('o+') || lower.contains('o positive')) {
       detectedGroup = 'O+';
@@ -143,14 +157,17 @@ class AdminVoiceAiConfigService {
       detectedGroup = 'A-';
     } else if (lower.contains('a+') || lower.contains('a positive')) {
       detectedGroup = 'A+';
-    } else if (lower.contains('b-') || lower.contains('b negative')) {
+    } else if (lower.contains('b-') || lower.contains('b negative') || lower.contains('be negative')) {
       detectedGroup = 'B-';
     } else if (lower.contains('b+') || lower.contains('b positive')) {
       detectedGroup = 'B+';
-    } else if (lower.contains('ab-') || lower.contains('ab negative')) {
-      detectedGroup = 'AB-';
-    } else if (lower.contains('ab+') || lower.contains('ab positive')) {
-      detectedGroup = 'AB+';
+    }
+
+    int units = 1;
+    final unitsMatch = RegExp(r'(\d+)\s*(?:unit|units|bag|bags|bottle|bottles)', caseSensitive: false)
+        .firstMatch(lower);
+    if (unitsMatch != null) {
+      units = int.tryParse(unitsMatch.group(1) ?? '1') ?? 1;
     }
 
     final isUrgent = lower.contains('emergency') ||
@@ -158,20 +175,22 @@ class AdminVoiceAiConfigService {
         lower.contains('trauma') ||
         lower.contains('urgent') ||
         lower.contains('surgery') ||
+        lower.contains('icu') ||
         detectedGroup == 'O-';
 
-    String teluguResponse =
-        'నమస్కారం, బ్లడ్‌నార్మ్స్ రాజమండ్రి ఎమర్జెన్సీ కంట్రోల్ రూమ్. మేము $detectedHospital లో $detectedGroup రక్తం కోసం అర్జెన్సీ గుర్తించాము. దగ్గరలోని డోనర్లకు మరియు బ్లడ్ బ్యాంకులకు అలర్ట్ పంపుతున్నాము. మీరు నిశ్చింతగా ఉండండి.';
-    String englishResponse =
-        'Hello, this is BloodNorms Emergency Control. We have verified the requirement for $detectedGroup blood at $detectedHospital. Search Ring 1 has been initiated with highest priority. Please stay on the line.';
+    final String teluguResponse =
+        'నమస్కారం, బ్లడ్‌నార్మ్స్ ఎమర్జెన్సీ కంట్రోల్ రూమ్. మేము $detectedHospital వద్ద $detectedGroup రక్తం ($units యూనిట్లు) అవసరాన్ని గుర్తించాము. సమీప డోనర్లకు మరియు బ్లడ్ బ్యాంకులకు తక్షణమే అలర్ట్ పంపుతున్నాము.';
+    final String englishResponse =
+        'Hello, this is BloodNorms Emergency Control. We identified a requirement for $units unit(s) of $detectedGroup blood at $detectedHospital and are checking nearby partner blood banks and volunteer donors now.';
 
     return {
       'detected_hospital': detectedHospital,
       'detected_group': detectedGroup,
+      'units': units,
       'urgency_tier': isUrgent ? 'TIER 1 CRITICAL' : 'TIER 2 STANDARD',
       'telugu_response': teluguResponse,
       'english_response': englishResponse,
-      'simulated_at': DateTime.now().toIso8601String(),
+      'evaluated_at': DateTime.now().toIso8601String(),
     };
   }
 }

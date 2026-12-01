@@ -7,7 +7,6 @@
 // ============================================================================
 
 import 'package:device_preview/device_preview.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,17 +19,19 @@ export 'app/app.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Load environment variables if available
-  try {
-    await dotenv.load(fileName: ".env");
-  } catch (_) {}
+  // Load optional compile-time opted-in env file (never bundle secrets in web assets)
+  if (const bool.fromEnvironment('USE_DOTENV', defaultValue: false)) {
+    try {
+      await dotenv.load(fileName: '.env');
+    } catch (_) {}
+  }
 
   // Initialize Supabase client
   await SupabaseService().initialize();
 
   runApp(
     DevicePreview(
-      enabled: const bool.fromEnvironment('DEVICE_PREVIEW', defaultValue: false),
+      enabled: const bool.fromEnvironment('DEVICE_PREVIEW', defaultValue: true),
       defaultDevice: Devices.ios.iPhone13,
       builder: (context) => const ProviderScope(
         child: BloodNormsApp(),

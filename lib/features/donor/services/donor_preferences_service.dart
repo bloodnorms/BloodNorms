@@ -6,6 +6,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../shared/services/location_service.dart';
 import '../../../shared/services/supabase_service.dart';
 
 class DonorPreferencesService {
@@ -16,7 +17,7 @@ class DonorPreferencesService {
 
   SupabaseClient? get _client => SupabaseService().client;
 
-  /// Update donor location and away preferences
+  /// Update donor location, geocoded coordinates, and away preferences
   Future<bool> updateDonorLocationPreferences({
     required String donorId,
     required String city,
@@ -40,11 +41,24 @@ class DonorPreferencesService {
         await client.from('donors').update({
           'city': city,
           'area': area,
-          'travel_radius_km': travelRadiusKm,
+          'travel_radius_km': travelRadiusKm.toInt(),
+          'max_travel_km': travelRadiusKm.toInt(),
           'is_away': isAway,
           'away_reason': awayReason,
           'updated_at': DateTime.now().toIso8601String(),
         }).eq('id', donorId);
+
+        final places = await LocationService.searchPlace('$area, $city');
+        if (places.isNotEmpty) {
+          await client.from('donor_location').upsert({
+            'donor_id': donorId,
+            'home_lat': places.first.lat,
+            'home_lng': places.first.lng,
+            'city': city,
+            'area': area,
+            'max_travel_km': travelRadiusKm.toInt(),
+          }, onConflict: 'donor_id');
+        }
       } catch (e) {
         debugPrint('updateDonorLocationPreferences error: $e');
       }
@@ -64,8 +78,8 @@ class DonorPreferencesService {
     if (localCity != null) {
       return {
         'city': localCity,
-        'area': localArea ?? 'Danavaipeta',
-        'travel_radius_km': localRadius ?? 15.0,
+        'area': localArea ?? '',
+        'travel_radius_km': localRadius ?? 10.0,
         'is_away': localIsAway ?? false,
         'away_reason': localReason,
       };
@@ -81,10 +95,10 @@ class DonorPreferencesService {
             .maybeSingle();
         if (res != null) {
           return {
-            'city': res['city']?.toString() ?? 'Rajahmundry',
-            'area': res['area']?.toString() ?? 'Danavaipeta',
+            'city': res['city']?.toString() ?? '',
+            'area': res['area']?.toString() ?? '',
             'travel_radius_km':
-                (res['travel_radius_km'] as num?)?.toDouble() ?? 15.0,
+                (res['travel_radius_km'] as num?)?.toDouble() ?? 10.0,
             'is_away': res['is_away'] == true,
             'away_reason': res['away_reason']?.toString(),
           };
@@ -93,9 +107,9 @@ class DonorPreferencesService {
     }
 
     return {
-      'city': 'Rajahmundry',
-      'area': 'Danavaipeta',
-      'travel_radius_km': 15.0,
+      'city': '',
+      'area': '',
+      'travel_radius_km': 10.0,
       'is_away': false,
       'away_reason': null,
     };

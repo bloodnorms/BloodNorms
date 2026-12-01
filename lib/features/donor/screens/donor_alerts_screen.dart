@@ -133,7 +133,7 @@ class _DonorAlertsScreenState extends State<DonorAlertsScreen> {
                         Text('No Emergency Alerts Nearby', style: BrandTypography.title2(color: BrandColors.textPrimary)),
                         const SizedBox(height: 6),
                         Text(
-                          'You will be notified immediately when a patient in Rajahmundry needs your blood group.',
+                          'You will be notified immediately when a patient near your location needs your blood group.',
                           style: BrandTypography.caption(color: BrandColors.textSecondary),
                           textAlign: TextAlign.center,
                         ),

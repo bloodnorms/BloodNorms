@@ -25,35 +25,6 @@ class AdminPartnerService {
         debugPrint('getCommunityPartners error: $e');
       }
     }
-    return [
-      {
-        'name': 'Indian Red Cross Society (East Godavari)',
-        'organization_type': 'red_cross',
-        'contact_person': 'District Coordinator',
-        'camps_organized_count': 12,
-        'is_active': true
-      },
-      {
-        'name': 'Rotary Club of Rajahmundry',
-        'organization_type': 'rotary',
-        'contact_person': 'Camp Director',
-        'camps_organized_count': 8,
-        'is_active': true
-      },
-      {
-        'name': 'Lions Club International Godavari',
-        'organization_type': 'lions',
-        'contact_person': 'President',
-        'camps_organized_count': 5,
-        'is_active': true
-      },
-      {
-        'name': 'National Service Scheme (NSS) AU',
-        'organization_type': 'nss',
-        'contact_person': 'Program Officer',
-        'camps_organized_count': 9,
-        'is_active': true
-      },
-    ];
+    return [];
   }
 }

@@ -1,11 +1,13 @@
 // ============================================================================
 // BloodNorms | api/ai-responder.js
-// Conversational AI Emergency Concierge & WhatsApp Interactive Button Engine
+// Unified WhatsApp Concierge:
+// "Hi" -> Choose [Need Blood] or [Become a Donor] -> Full End-to-End Flows
 // ============================================================================
 
 const {
   extractBloodGroup,
-  normalizeLocation,
+  resolveLocation,
+  formatLiveBanksReply,
   getSession,
   saveSession,
   createBloodRequest,
@@ -13,192 +15,312 @@ const {
   resumeSearch,
   parsePatientDetails,
 } = require('./emergency-concierge');
+const { toE164 } = require('./_lib/phone');
+const { parseRole } = require('./_lib/ai-parser');
+const {
+  startDonorRegistration,
+  handleDonorRegistrationTurn,
+} = require('./_lib/donor-registration');
 
-const GREETING_PAYLOAD = {
-  text: `Namaste! 🙏\n\nHi there! I'm Priya from BloodNorms.\nHow can I help you or your loved ones today?\n\nStep 1 of 3: What blood group is needed for the patient?\nTap below or reply with your group (O+, O-, A+, A-, B+, B-, AB+, AB-):`,
+const BLOOD_GROUPS = ['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'];
+
+const ROLE_MENU_PAYLOAD = {
+  text:
+    `Namaste! 🙏 Welcome to *BloodNorms* — Emergency Blood Network.\n━━━━━━━━━━━━━━━━━━━━\n` +
+    `How can we help you today?\n\n` +
+    `1️⃣ *Need Blood* — Find nearest blood banks & alert nearby donors via WhatsApp + Call\n` +
+    `2️⃣ *Become a Donor* — Register your profile in 2 minutes to save lives nearby\n\n` +
+    `📞 *24x7 Emergency Helpline:* ${process.env.EMERGENCY_HELPLINE_PHONE || '+919849497911'}\n\n` +
+    `Tap a button below to begin:`,
   buttons: [
-    { id: 'btn_o_pos', title: 'O+ (Most Common)' },
-    { id: 'btn_b_pos', title: 'B+ (Common)' },
-    { id: 'btn_o_neg', title: 'O- (Universal)' },
+    { id: 'btn_role_need_blood', title: '🩸 Need Blood' },
+    { id: 'btn_role_donor', title: '🤝 Become a Donor' },
   ],
 };
 
-function resolveLocation(locationObj, fallbackText = '') {
-  const lat = locationObj?.latitude ? Number(locationObj.latitude) : null;
-  const lng = locationObj?.longitude ? Number(locationObj.longitude) : null;
-  let name = (locationObj?.name || locationObj?.address || '').trim();
-
-  if (lat && lng) {
-    if (!name || name === 'Your Location') {
-      if (lat >= 17.03 && lat <= 17.09 && lng >= 81.82 && lng <= 81.88) {
-        name = 'Diwancheruvu, Rajahmundry';
-      } else if (lat >= 16.98 && lat <= 17.03 && lng >= 81.75 && lng <= 81.81) {
-        name = 'Danavaipeta / GGH, Rajahmundry';
-      } else {
-        name = `GPS (${lat.toFixed(4)}, ${lng.toFixed(4)}), Rajahmundry`;
-      }
-    }
-    return { name, lat, lng };
-  }
-
-  name = normalizeLocation(fallbackText);
-  if (/diwancheruvu|diwanchervuvu/i.test(name)) return { name: 'Diwancheruvu, Rajahmundry', lat: 17.0481, lng: 81.8421 };
-  if (/danavaipeta/i.test(name)) return { name: 'Danavaipeta, Rajahmundry', lat: 17.0005, lng: 81.7820 };
-  return { name: name || 'Rajahmundry', lat: 17.0005, lng: 81.7800 };
+function buildBloodGroupListPayload(prefixText) {
+  return {
+    text: prefixText,
+    listTitle: 'Choose Blood Group',
+    sectionTitle: 'Blood Groups',
+    listItems: BLOOD_GROUPS.map((g) => ({
+      id: `btn_req_bg_${g}`,
+      title: g,
+      description: `Request urgent ${g} blood`,
+    })),
+  };
 }
 
-async function callOpenRouter(userText, contextHint = '') {
-  const apiKey = process.env.OPENROUTER_API_KEY;
-  if (!apiKey) return null;
-  const model = process.env.OPENROUTER_MODEL || 'nvidia/nemotron-3.5-lightning:free';
-  const prompt = `You are Priya, a polite and caring emergency blood coordinator at BloodNorms in Rajahmundry. ${contextHint} Respond warmly with helpful emojis (🙏, 🩸, 🏥, ✅). Use double line breaks. Keep under 2-3 short sentences. NEVER output URLs.`;
-
-  try {
-    const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${apiKey}`, 'HTTP-Referer': 'https://bloodnorms.vercel.app', 'X-Title': 'BloodNorms', 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model, messages: [{ role: 'system', content: prompt }, { role: 'user', content: userText }], reasoning: { effort: 'none' }, temperature: 0.5, max_tokens: 180 }),
-    });
-    const data = await res.json();
-    return (data.choices?.[0]?.message?.content || '').replace(/https?:\/\/\S+/gi, '').trim();
-  } catch (_) {
-    return null;
-  }
-}
-
-async function handleUserInteraction(messageObj, fromPhone) {
-  const phoneE164 = fromPhone.startsWith('+') ? fromPhone : `+${fromPhone}`;
-  const isLocation = messageObj.type === 'location' || !!messageObj.location;
-
+function extractIncomingTextAndButton(messageObj) {
   let text = '';
   let buttonId = '';
-  if (messageObj.type === 'interactive' && messageObj.interactive?.button_reply) {
-    buttonId = messageObj.interactive.button_reply.id || '';
-    text = messageObj.interactive.button_reply.title || messageObj.interactive.button_reply.id || '';
+
+  if (messageObj.type === 'interactive') {
+    if (messageObj.interactive?.button_reply) {
+      buttonId = messageObj.interactive.button_reply.id || '';
+      text = messageObj.interactive.button_reply.title || '';
+    } else if (messageObj.interactive?.list_reply) {
+      buttonId = messageObj.interactive.list_reply.id || '';
+      text = messageObj.interactive.list_reply.title || '';
+    }
   } else if (typeof messageObj.text === 'string') {
     text = messageObj.text;
   } else if (messageObj.text?.body) {
     text = messageObj.text.body;
   }
-  text = text.trim();
+
+  return { text: text.trim(), buttonId: buttonId.trim() };
+}
+
+async function handleUserInteraction(messageObj, fromPhone) {
+  const phoneE164 = toE164(fromPhone);
+  const sessionKey = `wa:${phoneE164}`;
+  const isLocation = messageObj.type === 'location' || Boolean(messageObj.location);
+  const { text, buttonId } = extractIncomingTextAndButton(messageObj);
   const textUpper = text.toUpperCase();
 
+  // Global opt-out
   if (textUpper === 'STOP' || textUpper === 'ఆపండి' || textUpper === 'रोकें') {
-    return { text: 'BloodNorms: You have been opted out.\n\nReply START anytime to resume life-saving alerts. Take care!' };
+    await saveSession({ sessionKey, channel: 'whatsapp', phone: phoneE164, state: 'opted_out', slots: {} });
+    return { text: 'BloodNorms: You have been opted out.\n\nReply *Hi* or *START* anytime to resume. Take care!' };
   }
 
-  if (buttonId.startsWith('btn_search_stop') || /stop searching|keep stopped|stop donor|found enough|stop search/i.test(textUpper)) {
+  // Requester Search Stop / Resume buttons
+  if (buttonId.startsWith('btn_search_stop_') || /stop searching|keep stopped|found enough/i.test(textUpper)) {
     const reqId = buttonId.replace('btn_search_stop_', '');
     if (reqId) await stopSearch(reqId);
-    await saveSession(phoneE164, 'search_completed', {}, reqId);
+    await saveSession({ sessionKey, channel: 'whatsapp', phone: phoneE164, state: 'search_completed', slots: {}, requestId: reqId || null });
     return {
-      text: `🛑 *Emergency Donor Search Stopped* ✅\n━━━━━━━━━━━━━━━━━━━━\nWe have stopped alerting additional volunteer donors.\n\nAll donors who previously accepted remain confirmed on your Live Radar:\n👉 https://bloodnorms.vercel.app/#/track/${reqId || 'live'}\n\nWishing the patient a safe and speedy recovery! 🙏`,
-      buttons: [{ id: `btn_search_more_${reqId}`, title: '🔍 Search More Donors' }],
+      text:
+        `🛑 *Emergency Donor Search Stopped* ✅\n━━━━━━━━━━━━━━━━━━━━\n` +
+        `We stopped alerting extra donors and cancelled pending calls.\n\n` +
+        `Confirmed donors remain on your Live Radar:\n👉 https://bloodnorms.vercel.app/#/track/${reqId || 'live'}`,
+      buttons: reqId ? [{ id: `btn_search_more_${reqId}`, title: '🔍 Search More' }] : undefined,
     };
   }
 
-  if (buttonId.startsWith('btn_search_more') || /search more|continue searching|search donors|more donors/i.test(textUpper)) {
+  if (buttonId.startsWith('btn_search_more_')) {
     const reqId = buttonId.replace('btn_search_more_', '');
-    if (reqId) await resumeSearch(reqId, 'O+');
-    await saveSession(phoneE164, 'search_active', {}, reqId);
+    if (reqId) await resumeSearch(reqId);
+    await saveSession({ sessionKey, channel: 'whatsapp', phone: phoneE164, state: 'search_active', slots: {}, requestId: reqId || null });
     return {
-      text: `📡 *Emergency Donor Search Resumed!* 🩸\n━━━━━━━━━━━━━━━━━━━━\nExpanding radius to alert more volunteer donors.\n\nLive responses update in real time below:\n👉 https://bloodnorms.vercel.app/#/track/${reqId || 'live'}\n\nStanding by with you! 🙏`,
+      text:
+        `📡 *Emergency Donor Search Resumed!* 🩸\n━━━━━━━━━━━━━━━━━━━━\nExpanding radius to alert more donors by WhatsApp & Call.\n\n` +
+        `👉 https://bloodnorms.vercel.app/#/track/${reqId || 'live'}`,
       buttons: [{ id: `btn_search_stop_${reqId}`, title: '🛑 Stop Searching' }],
     };
   }
 
-  let session = await getSession(phoneE164);
-  const slots = session?.slots || {};
-  const state = session?.state || 'awaiting_blood_group';
+  const session = await getSession(sessionKey);
+  const state = session?.state || 'awaiting_role';
+  const slots = { ...(session?.slots || {}) };
 
-  // 1. WhatsApp Location Pin Intake (Handles location sent at any step!)
+  // Global Reset / Greeting ("Hi", "Hello", "Menu", "Start")
+  const isGreeting = /^(hi|hii+|hello|hey|namaste|నమస్కారం|menu|start|reset)\b/i.test(text);
+  if (isGreeting || (!session && !isLocation && !buttonId)) {
+    await saveSession({ sessionKey, channel: 'whatsapp', phone: phoneE164, state: 'awaiting_role', slots: {} });
+    return ROLE_MENU_PAYLOAD;
+  }
+
+  // Role Switch / Donor Onboarding Flow
+  if (
+    buttonId === 'btn_role_donor' ||
+    parseRole(buttonId || text) === 'become_donor'
+  ) {
+    return startDonorRegistration({ sessionKey, channel: 'whatsapp', phone: phoneE164 });
+  }
+
+  if (state.startsWith('donor_') && state !== 'donor_completed') {
+    return handleDonorRegistrationTurn({
+      session,
+      sessionKey,
+      channel: 'whatsapp',
+      phone: phoneE164,
+      text,
+      buttonId,
+      locationObj: messageObj.location,
+    });
+  }
+
+  // Role Choice: Need Blood
+  if (buttonId === 'btn_role_need_blood' || parseRole(buttonId || text) === 'need_blood') {
+    await saveSession({
+      sessionKey,
+      channel: 'whatsapp',
+      phone: phoneE164,
+      state: 'awaiting_blood_group',
+      slots: { role: 'need_blood' },
+    });
+    return buildBloodGroupListPayload(
+      `🩸 *Emergency Blood Request — Step 1 of 3*\n━━━━━━━━━━━━━━━━━━━━\nWhat *Blood Group* does the patient need?\n\nTap *Choose Blood Group* below or reply with the group (e.g. *O+*, *B+*):`
+    );
+  }
+
+  // If still awaiting_role (and didn't send location or blood group shortcut), prompt role choice clearly
+  const shortcutBg = buttonId.startsWith('btn_req_bg_')
+    ? buttonId.replace('btn_req_bg_', '')
+    : extractBloodGroup(text);
+
+  if (state === 'awaiting_role' && !shortcutBg && !isLocation) {
+    await saveSession({ sessionKey, channel: 'whatsapp', phone: phoneE164, state: 'awaiting_role', slots: {} });
+    return ROLE_MENU_PAYLOAD;
+  }
+
+  // --- NEED BLOOD FLOW ---
+
+  // 1. GPS Location Pin sent mid-conversation
   if (isLocation) {
-    const loc = resolveLocation(messageObj.location, text);
+    const loc = await resolveLocation(messageObj.location, text);
     slots.location = loc;
     if (slots.blood_group) {
-      await saveSession(phoneE164, 'awaiting_choice', slots);
+      await saveSession({ sessionKey, channel: 'whatsapp', phone: phoneE164, state: 'awaiting_choice', slots });
+      const banksText = await formatLiveBanksReply({
+        lat: loc.lat,
+        lng: loc.lng,
+        locName: loc.name,
+        bloodGroup: slots.blood_group,
+      });
       return {
-        text: `🏥 *Nearest Blood Centres Found (${slots.blood_group}) near ${loc.name}:*\n\n1. *Rotary Blood Bank* (3.1 km)\n   📞 +918832462233\n\n2. *Government General Hospital Blood Centre* (6.9 km)\n   📞 +918832471234\n\n👉 *View Live Blood Banks & Map:*\nhttps://bloodnorms.vercel.app/#/banks\n\nWould you like us to automatically call & message volunteer donors nearby?`,
-        buttons: [{ id: 'btn_find_donors', title: '🚀 Find Donors Now' }, { id: 'btn_change_group', title: 'Change Blood Group' }],
-      };
-    } else {
-      await saveSession(phoneE164, 'awaiting_blood_group', slots);
-      return {
-        text: `📍 Location received: *${loc.name}* ✅\n\nStep 1 of 3: What blood group is needed for the patient?\nTap below or reply with your group (O+, O-, A+, A-, B+, B-, AB+, AB-):`,
-        buttons: GREETING_PAYLOAD.buttons,
-      };
-    }
-  }
-
-  const isGreeting = /^(hi|hello|hey|namaste|నమస్కారం|start|reset)\b/i.test(text);
-  if (/change blood group/i.test(text) || isGreeting || (!session && !extractBloodGroup(text))) {
-    await saveSession(phoneE164, 'awaiting_blood_group', {});
-    return GREETING_PAYLOAD;
-  }
-
-  const detectedGroup = extractBloodGroup(text);
-
-  // 2. Blood Group Detection
-  if (detectedGroup) {
-    slots.blood_group = detectedGroup;
-    slots.intent = 'need_blood';
-    if (slots.location?.name) {
-      await saveSession(phoneE164, 'awaiting_choice', slots);
-      return {
-        text: `🏥 *Nearest Blood Centres Found (${detectedGroup}) near ${slots.location.name}:*\n\n1. *Rotary Blood Bank* (3.1 km)\n   📞 +918832462233\n\n2. *Government General Hospital Blood Centre* (6.9 km)\n   📞 +918832471234\n\n👉 *View Live Blood Banks & Map:*\nhttps://bloodnorms.vercel.app/#/banks\n\nWould you like us to automatically call & message volunteer donors nearby?`,
-        buttons: [{ id: 'btn_find_donors', title: '🚀 Find Donors Now' }, { id: 'btn_change_group', title: 'Change Blood Group' }],
+        text: banksText,
+        buttons: [
+          { id: 'btn_find_donors', title: '🚀 Alert Donors Now' },
+          { id: 'btn_change_group', title: 'Change Blood Group' },
+        ],
       };
     }
-    await saveSession(phoneE164, 'awaiting_location', slots);
+    await saveSession({ sessionKey, channel: 'whatsapp', phone: phoneE164, state: 'awaiting_blood_group', slots });
+    return buildBloodGroupListPayload(
+      `📍 Location received: *${loc.name}* ✅\n\n*Step 1 of 3:* Select the required *Blood Group*:`
+    );
+  }
+
+  if (buttonId === 'btn_change_group' || /change blood group/i.test(text)) {
+    delete slots.blood_group;
+    await saveSession({ sessionKey, channel: 'whatsapp', phone: phoneE164, state: 'awaiting_blood_group', slots });
+    return buildBloodGroupListPayload('Please choose the required *Blood Group*:');
+  }
+
+  // 2. Blood Group captured
+  if (shortcutBg && (state === 'awaiting_blood_group' || state === 'awaiting_role' || state === 'awaiting_choice')) {
+    slots.blood_group = shortcutBg;
+    if (slots.location?.lat) {
+      await saveSession({ sessionKey, channel: 'whatsapp', phone: phoneE164, state: 'awaiting_choice', slots });
+      const banksText = await formatLiveBanksReply({
+        lat: slots.location.lat,
+        lng: slots.location.lng,
+        locName: slots.location.name,
+        bloodGroup: shortcutBg,
+      });
+      return {
+        text: banksText,
+        buttons: [
+          { id: 'btn_find_donors', title: '🚀 Alert Donors Now' },
+          { id: 'btn_change_group', title: 'Change Blood Group' },
+        ],
+      };
+    }
+    await saveSession({ sessionKey, channel: 'whatsapp', phone: phoneE164, state: 'awaiting_location', slots });
     return {
-      text: `Got it, *${detectedGroup}* noted! 🩸\n\nStep 2 of 3: Where is the patient located?\n\n📍 *Send Location* (tap 📎 attachment icon → Location)\nor simply type your *Hospital / Area name* (e.g. Diwancheruvu, GGH Rajahmundry, Danavaipeta).`,
+      text:
+        `Got it — *${shortcutBg}* noted! 🩸\n\n` +
+        `*Step 2 of 3 — Patient Hospital / Area:*\n` +
+        `📍 Send your *Location Pin* (tap 📎 → Location)\n` +
+        `or type your *Hospital, City, or 6-digit Pincode* *(e.g. Apollo Hospital Hyderabad or 500033)*.`,
     };
   }
 
   if (state === 'awaiting_blood_group') {
-    const aiAnswer = await callOpenRouter(text);
-    return { text: (aiAnswer ? `${aiAnswer}\n\n` : '') + `Step 1 of 3: Please select or type the required *Blood Group*:`, buttons: GREETING_PAYLOAD.buttons };
+    return buildBloodGroupListPayload('Please select or type the required *Blood Group* (e.g. *O+*, *B+*, *AB-*):');
   }
 
-  // 3. Text Location Intake
-  if (state === 'awaiting_location' || /location|diwancheruvu|diwanchervuvu|ggh|danavaipeta|rajahmundry/i.test(text)) {
-    const loc = resolveLocation(null, text);
-    slots.location = loc;
-    await saveSession(phoneE164, 'awaiting_choice', slots);
-    return {
-      text: `🏥 *Nearest Blood Centres Found (${slots.blood_group || 'O+'}) near ${loc.name}:*\n\n1. *Rotary Blood Bank* (3.1 km)\n   📞 +918832462233\n\n2. *Government General Hospital Blood Centre* (6.9 km)\n   📞 +918832471234\n\n👉 *View Live Blood Banks & Map:*\nhttps://bloodnorms.vercel.app/#/banks\n\nWould you like us to automatically call & message volunteer donors nearby?`,
-      buttons: [{ id: 'btn_find_donors', title: '🚀 Find Donors Now' }, { id: 'btn_change_group', title: 'Change Blood Group' }],
-    };
-  }
-
-  // 4. User Choice: Find Donors
-  if (state === 'awaiting_choice') {
-    if (textUpper === '1' || buttonId === 'btn_find_donors' || /find donors|donor|search|yes|అవును|हाँ/i.test(textUpper)) {
-      await saveSession(phoneE164, 'awaiting_details', slots);
+  // 3. Hospital / Area Text Location Intake
+  if (state === 'awaiting_location') {
+    const loc = await resolveLocation(null, text);
+    if (!loc.resolved || !loc.lat) {
       return {
-        text: `Step 3 of 3: Alerting verified donors near ${slots.location?.name || 'your area'}! 🚨\n\nPlease reply with these 4 quick details in one message:\n\n1. *Patient Name & Age* (e.g. Ramesh, 45)\n2. *Reason for Blood* (e.g. Accident / Surgery)\n3. *Units Needed* (e.g. 2 units)\n4. *Time Required* (e.g. Immediate / 2 hours)\n\n*(Example: Ramesh, 45, Accident surgery, 2 units, immediate)*`,
+        text:
+          `I couldn't locate *"${text}"* accurately. 📍\n\n` +
+          `Please send your *WhatsApp Location Pin* (📎 → Location) or type your *Hospital + City or 6-digit Pincode*:`,
       };
     }
-    return { text: `Understood! You can contact the blood banks listed above directly.\n\nTap below whenever you need to search volunteer donors:`, buttons: [{ id: 'btn_find_donors', title: '🚀 Find Donors Now' }] };
-  }
-
-  // 5. Patient Details & Radar Dispatch
-  if (state === 'awaiting_details') {
-    const details = parsePatientDetails(text);
-    const createdReq = await createBloodRequest(phoneE164, slots, details);
-    const reqId = createdReq ? createdReq.id : 'live-active';
-    slots.request_id = reqId;
-    slots.patient_name = details.name;
-    slots.patient_age = details.age;
-    slots.units = details.units;
-    await saveSession(phoneE164, 'search_active', slots, reqId);
+    slots.location = loc;
+    await saveSession({ sessionKey, channel: 'whatsapp', phone: phoneE164, state: 'awaiting_choice', slots });
+    const banksText = await formatLiveBanksReply({
+      lat: loc.lat,
+      lng: loc.lng,
+      locName: loc.name,
+      bloodGroup: slots.blood_group || 'O+',
+    });
     return {
-      text: `🚨 *EMERGENCY DONOR RADAR ACTIVATED*\n━━━━━━━━━━━━━━━━━━━━\n🩸 *Blood Group:* *${slots.blood_group || 'O+'}* | 📦 *Units:* ${details.units}\n🏥 *Hospital:* ${slots.location?.name || 'Diwancheruvu, Rajahmundry'}\n👤 *Patient:* ${details.name} (${details.age} yrs)\n\n📡 *Live Broadcast Active:*\n• 👥 Verified volunteer donors alerted nearby\n• 🔄 Expanding search radius automatically until confirmed\n• 🛑 Search automatically stops once 3 donors accept\n\n💬 We are currently talking with donors for availability. Please stay by your phone.\n\n📱 *Live Radar & Donor Tracking:*\n👉 https://bloodnorms.vercel.app/#/track/${reqId}`,
-      buttons: [{ id: `btn_search_stop_${reqId}`, title: '🛑 Stop Searching' }],
+      text: banksText,
+      buttons: [
+        { id: 'btn_find_donors', title: '🚀 Alert Donors Now' },
+        { id: 'btn_change_group', title: 'Change Blood Group' },
+      ],
     };
   }
 
-  return { text: `We are monitoring your emergency request! Live Radar:\n👉 https://bloodnorms.vercel.app/#/track/${slots.request_id || 'live'}` };
+  // 4. Confirm Mobilizing Nearby Donors
+  if (state === 'awaiting_choice') {
+    if (
+      buttonId === 'btn_find_donors' ||
+      /find donors|alert donors|donor|search|yes|1|అవును|हाँ/i.test(textUpper)
+    ) {
+      await saveSession({ sessionKey, channel: 'whatsapp', phone: phoneE164, state: 'awaiting_details', slots });
+      return {
+        text:
+          `*Step 3 of 3 — Patient Details* 🚨\n━━━━━━━━━━━━━━━━━━━━\n` +
+          `Near: *${slots.location?.name || 'Hospital'}*\n\n` +
+          `Reply with patient details in one message:\n` +
+          `• *Name, Age, Reason, Units*\n` +
+          `*(Example: Ramesh, 45, Accident surgery, 2 units)*`,
+      };
+    }
+    return {
+      text: 'You can call any blood bank listed above, or tap below whenever you want us to call & message nearby volunteer donors:',
+      buttons: [{ id: 'btn_find_donors', title: '🚀 Alert Donors Now' }],
+    };
+  }
+
+  // 5. Create Real Request & Fire Instant WhatsApp + Twilio Voice Dispatch
+  if (state === 'awaiting_details') {
+    const details = await parsePatientDetails(text);
+    const { created, dispatch } = await createBloodRequest({
+      phone: phoneE164,
+      slots,
+      details,
+      origin: 'whatsapp',
+    });
+
+    const reqId = created ? created.id : 'live-active';
+    const contactedCount = dispatch?.totalContacted ?? 0;
+
+    await saveSession({
+      sessionKey,
+      channel: 'whatsapp',
+      phone: phoneE164,
+      state: 'search_active',
+      slots: { ...slots, request_id: reqId },
+      requestId: created ? created.id : null,
+    });
+
+    const statusHeader = contactedCount > 0
+      ? `• 📲 *${contactedCount} nearby eligible donor(s)* alerted via **WhatsApp + Automated Phone Call**\n• 🔔 Instant alerts enabled on both channels`
+      : `• 📡 *Live request posted* — no registered donors within 30 km of *${slots.location?.name}* right now\n• 🏥 Please call the blood banks listed above and share your Live Radar link with family/local groups`;
+
+    return {
+      text:
+        `🚨 *EMERGENCY RADAR ACTIVATED!* 🩸\n━━━━━━━━━━━━━━━━━━━━\n` +
+        `• 🩸 *Blood Group:* *${slots.blood_group || 'O+'}* (${details.units} unit/s)\n` +
+        `• 🏥 *Hospital:* ${slots.location?.name || 'Hospital'}\n` +
+        `• 👤 *Patient:* ${details.name} (${details.age} yrs)\n\n` +
+        `📡 *Live Status:*\n${statusHeader}\n\n` +
+        `📱 *Live Radar & Donor Tracking:*\n👉 https://bloodnorms.vercel.app/#/track/${reqId}`,
+      buttons: created ? [{ id: `btn_search_stop_${reqId}`, title: '🛑 Stop Searching' }] : undefined,
+    };
+  }
+
+  return ROLE_MENU_PAYLOAD;
 }
 
-module.exports = { handleUserInteraction, resolveLocation };
+module.exports = { handleUserInteraction, ROLE_MENU_PAYLOAD };

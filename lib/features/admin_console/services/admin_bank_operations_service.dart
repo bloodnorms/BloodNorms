@@ -4,6 +4,8 @@
 // ============================================================================
 
 import 'package:flutter/foundation.dart';
+import '../../../shared/constants/app_constants.dart';
+import '../../../shared/services/location_service.dart';
 import '../../../shared/services/supabase_service.dart';
 import 'admin_bank_stock_service.dart';
 
@@ -69,11 +71,21 @@ class AdminBankOperationsService {
     bool is24x7 = true,
     int trustScore = 85,
     String contactPerson = '',
-    double lat = 17.0005,
-    double lng = 81.7800,
+    double? lat,
+    double? lng,
   }) async {
     final client = SupabaseService().client;
     final isInitialized = SupabaseService().isInitialized;
+
+    double effectiveLat = lat ?? AppConstants.defaultLat;
+    double effectiveLng = lng ?? AppConstants.defaultLng;
+    if (lat == null || lng == null) {
+      final places = await LocationService.searchPlace('$address, India');
+      if (places.isNotEmpty) {
+        effectiveLat = places.first.lat;
+        effectiveLng = places.first.lng;
+      }
+    }
 
     if (isInitialized && client != null) {
       try {
@@ -84,8 +96,8 @@ class AdminBankOperationsService {
           'is_24x7': is24x7,
           'trust_score': trustScore,
           'contact_person': contactPerson,
-          'lat': lat,
-          'lng': lng,
+          'lat': effectiveLat,
+          'lng': effectiveLng,
           'bank_type': 'hospital_blood_bank',
           'hours': is24x7 ? '24 Hours' : '8:00 AM - 8:00 PM',
           'created_at': DateTime.now().toIso8601String(),

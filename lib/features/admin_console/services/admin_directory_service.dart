@@ -30,48 +30,7 @@ class AdminDirectoryService {
         debugPrint('getHospitals error: $e');
       }
     }
-    return [
-      {
-        'name': 'Government General Hospital (GGH)',
-        'city': 'Rajahmundry',
-        'district': 'East Godavari',
-        'latitude': 17.0005,
-        'longitude': 81.8040,
-        'is_verified': true,
-        'contact_phone': '+918832442222',
-        'blood_bank_attached': true
-      },
-      {
-        'name': 'Apollo Speciality Hospitals',
-        'city': 'Kakinada',
-        'district': 'Kakinada',
-        'latitude': 16.9891,
-        'longitude': 82.2475,
-        'is_verified': true,
-        'contact_phone': '+918842345678',
-        'blood_bank_attached': true
-      },
-      {
-        'name': 'King George Hospital (KGH)',
-        'city': 'Visakhapatnam',
-        'district': 'Visakhapatnam',
-        'latitude': 17.7042,
-        'longitude': 83.3032,
-        'is_verified': true,
-        'contact_phone': '+918912564891',
-        'blood_bank_attached': true
-      },
-      {
-        'name': 'Government General Hospital',
-        'city': 'Vijayawada',
-        'district': 'NTR',
-        'latitude': 16.5062,
-        'longitude': 80.6480,
-        'is_verified': true,
-        'contact_phone': '+918662578912',
-        'blood_bank_attached': true
-      },
-    ];
+    return [];
   }
 
   /// Get AI voice prompt versions
@@ -114,24 +73,7 @@ class AdminDirectoryService {
         debugPrint('getRequesterProfiles error: $e');
       }
     }
-    return [
-      {
-        'phone': '+919876543210',
-        'full_name': 'K. Satyanarayana',
-        'total_requests': 3,
-        'cancelled_requests': 0,
-        'abuse_score': 0,
-        'is_blocked': false
-      },
-      {
-        'phone': '+919440112233',
-        'full_name': 'R. Venkatesh',
-        'total_requests': 1,
-        'cancelled_requests': 0,
-        'abuse_score': 0,
-        'is_blocked': false
-      },
-    ];
+    return [];
   }
 
   /// Set requester block status

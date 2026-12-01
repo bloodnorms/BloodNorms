@@ -12,6 +12,7 @@ class AppTextField extends StatefulWidget {
   final String hintText;
   final TextEditingController? controller;
   final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
   final TextInputType keyboardType;
   final IconData? prefixIcon;
   final Widget? suffix;
@@ -25,6 +26,7 @@ class AppTextField extends StatefulWidget {
     required this.hintText,
     this.controller,
     this.onChanged,
+    this.onSubmitted,
     this.keyboardType = TextInputType.text,
     this.prefixIcon,
     this.suffix,
@@ -95,6 +97,7 @@ class _AppTextFieldState extends State<AppTextField> {
                     controller: widget.controller,
                     focusNode: _focusNode,
                     onChanged: widget.onChanged,
+                    onSubmitted: widget.onSubmitted,
                     keyboardType: widget.keyboardType,
                     maxLines: widget.maxLines,
                     readOnly: widget.readOnly,
