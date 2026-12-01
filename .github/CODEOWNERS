@@ -1,0 +1,17 @@
+# Code Owners for BloodNorms Open-Source Repository
+# Reviews are automatically requested based on subsystem boundaries.
+
+*                                   @bloodnorms/maintainers
+/api/**                             @bloodnorms/maintainers
+/lib/features/admin_console/**      @bloodnorms/maintainers
+/lib/features/bank_console/**       @bloodnorms/maintainers
+/supabase/migrations/**             @bloodnorms/maintainers
+/LICENSE                            @bloodnorms/maintainers
+/LICENSING.md                       @bloodnorms/maintainers
+/NOTICE                             @bloodnorms/maintainers
+/DCO.md                             @bloodnorms/maintainers
+/TRADEMARKS.md                      @bloodnorms/maintainers
+/THIRD_PARTY_LICENSES.md            @bloodnorms/maintainers
+/SECURITY.md                        @bloodnorms/maintainers
+/.github/**                         @bloodnorms/maintainers
+/AGENTS.md                          @bloodnorms/maintainers

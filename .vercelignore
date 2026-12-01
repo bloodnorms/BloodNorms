@@ -17,5 +17,6 @@ supabase
 docs
 public/vercel.json
 public/.vercel
+public/assets/assets
 *.md
 

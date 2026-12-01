@@ -1,0 +1,44 @@
+BloodNorms — Pan-India Omnichannel Emergency Blood & Donor Coordination Platform
+Copyright (c) 2026 BloodNorms Contributors (https://github.com/bloodnorms/BloodNorms)
+
+This product includes software developed by BloodNorms Contributors,
+dual-licensed under the MIT License (see `LICENSE`) OR the Apache License,
+Version 2.0 (see `LICENSING.md` and https://www.apache.org/licenses/LICENSE-2.0).
+
+Documentation, architecture specifications, and localized conversational
+prompt guides (`*.md` and non-code documentation artifacts) are provided
+under Creative Commons Attribution 4.0 International (CC-BY-4.0) unless
+otherwise stated.
+
+================================================================================
+1. TRADEMARK & OFFICIAL INFRASTRUCTURE NOTICE
+================================================================================
+The names "BloodNorms", the "EMGNCY" application logo & launcher icon mark
+(`assets/branding/EMGNCY.png` and Web/Android/iOS launcher assets), official
+helpline numbers (+91 98494 97911), official WhatsApp Business bot identity
+(+91 90524 93747), and official Voice AI caller ID (+1 570 388 1774) represent
+the upstream deployment only and are NOT granted for commercial endorsement or
+impersonation. See `TRADEMARKS.md` for permissible descriptive, in-app
+attribution, and fork-naming rules.
+
+================================================================================
+2. THIRD-PARTY OPEN-SOURCE & OPEN-DATA NOTICES
+================================================================================
+- OpenStreetMap / Overpass API / Nominatim: Map tiles and pan-India blood bank
+  discovery results © OpenStreetMap contributors, available under the Open
+  Database License (ODbL-1.0) — https://www.openstreetmap.org/copyright.
+- Flutter & Dart SDK packages (`flutter`, `go_router`, `flutter_map`,
+  `supabase_flutter`, `flutter_riverpod`, `latlong2`, `geolocator`, `http`,
+  `intl`, `url_launcher`, `shared_preferences`, `crypto`, `flutter_dotenv`,
+  `cupertino_icons`, `flutter_lints`): attributed per respective upstream
+  MIT, BSD-3-Clause, and Apache-2.0 licenses in `THIRD_PARTY_LICENSES.md`.
+- Database runtime concepts rely on PostgreSQL (PostgreSQL License) and
+  PostGIS (GPL-2.0-or-later server extension invoked via SQL interfaces).
+
+================================================================================
+3. CLINICAL & EMERGENCY COORDINATION DISCLAIMER
+================================================================================
+BloodNorms software facilitates communication and geospatial discovery only.
+Final donor eligibility, blood testing, cross-matching, and transfusion
+decisions rest exclusively with licensed blood banks and attending physicians
+per National Blood Transfusion Council (NBTC) regulations.

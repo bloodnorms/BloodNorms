@@ -7,6 +7,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 class AppConstants {
   static const String appName = 'BloodNorms';
+  static const String brandLogoAsset = 'assets/branding/EMGNCY.png';
   static const String coverageLabel = 'Pan-India Emergency Network';
   static const String defaultCity = 'India';
   static const String supportPhone = '+919849497911';

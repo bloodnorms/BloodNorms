@@ -1,0 +1,55 @@
+name: 🐛 Bug Report
+description: Report a bug in Flutter Web/Mobile, WhatsApp Concierge, Voice AI, Blood Bank Console, Admin Console, or Supabase RPCs
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping improve BloodNorms!
+        **Privacy reminder:** NEVER include real donor/patient phone numbers, OTPs, `.env` keys, or private medical records in screenshots or logs.
+  - type: dropdown
+    id: subsystem
+    attributes:
+      label: Affected Subsystem / Channel
+      options:
+        - Flutter Web / App — Requester Flow (/group -> /live)
+        - Flutter Web / App — Donor Onboarding & Portal (/donor)
+        - Blood Bank Staff Console (/bank)
+        - Executive Admin Command Center (/admin)
+        - WhatsApp Bot Concierge (/api/webhook)
+        - Twilio + Gemini Voice AI (/api/voice-inbound or /api/voice-donor-outbound)
+        - Dispatch & Self-Request Guard (/api/donor-dispatch)
+        - Pan-India Geolocation / OpenStreetMap Overpass
+        - Supabase SQL Schema / Migration / RPC
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened vs What did you expect?
+      description: Describe the exact button clicked, spoken/text phrase entered, error banner shown, and expected outcome.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Navigate to '/...' or message WhatsApp '...'.
+        2. Select '...' / toggle '...'.
+        3. Observe '...'
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment Details (Browser / OS / Language / Sandbox)
+      placeholder: "Chrome / Android / Flutter 3.44.1 / Node 22 / Locale (en|hi|te)"
+  - type: checkboxes
+    id: privacy_check
+    attributes:
+      label: Privacy & Security Confirmation
+      options:
+        - label: I confirm I have redacted all real phone numbers, tokens, and patient PII.
+          required: true

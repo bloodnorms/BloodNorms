@@ -5,6 +5,7 @@
 
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_typography.dart';
+import '../../../shared/widgets/app_brand_logo.dart';
 import 'home_nav_tile.dart';
 import 'language_picker_sheet.dart';
 
@@ -55,14 +56,21 @@ class HomeNavigationDrawer extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  'BloodNorms Navigation',
-                  style: TextStyle(
-                    fontFamily: BrandTypography.fontFamily,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF111827),
-                  ),
+                const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    AppBrandLogo(size: 28, borderRadius: 7),
+                    SizedBox(width: 10),
+                    Text(
+                      'BloodNorms Navigation',
+                      style: TextStyle(
+                        fontFamily: BrandTypography.fontFamily,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF111827),
+                      ),
+                    ),
+                  ],
                 ),
                 IconButton(
                   icon: const Icon(

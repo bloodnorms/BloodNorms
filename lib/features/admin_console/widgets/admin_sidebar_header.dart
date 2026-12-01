@@ -6,6 +6,7 @@
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
+import '../../../shared/widgets/app_brand_logo.dart';
 
 class AdminSidebarHeader extends StatelessWidget {
   final bool isSidebarCompact;
@@ -25,21 +26,7 @@ class AdminSidebarHeader extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
           child: Row(
             children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: BrandColors.primaryAction,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Center(
-                  child: Icon(
-                    Icons.favorite_rounded,
-                    color: Colors.white,
-                    size: 18,
-                  ),
-                ),
-              ),
+              const AppBrandLogo(size: 36, borderRadius: 10),
               if (!isSidebarCompact) ...[
                 const SizedBox(width: 10),
                 const Expanded(

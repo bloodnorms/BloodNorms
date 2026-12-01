@@ -1,0 +1,30 @@
+name: 🌐 Language Localization or Clinical Flow Improvement
+description: Add or improve translations (Hindi, Telugu, or another Indian language) or clinical UX clarity
+title: "[L10n / Clinical]: "
+labels: ["localization", "clinical-ux"]
+body:
+  - type: input
+    id: language
+    attributes:
+      label: Language / Script & Region
+      placeholder: "e.g., Tamil (ta-IN), Kannada (kn-IN), Marathi (mr-IN), Telugu (te-IN) Voice AI"
+    validations:
+      required: true
+  - type: dropdown
+    id: channel
+    attributes:
+      label: Surface Area
+      options:
+        - Flutter UI (`lib/shared/i18n/app_localizations.dart`)
+        - Voice AI Prompts & NLU (`api/_lib/ai-voice-brain.js` / `ai-parser.js` / `twilio.js`)
+        - WhatsApp Interactive Prompts (`api/ai-responder.js` / `donor-registration.js`)
+        - Gender-Aware Clinical Screening Checklist
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Current vs Improved Phrases / Clinical Wording
+      description: Provide natural conversational phrasing suitable for phone calls or clear hospital triage.
+    validations:
+      required: true

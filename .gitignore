@@ -92,5 +92,7 @@ node_modules/
 
 .vercel
 .env*
+!.env.example
+!assets/.env.example
 
 /public/

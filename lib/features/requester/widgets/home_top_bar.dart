@@ -8,6 +8,7 @@ import '../../../shared/constants/app_constants.dart';
 import '../../../shared/i18n/app_localizations.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
+import '../../../shared/widgets/app_brand_logo.dart';
 
 class HomeTopBar extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback onOpenMenu;
@@ -66,21 +67,14 @@ class HomeTopBar extends StatelessWidget implements PreferredSizeWidget {
                   ),
                 ),
 
-                // Center Title: BloodNorms in clean typography
+                // Center Title: EMGNCY Logo + BloodNorms wordmark
                 Expanded(
                   child: Center(
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Container(
-                          width: 8,
-                          height: 8,
-                          margin: const EdgeInsets.only(right: 6),
-                          decoration: const BoxDecoration(
-                            color: BrandColors.statusError,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
+                        const AppBrandLogo(size: 32, borderRadius: 8),
+                        const SizedBox(width: 8),
                         Text(
                           AppConstants.appName,
                           style: const TextStyle(

@@ -59,8 +59,8 @@ jobs:
         run: |
           count=$(ls -1 supabase/migrations/0*.sql | wc -l)
           echo "Found $count SQL migration files."
-          if [ "$count" -lt 23 ]; then
-            echo "Error: Expected at least 23 migrations, found $count"
+          if [ "$count" -lt 24 ]; then
+            echo "Error: Expected at least 24 migrations, found $count"
             exit 1
           fi
           echo "All $count SQL migrations verified."

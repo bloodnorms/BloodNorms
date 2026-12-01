@@ -22,8 +22,8 @@
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="bloodnorms">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="EMGNCY">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
@@ -31,8 +31,68 @@
 
   <title>BloodNorms | Emergency Blood Network</title>
   <link rel="manifest" href="manifest.json">
+  <style>
+    #emgncy-launch-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      transition: opacity 0.28s ease-out;
+    }
+    #emgncy-launch-splash.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    #emgncy-launch-splash img {
+      width: 132px;
+      height: 132px;
+      object-fit: contain;
+    }
+    .emgncy-loader {
+      width: 120px;
+      height: 3px;
+      border-radius: 999px;
+      background: #f3f4f6;
+      overflow: hidden;
+    }
+    .emgncy-loader::after {
+      content: "";
+      display: block;
+      width: 45%;
+      height: 100%;
+      background: #e53935;
+      border-radius: 999px;
+      animation: emgncy-slide 1.05s ease-in-out infinite;
+    }
+    @keyframes emgncy-slide {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(260%); }
+    }
+  </style>
 </head>
 <body>
+  <div id="emgncy-launch-splash" aria-label="Launching BloodNorms">
+    <img src="icons/Icon-192.png" alt="EMGNCY Logo"/>
+    <div class="emgncy-loader"></div>
+  </div>
+  <script>
+    (function () {
+      function hideSplash() {
+        var splash = document.getElementById('emgncy-launch-splash');
+        if (splash) {
+          splash.classList.add('hidden');
+          setTimeout(function () { if (splash.parentNode) splash.parentNode.removeChild(splash); }, 320);
+        }
+      }
+      window.addEventListener('flutter-first-frame', hideSplash);
+      setTimeout(hideSplash, 8000);
+    })();
+  </script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader

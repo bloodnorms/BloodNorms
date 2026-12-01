@@ -1,0 +1,30 @@
+name: ✨ Feature or Architecture Proposal
+description: Propose a new capability, clinical workflow improvement, or backend optimization
+title: "[Proposal]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem Statement & User Impact
+      description: Who benefits (Requester, Donor, Blood Bank Staff, Admin, Self-Hoster) and what gap does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed UX / API / Database Solution
+      description: Describe screens, buttons, WhatsApp/Voice states, API routes, or SQL changes needed.
+    validations:
+      required: true
+  - type: checkboxes
+    id: invariants
+    attributes:
+      label: BloodNorms Safety & Humanitarian Alignment
+      options:
+        - label: Keeps blood coordination 100% free & non-commercial
+          required: true
+        - label: Preserves DPDP Act 2023 privacy (no audio/transcript DB storage, masked phone numbers before accept)
+          required: true
+        - label: Preserves the 4-layer self-request guard and zero 90-day waiting ban
+          required: true

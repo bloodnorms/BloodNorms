@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 🔒 Security Vulnerability (Private Advisory)
+    url: https://github.com/bloodnorms/BloodNorms/security/advisories/new
+    about: Please NEVER open a public issue for security bugs, RLS bypasses, or PII exposure. Report privately here.
+  - name: 📖 Architecture & Self-Hosting Docs
+    url: https://github.com/bloodnorms/BloodNorms/blob/main/README.md
+    about: Complete workflows, Voice/WhatsApp setups, and Supabase migrations (0001-0024).
+  - name: 🆘 Community Support & Emergency Channels
+    url: https://github.com/bloodnorms/BloodNorms/blob/main/SUPPORT.md
+    about: Distinction between software support and live blood emergencies (108 / +91 98494 97911).
