@@ -1,4 +1,4 @@
-# 🩸 BloodNorms — Pan-India Omnichannel Emergency Blood & Donor Coordination Platform
+# 🩸 BloodNorms India Omnichannel Emergency Blood & Donor Coordination Platform
 
 [![Flutter Web & Mobile](https://img.shields.io/badge/Frontend-Flutter%20%2B%20GoRouter%20%2B%20Riverpod-02569B?logo=flutter)](https://flutter.dev)
 [![Backend](https://img.shields.io/badge/Backend-Supabase%20PostgreSQL%20%2B%20PostGIS-3ECF8E?logo=supabase)](https://supabase.com)
