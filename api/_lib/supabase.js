@@ -60,6 +60,46 @@ async function sbRpc(fnName, params = {}) {
 }
 
 /**
+ * Atomically deduplicates an incoming Meta WhatsApp message.id using the unique session_key constraint
+ * so webhook retries never double-dispatch calls or create duplicate blood requests.
+ */
+async function acquireMessageDedupLock(messageId, phone) {
+  if (!messageId) return true;
+  const phoneE164 = toE164(phone) || '+910000000000';
+  const res = await sbFetch('/rest/v1/inbound_sessions?on_conflict=session_key', {
+    method: 'POST',
+    headers: {
+      Prefer: 'resolution=ignore-duplicates,return=representation',
+    },
+    body: {
+      session_key: `wamid:${messageId}`,
+      channel: 'whatsapp',
+      phone_e164: phoneE164,
+      language: 'en',
+      state: 'dedup_wamid',
+      slots: { message_id: String(messageId) },
+      identity_state: 'verified',
+      updated_at: new Date().toISOString(),
+      expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+    },
+  });
+  if (!res.ok) return true;
+  return Array.isArray(res.data) && res.data.length > 0;
+}
+
+/**
+ * Releases a deduplication lock when webhook processing or outbound Meta delivery fails transiently
+ * so Meta webhook retries are allowed to recover cleanly instead of dropping the message.
+ */
+async function releaseMessageDedupLock(messageId) {
+  if (!messageId) return;
+  await sbFetch(
+    `/rest/v1/inbound_sessions?session_key=eq.${encodeURIComponent(`wamid:${messageId}`)}`,
+    { method: 'DELETE', headers: { Prefer: 'return=minimal' } }
+  ).catch(() => {});
+}
+
+/**
  * Fetches an active inbound session by deterministic sessionKey (e.g. wa:+91... or call:CA...).
  */
 async function getSession(sessionKey) {
@@ -89,26 +129,37 @@ async function saveSession({
   ttlMinutes = 60,
 }) {
   const phoneE164 = toE164(phone) || '+910000000000';
+  const safeChannel = ['whatsapp', 'voice_keypad', 'voice_ai'].includes(channel)
+    ? channel
+    : 'whatsapp';
+  const safeLang = ['en', 'te', 'hi'].includes(language) ? language : 'en';
+  const safeIdentity = ['unverified', 'pending_confirm', 'verified'].includes(identityState)
+    ? identityState
+    : 'verified';
   const payload = {
     session_key: sessionKey,
-    channel,
+    channel: safeChannel,
     phone_e164: phoneE164,
-    language,
+    language: safeLang,
     state,
     slots,
-    identity_state: identityState,
+    identity_state: safeIdentity,
     request_id: requestId || null,
     updated_at: new Date().toISOString(),
     expires_at: new Date(Date.now() + ttlMinutes * 60 * 1000).toISOString(),
   };
 
-  return sbFetch('/rest/v1/inbound_sessions?on_conflict=session_key', {
+  const res = await sbFetch('/rest/v1/inbound_sessions?on_conflict=session_key', {
     method: 'POST',
     headers: {
       Prefer: 'resolution=merge-duplicates,return=representation',
     },
     body: payload,
   });
+  if (!res.ok) {
+    console.error('[saveSession] Persist failed:', sessionKey, res.status, res.data);
+  }
+  return res;
 }
 
 /**
@@ -177,6 +228,8 @@ module.exports = {
   sbRpc,
   getSession,
   saveSession,
+  acquireMessageDedupLock,
+  releaseMessageDedupLock,
   logMessageEvent,
   upsertVoiceCall,
 };

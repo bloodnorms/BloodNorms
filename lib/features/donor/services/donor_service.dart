@@ -4,12 +4,14 @@
 // ============================================================================
 
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../shared/constants/app_constants.dart';
 import '../../../shared/models/request_alert_model.dart';
 import '../../../shared/services/supabase_service.dart';
 import 'donor_alert_service.dart';
 import 'donor_preferences_service.dart';
+import 'donor_profile_api_client.dart';
 
 class DonorService {
   static final DonorService _instance = DonorService._internal();
@@ -204,12 +206,45 @@ class DonorService {
     return [];
   }
 
-  /// Update donor active / paused state
-  Future<bool> updateDonorState(String donorId, String state) async {
+  /// Update donor active / paused state across both `state` and `is_away`, and send WhatsApp encouragement when paused
+  Future<bool> updateDonorState(
+    String donorId,
+    String state, {
+    int? pauseDays,
+  }) async {
+    final isPaused = state.toLowerCase() == 'paused';
+    String? pausedUntilIso;
+    if (isPaused && pauseDays != null && pauseDays > 0) {
+      final until = DateTime.now().add(Duration(days: pauseDays));
+      pausedUntilIso =
+          '${until.year.toString().padLeft(4, '0')}-${until.month.toString().padLeft(2, '0')}-${until.day.toString().padLeft(2, '0')}';
+    }
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('donor_is_away_$donorId', isPaused);
+    } catch (_) {}
+
     final client = _client;
     if (client != null) {
       try {
-        await client.from('donors').update({'state': state}).eq('id', donorId);
+        await client.from('donors').update({
+          'state': state,
+          'is_away': isPaused,
+          'away_reason': isPaused
+              ? (pauseDays != null
+                  ? 'paused_${pauseDays}d_app${pausedUntilIso != null ? '|until:$pausedUntilIso' : ''}'
+                  : 'donor_paused_app')
+              : null,
+          'updated_at': DateTime.now().toIso8601String(),
+        }).eq('id', donorId);
+
+        if (isPaused) {
+          DonorProfileApiClient.notifyPauseStatus(
+            donorId: donorId,
+            pauseDays: pauseDays,
+          ).catchError((_) => const DonorProfileApiResult(ok: false, statusCode: 0));
+        }
         return true;
       } catch (e) {
         debugPrint('updateDonorState error: $e');

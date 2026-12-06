@@ -83,8 +83,12 @@ extension SupabaseServiceDonorExtension on SupabaseService {
   Future<List<Map<String, dynamic>>> getExpectedDonors() =>
       DonorService().getExpectedDonors();
 
-  Future<bool> updateDonorState(String donorId, String state) =>
-      DonorService().updateDonorState(donorId, state);
+  Future<bool> updateDonorState(
+    String donorId,
+    String state, {
+    int? pauseDays,
+  }) =>
+      DonorService().updateDonorState(donorId, state, pauseDays: pauseDays);
 
   Future<bool> deleteDonor(String donorId) =>
       DonorService().deleteDonor(donorId);

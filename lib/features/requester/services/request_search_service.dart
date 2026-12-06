@@ -55,6 +55,42 @@ class RequestSearchService {
   }) async {
     final client = _client;
     if (client != null) {
+      if (redactPhone) {
+        try {
+          final maskedRes = await client.rpc('find_nearby_donors_masked', params: {
+            'p_lat': lat,
+            'p_lng': lng,
+            'p_blood_group': bloodGroup,
+            'p_allow_compatible': allowCompatible,
+            'p_radius_km': radiusKm,
+            'p_exclude_phone': excludePhone,
+          });
+          if (maskedRes is List) {
+            return maskedRes.map((item) {
+              final m = Map<String, dynamic>.from(item);
+              final distKm = (m['distance_km'] as num?)?.toDouble() ?? 0.0;
+              final dId = m['donor_id']?.toString() ?? '';
+              return DonorCardModel(
+                id: dId,
+                donorId: dId,
+                firstName: m['first_name']?.toString() ?? 'Donor',
+                bloodGroup: m['blood_group']?.toString() ?? bloodGroup,
+                distanceBand: '${distKm.toStringAsFixed(1)} km',
+                etaMinutes: (distKm * 3.5).round().clamp(5, 90),
+                status: 'queued',
+                isStandby: false,
+                phoneRevealed: false,
+                phone: null,
+                latitude: (m['home_lat'] as num?)?.toDouble(),
+                longitude: (m['home_lng'] as num?)?.toDouble(),
+              );
+            }).toList();
+          }
+        } catch (e) {
+          debugPrint('find_nearby_donors_masked RPC fallback: $e');
+        }
+      }
+
       try {
         final res = await client
             .from('donors')

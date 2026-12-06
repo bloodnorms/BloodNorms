@@ -56,7 +56,13 @@ const STATIC_COPY = {
     reqLocationUnclear:
       "I didn't catch the hospital or city clearly. Could you repeat the hospital name along with the city or pincode?",
     reqPatientName: (place) =>
-      `Okay, I found ${place}. What is the patient's first name so I can alert nearby blood banks and donors right now?`,
+      `Okay, I found ${place}. What is the patient's first name before we review and confirm?`,
+    reqConfirmDispatch: (patientName, bg, units, hospital) =>
+      `Before I alert real volunteer donors for ${patientName}, ${units} unit of ${bg} at ${hospital}: this sends live WhatsApp messages and automated phone calls immediately. If you are only testing or checking, please say Cancel or hang up now — misuse or false alerts can result in strict legal action under Indian rules and permanent blocking. Is this a genuine emergency? Say Yes confirm to proceed, or Cancel to stop.`,
+    reqConfirmClarify: () =>
+      `Please say clearly — say Yes confirm if this is a genuine emergency to alert real donors now, or say Cancel if you are only testing.`,
+    reqCancelledTest:
+      'Understood — I have cancelled this request and no volunteer donors were contacted. Please raise emergency alerts only for genuine patient needs. Take care!',
     noInputBye:
       "I couldn't hear anyone on the line right now. Please call back or say Hi on WhatsApp anytime. Take care!",
     alreadyResponded: (name, channel) =>
@@ -77,6 +83,12 @@ const STATIC_COPY = {
       `Thank you for telling me, ${donorName}. Your safety comes first, so I won't issue a pass today. Take care!`,
     offerConfirmed: (donorName, spacedCode, hospital) =>
       `Awesome, ${donorName} — your Donor Pass for ${hospital} is confirmed! Your code is ${spacedCode}, and details are on your WhatsApp. Thank you!`,
+    offerPriorDonationCheck: (donorName, dateStr) =>
+      `Thank you, ${donorName}. One quick check — our records show a prior donation confirmation on ${dateStr}, which requires a 3-month gap. Did you actually donate then, or was it tapped by mistake or testing?`,
+    offerPriorCheckUnclear: (dateStr) =>
+      `Please tell me clearly — did you donate blood on ${dateStr} by saying Yes I donated, or say No I didn't donate so we can proceed.`,
+    offerPriorDonationWait: (donorName, dateStr, eligibleDate) =>
+      `Thank you for confirming, ${donorName}. Since you donated on ${dateStr}, safety rules require waiting 3 months until ${eligibleDate}. Please rest well and stay healthy!`,
   },
   hi: {
     askRole:
@@ -117,7 +129,13 @@ const STATIC_COPY = {
     reqLocationUnclear:
       'माफ़ कीजिए, अस्पताल या शहर की लोकेशन समझ नहीं आई। कृपया अस्पताल का नाम और शहर फिर से बताइए।',
     reqPatientName: (place) =>
-      `जी, ${place} मिल गया। मरीज़ का पहला नाम बता दीजिए ताकि मैं अभी पास के ब्लड बैंक और डोनर्स को कॉल भेज सकूँ?`,
+      `जी, ${place} मिल गया। विवरण कन्फर्म करने के लिए कृपया मरीज़ का पहला नाम बता दीजिए?`,
+    reqConfirmDispatch: (patientName, bg, units, hospital) =>
+      `${hospital} में ${patientName} के लिए ${units} यूनिट ${bg} की असली डोनर कॉल भेजने से पहले अंतिम पुष्टि: इससे तुरंत लाइव व्हाट्सएप और फोन कॉल अलर्ट जाएँगे। अगर आप सिर्फ़ टेस्टिंग कर रहे हैं, तो कृपया अभी कैंसिल बोलें या कॉल काट दें — गलत या फर्जी इमरजेंसी अलर्ट पर भारतीय नियमों के तहत सख्त कानूनी कार्रवाई और नंबर ब्लॉक किया जा सकता है। क्या यह असली इमरजेंसी है? आगे बढ़ने के लिए हाँ कन्फर्म बोलें, या रोकने के लिए कैंसिल बोलें।`,
+    reqConfirmClarify: () =>
+      `कृपया साफ बताइए — असली डोनर्स को अलर्ट भेजने के लिए बोलिए हाँ कन्फर्म, या सिर्फ़ टेस्टिंग हो तो बोलिए कैंसिल।`,
+    reqCancelledTest:
+      'ठीक है — मैंने यह अनुरोध रद्द कर दिया है और किसी भी डोनर को कोई अलर्ट नहीं भेजा गया है। कृपया केवल असली मरीज़ की ज़रूरत पर ही अलर्ट भेजें। नमस्ते!',
     noInputBye:
       'माफ़ कीजिए, आपकी आवाज़ ठीक से नहीं आ पाई। जब चाहें दोबारा कॉल करें या व्हाट्सएप पर हाय लिखें। नमस्ते!',
     alreadyResponded: (name, channel) =>
@@ -138,6 +156,12 @@ const STATIC_COPY = {
       `ईमानदारी के लिए धन्यवाद ${donorName} जी। आपकी सेहत सबसे पहले है, इसलिए अभी पास नहीं बना रही। अपना ध्यान रखें!`,
     offerConfirmed: (donorName, spacedCode, hospital) =>
       `बधाई हो ${donorName} जी, ${hospital} के लिए आपका डोनर पास पक्का हो गया है! आपका कोड ${spacedCode} है और लोकेशन व्हाट्सएप पर भेज दी है। धन्यवाद!`,
+    offerPriorDonationCheck: (donorName, dateStr) =>
+      `शुक्रिया ${donorName} जी। हमारे रिकॉर्ड में ${dateStr} को आपका पिछला रक्तदान कन्फर्म दिख रहा है, जिसके बाद 3 महीने का अंतर ज़रूरी होता है। क्या आपने सच में तब रक्तदान किया था, या गलती से या टेस्ट के लिए क्लिक हो गया था?`,
+    offerPriorCheckUnclear: (dateStr) =>
+      `कृपया साफ बताइए — अगर आपने ${dateStr} को रक्तदान किया था तो बोलिए हाँ किया था, या बोलिए नहीं किया था ताकि मैं आगे बढ़ सकूँ।`,
+    offerPriorDonationWait: (donorName, dateStr, eligibleDate) =>
+      `कन्फर्म करने के लिए धन्यवाद ${donorName} जी। ${dateStr} को रक्तदान के बाद 3 महीने यानी ${eligibleDate} तक आराम करना ज़रूरी है। अपना ध्यान रखिए!`,
   },
   te: {
     askRole:
@@ -178,7 +202,13 @@ const STATIC_COPY = {
     reqLocationUnclear:
       'క్షమించండి, హాస్పిటల్ లేదా ఊరు స్పష్టంగా అర్థం కాలేదు. హాస్పిటల్ పేరుతో పాటు పట్టణం లేదా పిన్‌కోడ్ మళ్ళీ చెప్పండి.',
     reqPatientName: (place) =>
-      `సరే అండి, ${place} గుర్తించాను. వెంటనే బ్లడ్ బ్యాంకులకు మరియు డోనర్లకు పంపడానికి పేషెంట్ మొదటి పేరు చెప్పగలరా?`,
+      `సరే అండి, ${place} గుర్తించాను. వివరాలు నిర్ధారించడానికి పేషెంట్ మొదటి పేరు చెప్పగలరా?`,
+    reqConfirmDispatch: (patientName, bg, units, hospital) =>
+      `${hospital} లో ${patientName} కోసం ${units} యూనిట్ల ${bg} నిజమైన డోనర్లకు అలర్ట్ పంపే ముందు చివరి నిర్ధారణ: దీనివల్ల వెంటనే లైవ్ వాట్సాప్ మెసేజ్‌లు మరియు ఫోన్ కాల్స్ వెళ్తాయి. మీరు కేవలం టెస్టింగ్ చేస్తుంటే దయచేసి ఇప్పుడే క్యాన్సిల్ చెప్పండి లేదా కాల్ కట్ చేయండి — తప్పుడు లేదా నకిలీ ఎమర్జెన్సీ అలర్ట్లపై భారత చట్టాల ప్రకారం కఠిన చర్యలు మరియు శాశ్వత బ్లాక్ ఉంటాయి. ఇది నిజమైన ఎమర్జెన్సీనా? పంపడానికి అవును కన్ఫర్మ్ చెప్పండి, లేదా ఆపడానికి క్యాన్సిల్ చెప్పండి.`,
+    reqConfirmClarify: () =>
+      `దయచేసి స్పష్టంగా చెప్పండి — నిజమైన ఎమర్జెన్సీ అయితే అవును కన్ఫర్మ్ అని, లేక టెస్టింగ్ అయితే క్యాన్సిల్ అని చెప్పండి.`,
+    reqCancelledTest:
+      'అర్థమైంది అండి — ఈ అభ్యర్థనను రద్దు చేశాను మరియు ఏ డోనర్‌కూ అలర్ట్ పంపలేదు. దయచేసి నిజమైన అత్యవసర పరిస్థితుల్లో మాత్రమే అలర్ట్ ఉపయోగించండి. జాగ్రత్త!',
     noInputBye:
       'క్షమించండి, మీ మాట వినిపించడం లేదు. ఎప్పుడైనా మళ్ళీ కాల్ చేయండి లేదా వాట్సాప్‌లో హాయ్ అని పంపండి. జాగ్రత్త!',
     alreadyResponded: (name, channel) =>
@@ -199,6 +229,12 @@ const STATIC_COPY = {
       `నిజాయితీగా చెప్పినందుకు ధన్యవాదాలు ${donorName} గారు. మీ ఆరోగ్యమే ముఖ్యం కాబట్టి ఇవాళ పాస్ ఇవ్వడం లేదు. జాగ్రత్త!`,
     offerConfirmed: (donorName, spacedCode, hospital) =>
       `చాలా సంతోషం ${donorName} గారు, ${hospital} కోసం మీ డోనర్ పాస్ కన్ఫర్మ్ అయింది! మీ కోడ్ ${spacedCode}, వివరాలు వాట్సాప్‌లో పంపాను. ధన్యవాదాలు!`,
+    offerPriorDonationCheck: (donorName, dateStr) =>
+      `ధన్యవాదాలు ${donorName} గారు. ${dateStr} న మీరు రక్తదానం కన్ఫర్మ్ చేసినట్లు మా రికార్డులో ఉంది, నిబంధన ప్రకారం 3 నెలల గ్యాప్ ఉండాలి. మీరు నిజంగానే ఆరోజు రక్తదానం చేశారా, లేక పొరపాటున లేదా టెస్టింగ్ కోసం క్లిక్ చేశారా?`,
+    offerPriorCheckUnclear: (dateStr) =>
+      `దయచేసి స్పష్టంగా చెప్పండి — మీరు ${dateStr} న రక్తదానం చేశారా అవును చేశాను అని, లేక చేయలేదు అని చెప్పండి.`,
+    offerPriorDonationWait: (donorName, dateStr, eligibleDate) =>
+      `చెప్పినందుకు ధన్యవాదాలు ${donorName} గారు. ${dateStr} న రక్తదానం చేసినందున 3 నెలల తర్వాత ${eligibleDate} వరకు విశ్రాంతి తీసుకోండి. జాగ్రత్త అండి!`,
   },
 };
 

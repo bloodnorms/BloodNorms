@@ -165,6 +165,17 @@ class _DonorProfileScreenState extends State<DonorProfileScreen> {
                   DonorPrivacyCard(
                     onExportData: () => showDonorExportDialog(context, _name),
                   ),
+                  const SizedBox(height: 16),
+                  AppPillButton(
+                    label: 'Edit Name / Group / All Details',
+                    icon: Icons.edit_note_rounded,
+                    variant: AppPillButtonVariant.tonal,
+                    isFullWidth: true,
+                    onPressed: () async {
+                      await context.push('/donor/edit');
+                      _loadProfile();
+                    },
+                  ),
                   const SizedBox(height: 20),
                   AppPillButton(
                     label: 'Delete My Account',

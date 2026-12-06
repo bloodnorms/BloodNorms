@@ -1,6 +1,23 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "cleanUrls": false,
+  "crons": [
+    {
+      "path": "/api/donor-profile?action=run_5day_checkin",
+      "schedule": "30 4 * * *"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(index\\.html|flutter_bootstrap\\.js|flutter_service_worker\\.js)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        }
+      ]
+    }
+  ],
   "rewrites": [
     {
       "source": "/((?!api/).*)",

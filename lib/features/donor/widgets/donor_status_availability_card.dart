@@ -13,11 +13,15 @@ import 'donor_pause_sheet.dart';
 class DonorStatusAvailabilityCard extends StatelessWidget {
   final bool isAvailable;
   final ValueChanged<bool> onToggleAvailability;
+  final ValueChanged<int>? onPauseWithDuration;
+  final String? donorBloodGroup;
 
   const DonorStatusAvailabilityCard({
     super.key,
     required this.isAvailable,
     required this.onToggleAvailability,
+    this.onPauseWithDuration,
+    this.donorBloodGroup,
   });
 
   @override
@@ -60,6 +64,8 @@ class DonorStatusAvailabilityCard extends StatelessWidget {
                     showDonorPauseSheet(
                       context,
                       onToggleAvailability: onToggleAvailability,
+                      onPauseWithDuration: onPauseWithDuration,
+                      donorBloodGroup: donorBloodGroup,
                     );
                   } else {
                     onToggleAvailability(true);

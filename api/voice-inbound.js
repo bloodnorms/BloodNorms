@@ -12,6 +12,7 @@ const {
   parseRole,
   parseNumber,
   parseLanguageChoice,
+  parseYesNo,
   cleanSpokenName,
   isQuestionOrConditional,
 } = require('./_lib/ai-parser');
@@ -43,9 +44,97 @@ function voiceHintsForRequestState(state) {
       return '1, 2, 3, 4, 5, one unit, two units, three units';
     case 'req_location':
       return 'Apollo, KIMS, hospital, Hyderabad, Visakhapatnam, Vizag, Vijayawada, Rajahmundry, Bengaluru, Chennai, Mumbai, Delhi, pincode';
+    case 'req_confirm_dispatch':
+      return 'yes confirm, genuine emergency, cancel, testing, stop, అవును కన్ఫర్మ్, క్యాన్సిల్, हाँ कन्फर्म, कैंसिल';
     default:
       return '';
   }
+}
+
+const VOICE_CANCEL_OR_TEST_RE =
+  /\b(cancel|cancelled|stop|test|testing|tested|just\s+test|checking|just\s+checking|trial|trail|demo|mistake|prank|fake|don'?t\s+send|do\s+not\s+send|not\s+real|not\s+genuine|abort|వద్దు|క్యాన్సిల్|రద్దు|టెస్ట్|నకిలీ|टెస్ट|कैंसिल|रद्द|नहीं|मत\s+भेजो|रुको)\b/i;
+
+async function finalizeVoiceEmergencyRequest({
+  res,
+  sessionKey,
+  callSid,
+  effectivePhone,
+  slots,
+  lang,
+}) {
+  const details = {
+    name: slots.patient_name || 'Patient',
+    units: slots.units || 1,
+    age: 35,
+    hospital: slots.location?.name || slots.hospital_raw || 'Hospital',
+    reason: 'Emergency voice request',
+    urgency: 'now',
+  };
+
+  const [{ created, dispatch }, nearestSpeech] = await Promise.all([
+    createBloodRequest({ phone: effectivePhone, slots, details, origin: 'voice' }),
+    formatLiveBanksReply({
+      lat: slots.location?.lat,
+      lng: slots.location?.lng,
+      locName: slots.location?.name || 'your area',
+      bloodGroup: slots.blood_group || 'O+',
+      isVoice: true,
+    }),
+  ]);
+
+  if (!created) {
+    const helpline = process.env.EMERGENCY_HELPLINE_PHONE || '+919849497911';
+    const errMsg = await localizeVoiceAnnouncement(
+      `I am sorry — our emergency system hit a temporary error saving this request. Please message Hi on our WhatsApp number or call our helpline at ${helpline} right away.`,
+      lang
+    );
+    return sendTwiml(res, hangupTwiml(errMsg, lang));
+  }
+
+  const reqId = created.id;
+  const count = dispatch?.totalContacted || 0;
+
+  await Promise.all([
+    saveSession({
+      sessionKey,
+      channel: 'voice_ai',
+      phone: effectivePhone,
+      state: 'search_active',
+      slots: { ...slots, request_id: reqId },
+      requestId: created.id,
+      language: lang,
+    }),
+    upsertVoiceCall({
+      callSid,
+      phone: effectivePhone,
+      direction: 'inbound',
+      language: lang,
+      outcome: 'request_created',
+      meta: { request_id: reqId, donors_contacted: count },
+    }).catch(() => {}),
+  ]);
+
+  sendWhatsAppMessage(toWhatsAppDigits(effectivePhone), {
+    text:
+      `🚨 *VOICE EMERGENCY REQUEST LIVE!* 🩸\n━━━━━━━━━━━━━━━━━━━━\n` +
+      `• 🩸 *Blood Group:* *${slots.blood_group || 'O+'}* (${details.units} unit/s)\n` +
+      `• 🏥 *Location:* ${details.hospital}\n` +
+      `• 📲 *${count} nearby verified donor(s)* are being alerted via **WhatsApp + AI Phone Call** right now.\n\n` +
+      `📱 *Live Tracking & Accepted Donors:*\n👉 https://bloodnorms.vercel.app/#/track/${reqId}`,
+    buttons: [{ id: `btn_search_stop_${reqId}`, title: '🛑 Stop Searching' }],
+    eventType: 'voice_requester_summary',
+  }).catch(() => {});
+
+  const donorMsg =
+    count > 0
+      ? `We have just alerted ${count} nearby verified donors via both WhatsApp and automated AI phone calls.`
+      : 'We have posted your emergency request on the BloodNorms live network.';
+
+  const englishFinale =
+    `Emergency request activated for ${details.name}: ${slots.blood_group}, ${details.units} unit near ${details.hospital}. ${nearestSpeech} ${donorMsg} I have sent your live tracking link to your WhatsApp right now. Take care and stay strong!`;
+  const spokenFinale = await localizeVoiceAnnouncement(englishFinale, lang);
+
+  return sendTwiml(res, hangupTwiml(spokenFinale, lang));
 }
 
 function parseBody(req) {
@@ -63,6 +152,17 @@ function pushHistory(slots, role, text) {
   const clean = String(text || '').trim();
   if (!clean) return;
   slots.history = [...(Array.isArray(slots.history) ? slots.history : []), { role, text: clean }].slice(-6);
+}
+
+async function replyAlreadyRegisteredDonorVoice(res, donor, lang, directAnswer = null) {
+  const dName = donor.first_name || donor.full_name || 'Friend';
+  const dBg = donor.blood_group || 'blood';
+  const dCity = donor.city || donor.area || 'your area';
+  const msg = await localizeVoiceAnnouncement(
+    `Namaste ${dName}, good news — your number is already registered in BloodNorms as a ${dBg} donor in ${dCity}. You can update your location anytime by saying Hi on WhatsApp. Take care!`,
+    lang
+  );
+  return sendTwiml(res, hangupTwiml(mergeAnswerAndNextPrompt(directAnswer, msg), lang));
 }
 
 module.exports = async (req, res) => {
@@ -237,6 +337,9 @@ module.exports = async (req, res) => {
           outcome: 'in_progress',
         }).catch(() => {}),
       ]);
+      if (start.alreadyRegistered && start.donor) {
+        return replyAlreadyRegisteredDonorVoice(res, start.donor, lang, aiLangTurn?.directAnswer);
+      }
       const p = mergeAnswerAndNextPrompt(aiLangTurn?.directAnswer, start.voicePrompt);
       return sendTwiml(
         res,
@@ -290,7 +393,7 @@ module.exports = async (req, res) => {
           actionUrl: selfActionUrl,
           promptText: combined,
           lang,
-          speechTimeout: nextState === 'req_blood_group' || nextState === 'req_units' ? '1' : 'auto',
+          speechTimeout: '1',
           hints: voiceHintsForRequestState(nextState),
         })
       );
@@ -352,6 +455,9 @@ module.exports = async (req, res) => {
         phone: callerPhone,
         lang,
       });
+      if (start.alreadyRegistered && start.donor) {
+        return replyAlreadyRegisteredDonorVoice(res, start.donor, lang, turn?.directAnswer);
+      }
       return sendTwiml(
         res,
         gatherTwiml({
@@ -410,7 +516,7 @@ module.exports = async (req, res) => {
           actionUrl: selfActionUrl,
           promptText: combined,
           lang,
-          speechTimeout: nextState === 'req_blood_group' || nextState === 'req_units' ? '1' : 'auto',
+          speechTimeout: '1',
           hints: voiceHintsForRequestState(nextState),
         })
       );
@@ -465,7 +571,13 @@ module.exports = async (req, res) => {
   }
 
   // 6. Need Blood Branch — Conversational Extraction with full active listening & corrections
-  if (state === 'req_blood_group' || state === 'req_units' || state === 'req_location' || state === 'req_patient_name') {
+  if (
+    state === 'req_blood_group' ||
+    state === 'req_units' ||
+    state === 'req_location' ||
+    state === 'req_patient_name' ||
+    state === 'req_callback_phone'
+  ) {
     const wordCount = rawInput.split(/\s+/).filter(Boolean).length;
     const askedQ = isQuestionOrConditional(rawInput);
     const quickBg = state === 'req_blood_group' && !askedQ && wordCount <= 6 ? parseBloodGroup(rawInput, false) : null;
@@ -587,71 +699,190 @@ module.exports = async (req, res) => {
       );
     }
 
-    // All slots collected -> Create Real Request & Fire Instant WhatsApp + AI Calls!
-    const details = {
-      name: slots.patient_name || 'Patient',
-      units: slots.units || 1,
-      age: 35,
-      hospital: slots.location?.name || slots.hospital_raw || 'Hospital',
-      reason: 'Emergency voice request',
-      urgency: 'now',
-    };
+    // Withheld / blocked Caller ID protection: ask for a real 10-digit callback number before confirming dispatch
+    if (state === 'req_callback_phone' && rawInput) {
+      const digits = rawInput.replace(/\D/g, '');
+      const mPhone = digits.match(/([6-9]\d{9})(?!\d)/);
+      if (mPhone) {
+        slots.callback_phone = `+91${mPhone[1]}`;
+      }
+    }
+    const effectivePhone =
+      slots.callback_phone || (callerPhone !== '+910000000000' ? callerPhone : '');
+    if (!effectivePhone) {
+      const cbPrompt = await localizeVoiceAnnouncement(
+        'Your caller number was hidden. Please tell me your 10-digit mobile number so confirming donors can contact your family directly.',
+        lang
+      );
+      pushHistory(slots, 'priya', cbPrompt);
+      await saveSession({ sessionKey, channel: 'voice_ai', phone: callerPhone, state: 'req_callback_phone', slots, language: lang });
+      return sendTwiml(
+        res,
+        gatherTwiml({
+          actionUrl: `${selfActionUrl}?retry=${isTimeoutRedirect ? retry + 1 : 0}`,
+          promptText: cbPrompt,
+          lang,
+          speechTimeout: '1',
+        })
+      );
+    }
 
-    const [{ created, dispatch }, nearestSpeech] = await Promise.all([
-      createBloodRequest({ phone: callerPhone, slots, details, origin: 'voice' }),
-      formatLiveBanksReply({
-        lat: slots.location?.lat,
-        lng: slots.location?.lng,
-        locName: slots.location?.name || 'your area',
-        bloodGroup: slots.blood_group || 'O+',
-        isVoice: true,
-      }),
-    ]);
-
-    const reqId = created?.id || 'live';
-    const count = dispatch?.totalContacted || 0;
-
-    await Promise.all([
-      saveSession({
+    // All slots + phone collected -> Ask Final Genuine-Emergency Warning Gate BEFORE Alerting Live Donors!
+    if (!slots.dispatch_confirmed) {
+      const hospName = slots.location?.name || slots.hospital_raw || 'Hospital';
+      const confirmPrompt = copy.reqConfirmDispatch(
+        slots.patient_name || 'the patient',
+        slots.blood_group || 'O+',
+        slots.units || 1,
+        hospName
+      );
+      pushHistory(slots, 'priya', confirmPrompt);
+      await saveSession({
         sessionKey,
         channel: 'voice_ai',
         phone: callerPhone,
-        state: 'search_active',
-        slots: { ...slots, request_id: reqId },
-        requestId: created?.id || null,
+        state: 'req_confirm_dispatch',
+        slots,
         language: lang,
-      }),
-      upsertVoiceCall({
+      });
+      return sendTwiml(
+        res,
+        gatherTwiml({
+          actionUrl: `${selfActionUrl}?retry=${isTimeoutRedirect ? retry + 1 : 0}`,
+          promptText: confirmPrompt,
+          lang,
+          speechTimeout: '1',
+          hints: voiceHintsForRequestState('req_confirm_dispatch'),
+        })
+      );
+    }
+
+    return finalizeVoiceEmergencyRequest({
+      res,
+      sessionKey,
+      callSid,
+      effectivePhone,
+      slots,
+      lang,
+    });
+  }
+
+  // 7. Final Voice Genuine-Emergency Warning Confirmation Gate
+  if (state === 'req_confirm_dispatch') {
+    if (!rawInput) {
+      const clarifyPrompt = copy.reqConfirmClarify();
+      pushHistory(slots, 'priya', clarifyPrompt);
+      await saveSession({ sessionKey, channel: 'voice_ai', phone: callerPhone, state: 'req_confirm_dispatch', slots, language: lang });
+      return sendTwiml(
+        res,
+        gatherTwiml({
+          actionUrl: `${selfActionUrl}?retry=${isTimeoutRedirect ? retry + 1 : 0}`,
+          promptText: clarifyPrompt,
+          lang,
+          speechTimeout: '1',
+          hints: voiceHintsForRequestState('req_confirm_dispatch'),
+        })
+      );
+    }
+
+    const hasCancelWords = VOICE_CANCEL_OR_TEST_RE.test(rawInput);
+    const yn = parseYesNo(rawInput);
+    const explicitYes =
+      !hasCancelWords &&
+      (yn === true || /\b(yes|confirm|confirmed|genuine|real|proceed|send|1|అవును|కన్ఫర్మ్|हाँ|कन्फर्म)\b/i.test(rawInput));
+
+    if (hasCancelWords || yn === false) {
+      await Promise.all([
+        saveSession({ sessionKey, channel: 'voice_ai', phone: callerPhone, state: 'awaiting_role', slots: {}, language: lang }),
+        upsertVoiceCall({
+          callSid,
+          phone: callerPhone,
+          direction: 'inbound',
+          language: lang,
+          outcome: 'cancelled_test_req',
+        }).catch(() => {}),
+      ]);
+      return sendTwiml(res, hangupTwiml(copy.reqCancelledTest, lang));
+    }
+
+    if (explicitYes) {
+      const effectivePhone =
+        slots.callback_phone || (callerPhone !== '+910000000000' ? callerPhone : '');
+      if (!effectivePhone) {
+        const cbPrompt = await localizeVoiceAnnouncement(
+          'Please tell me your 10-digit mobile number before I dispatch alerts.',
+          lang
+        );
+        await saveSession({ sessionKey, channel: 'voice_ai', phone: callerPhone, state: 'req_callback_phone', slots, language: lang });
+        return sendTwiml(res, gatherTwiml({ actionUrl: selfActionUrl, promptText: cbPrompt, lang, speechTimeout: '1' }));
+      }
+      slots.dispatch_confirmed = true;
+      return finalizeVoiceEmergencyRequest({
+        res,
+        sessionKey,
         callSid,
-        phone: callerPhone,
-        direction: 'inbound',
-        language: lang,
-        outcome: 'request_created',
-        meta: { request_id: reqId, donors_contacted: count },
-      }).catch(() => {}),
-    ]);
+        effectivePhone,
+        slots,
+        lang,
+      });
+    }
 
-    sendWhatsAppMessage(toWhatsAppDigits(callerPhone), {
-      text:
-        `🚨 *VOICE EMERGENCY REQUEST LIVE!* 🩸\n━━━━━━━━━━━━━━━━━━━━\n` +
-        `• 🩸 *Blood Group:* *${slots.blood_group || 'O+'}* (${details.units} unit/s)\n` +
-        `• 🏥 *Location:* ${details.hospital}\n` +
-        `• 📲 *${count} nearby verified donor(s)* are being alerted via **WhatsApp + AI Phone Call** right now.\n\n` +
-        `📱 *Live Tracking & Accepted Donors:*\n👉 https://bloodnorms.vercel.app/#/track/${reqId}`,
-      buttons: created ? [{ id: `btn_search_stop_${reqId}`, title: '🛑 Stop Searching' }] : undefined,
-      eventType: 'voice_requester_summary',
-    }).catch(() => {});
+    const turn = await converseVoiceTurn({
+      mode: 'emergency_blood_request',
+      step: 'req_confirm_dispatch',
+      lang,
+      userSpeech: rawInput,
+      slots,
+      history: slots.history,
+      contextSummary: 'Caller is at the final warning gate before alerting real volunteer donors. If they say they are testing or want to cancel, set intent="decline". Only set intent="accept" if they clearly confirm a real patient emergency.',
+      defaultReply: copy.reqConfirmClarify(),
+    });
+    if (turn?.detectedLang) {
+      lang = turn.detectedLang;
+      copy = getCopy(lang);
+    }
 
-    const donorMsg =
-      count > 0
-        ? `We have just alerted ${count} nearby verified donors via both WhatsApp and automated AI phone calls.`
-        : 'We have posted your emergency request on the BloodNorms live network.';
+    if (turn?.ai?.intent === 'decline') {
+      await Promise.all([
+        saveSession({ sessionKey, channel: 'voice_ai', phone: callerPhone, state: 'awaiting_role', slots: {}, language: lang }),
+        upsertVoiceCall({
+          callSid,
+          phone: callerPhone,
+          direction: 'inbound',
+          language: lang,
+          outcome: 'cancelled_test_req',
+        }).catch(() => {}),
+      ]);
+      return sendTwiml(res, hangupTwiml(copy.reqCancelledTest, lang));
+    }
 
-    const englishFinale =
-      `Emergency request activated for ${details.name}: ${slots.blood_group}, ${details.units} unit near ${details.hospital}. ${nearestSpeech} ${donorMsg} I have sent your live tracking link to your WhatsApp right now. Take care and stay strong!`;
-    const spokenFinale = await localizeVoiceAnnouncement(englishFinale, lang);
+    if (turn?.ai?.intent === 'accept' && !VOICE_CANCEL_OR_TEST_RE.test(rawInput)) {
+      const effectivePhone =
+        slots.callback_phone || (callerPhone !== '+910000000000' ? callerPhone : '');
+      slots.dispatch_confirmed = true;
+      return finalizeVoiceEmergencyRequest({
+        res,
+        sessionKey,
+        callSid,
+        effectivePhone,
+        slots,
+        lang,
+      });
+    }
 
-    return sendTwiml(res, hangupTwiml(spokenFinale, lang));
+    const clarifyPrompt = mergeAnswerAndNextPrompt(turn?.directAnswer, copy.reqConfirmClarify());
+    pushHistory(slots, 'priya', clarifyPrompt);
+    await saveSession({ sessionKey, channel: 'voice_ai', phone: callerPhone, state: 'req_confirm_dispatch', slots, language: lang });
+    return sendTwiml(
+      res,
+      gatherTwiml({
+        actionUrl: `${selfActionUrl}?retry=${isTimeoutRedirect ? retry + 1 : 0}`,
+        promptText: clarifyPrompt,
+        lang,
+        speechTimeout: '1',
+        hints: voiceHintsForRequestState('req_confirm_dispatch'),
+      })
+    );
   }
 
   return sendTwiml(res, hangupTwiml(copy.noInputBye, lang));

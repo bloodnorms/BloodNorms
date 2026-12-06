@@ -6,7 +6,11 @@
 const { handleUserInteraction } = require('./ai-responder');
 const { handleDonorResponse } = require('./donor-dispatch');
 const { sendWhatsAppMessage } = require('./whatsapp-sender');
-const { logMessageEvent } = require('./_lib/supabase');
+const {
+  logMessageEvent,
+  acquireMessageDedupLock,
+  releaseMessageDedupLock,
+} = require('./_lib/supabase');
 
 module.exports = async (req, res) => {
   // 1. Meta Webhook Verification Handshake (GET)
@@ -57,8 +61,14 @@ module.exports = async (req, res) => {
       const msgText =
         message.interactive?.button_reply?.title ||
         message.interactive?.list_reply?.title ||
+        message.button?.text ||
         message.text?.body ||
         message.type;
+
+      const isFirstDelivery = await acquireMessageDedupLock(message.id, from);
+      if (!isFirstDelivery) {
+        return res.status(200).json({ status: 'duplicate_ignored', messageId: message.id, from });
+      }
 
       await logMessageEvent({
         channel: 'whatsapp',
@@ -72,16 +82,26 @@ module.exports = async (req, res) => {
       // 1. Check if incoming reply is for an active Emergency Donor Alert
       const donorReply = await handleDonorResponse(from, message);
       if (donorReply) {
-        await sendWhatsAppMessage(from, { ...donorReply, eventType: 'donor_response_ack' });
+        const sendRes = await sendWhatsAppMessage(from, { ...donorReply, eventType: 'donor_response_ack' });
+        if (sendRes && sendRes.ok === false && sendRes.errorCode !== 'not_configured') {
+          await releaseMessageDedupLock(message.id);
+        }
         return res.status(200).json({ status: 'donor_handled', from });
       }
 
       // 2. Route to Unified Role Selector / Blood Request / Donor Onboarding Engine
       const reply = await handleUserInteraction(message, from);
-      await sendWhatsAppMessage(from, { ...reply, eventType: 'concierge_reply' });
+      const sendRes = await sendWhatsAppMessage(from, { ...reply, eventType: 'concierge_reply' });
+      if (sendRes && sendRes.ok === false && sendRes.errorCode !== 'not_configured') {
+        await releaseMessageDedupLock(message.id);
+      }
 
       return res.status(200).json({ status: 'success', from });
     } catch (err) {
+      const failedMsgId = req.body?.entry?.[0]?.changes?.[0]?.value?.messages?.[0]?.id;
+      if (failedMsgId) {
+        await releaseMessageDedupLock(failedMsgId).catch(() => {});
+      }
       console.error('[WhatsApp Webhook] Error processing event:', err);
       if (!res.headersSent) {
         return res.status(200).json({ status: 'error_logged' });

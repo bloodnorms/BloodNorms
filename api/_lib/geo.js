@@ -137,13 +137,15 @@ async function resolveLocation(locationObj, fallbackText = '') {
   if (Number.isFinite(lat) && Number.isFinite(lng) && lat !== 0 && lng !== 0) {
     let area = rawName || '';
     let city = '';
-    if (!rawName || rawName === 'Your Location') {
+    if (!rawName || rawName === 'Your Location' || !city) {
       const rev = await reverseGeocode(lat, lng);
       if (rev) {
-        rawName = rev.name;
-        area = rev.area;
+        if (!rawName || rawName === 'Your Location') {
+          rawName = rev.name;
+        }
+        area = area && area !== 'Your Location' ? area : rev.area;
         city = rev.city;
-      } else {
+      } else if (!rawName) {
         rawName = `GPS (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
       }
     }

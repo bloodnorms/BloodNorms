@@ -12,6 +12,149 @@ const { sendWhatsAppMessage } = require('./whatsapp-sender');
 
 const MAX_ACTIVE_DONORS_TARGET = 3;
 const WAVE_FANOUT_LIMIT = 5;
+const AUTO_WAVE_CONTACT_CAP = 15;
+const REQUEST_STALE_EXPIRY_MS = 6 * 60 * 60 * 1000;
+const DONATION_COOLDOWN_DAYS = 90;
+let lastStaleSweepMs = 0;
+
+function formatDisplayDate(dateInput) {
+  if (!dateInput) return '';
+  const d = new Date(dateInput);
+  if (Number.isNaN(d.getTime())) return String(dateInput);
+  return d.toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Asia/Kolkata',
+  });
+}
+
+function addDaysFormatted(dateInput, days = DONATION_COOLDOWN_DAYS) {
+  const base = dateInput ? new Date(dateInput) : new Date();
+  if (Number.isNaN(base.getTime())) return '';
+  return formatDisplayDate(new Date(base.getTime() + days * 24 * 60 * 60 * 1000));
+}
+
+function isWithinCooldownDays(dateInput, days = DONATION_COOLDOWN_DAYS) {
+  if (!dateInput) return false;
+  const ts = new Date(dateInput).getTime();
+  if (Number.isNaN(ts)) return false;
+  const cutoffMs = Date.now() - days * 24 * 60 * 60 * 1000;
+  return ts >= cutoffMs;
+}
+
+/**
+ * Checks whether a donor has a recorded/confirmed donation or prior emergency confirmation within the last 90 days
+ * (excluding any current contact row or earlier rows explicitly marked `user_reported_no_donation: true`).
+ */
+async function getRecentDonationHistory(donor, excludeContactId = null) {
+  if (!donor?.id) return null;
+
+  const priorRes = await sbFetch(
+    `/rest/v1/request_contacts?donor_id=eq.${encodeURIComponent(donor.id)}&status=in.(donated,accepted,on_the_way,arrived)&order=created_at.desc&limit=10&select=id,request_id,status,donated_at,accepted_at,decided_at,created_at,answers_json,requests(hospital_name,blood_group)`
+  );
+  const rows = priorRes.ok && Array.isArray(priorRes.data) ? priorRes.data : [];
+
+  const recentContact = rows.find((c) => {
+    if (excludeContactId && c.id === excludeContactId) return false;
+    if (c.answers_json && c.answers_json.user_reported_no_donation === true) return false;
+    const evTs = c.donated_at || c.accepted_at || c.decided_at || c.created_at;
+    return isWithinCooldownDays(evTs, DONATION_COOLDOWN_DAYS);
+  });
+
+  const donorDateValid = isWithinCooldownDays(donor.last_donation_date, DONATION_COOLDOWN_DAYS);
+  if (!donorDateValid && !recentContact) return null;
+
+  const contactTs = recentContact
+    ? recentContact.donated_at || recentContact.accepted_at || recentContact.decided_at || recentContact.created_at
+    : null;
+  const donorDateIso = donorDateValid ? new Date(donor.last_donation_date).toISOString() : null;
+
+  let chosenIso = donorDateIso || contactTs;
+  if (donorDateIso && contactTs && new Date(contactTs).getTime() > new Date(donorDateIso).getTime()) {
+    chosenIso = contactTs;
+  }
+
+  return {
+    hasRecent: true,
+    kind: donorDateValid || recentContact?.status === 'donated' ? 'donated' : 'confirmed',
+    eventDateIso: chosenIso,
+    formattedDate: formatDisplayDate(chosenIso),
+    eligibleDate: addDaysFormatted(chosenIso, DONATION_COOLDOWN_DAYS),
+    hospitalName: recentContact?.requests?.hospital_name || null,
+    priorContactId: recentContact?.id || null,
+  };
+}
+
+/**
+ * Records an explicit user-confirmed prior donation date on public.donors when they tap "Yes, I Donated".
+ */
+async function recordConfirmedPriorDonationDate(donorId, eventDateIso) {
+  if (!donorId || !eventDateIso) return;
+  const d = new Date(eventDateIso);
+  if (Number.isNaN(d.getTime())) return;
+  const isoDateOnly = d.toISOString().slice(0, 10);
+  await sbFetch(`/rest/v1/donors?id=eq.${encodeURIComponent(donorId)}`, {
+    method: 'PATCH',
+    headers: { Prefer: 'return=minimal' },
+    body: {
+      last_donation_date: isoDateOnly,
+      updated_at: new Date().toISOString(),
+    },
+  }).catch(() => {});
+}
+
+/**
+ * Clears mistaken/test prior confirmation markers when the donor explicitly states "No, I didn't donate"
+ * so they immediately enter the real flow and won't be blocked again by that mistaken test click.
+ */
+async function clearMistakenDonationHistory(donor, excludeContactId = null) {
+  if (!donor?.id) return;
+  const nowIso = new Date().toISOString();
+
+  const priorRes = await sbFetch(
+    `/rest/v1/request_contacts?donor_id=eq.${encodeURIComponent(donor.id)}&status=in.(donated,accepted,on_the_way,arrived)&order=created_at.desc&limit=10&select=id,status,donated_at,accepted_at,decided_at,created_at,answers_json`
+  );
+  const rows = priorRes.ok && Array.isArray(priorRes.data) ? priorRes.data : [];
+  const toClear = rows.filter((c) => {
+    if (excludeContactId && c.id === excludeContactId) return false;
+    if (c.answers_json?.user_reported_no_donation === true) return false;
+    const evTs = c.donated_at || c.accepted_at || c.decided_at || c.created_at;
+    return isWithinCooldownDays(evTs, DONATION_COOLDOWN_DAYS);
+  });
+
+  const tasks = toClear.map((c) =>
+    sbFetch(`/rest/v1/request_contacts?id=eq.${encodeURIComponent(c.id)}`, {
+      method: 'PATCH',
+      headers: { Prefer: 'return=minimal' },
+      body: {
+        answers_json: {
+          ...(c.answers_json && typeof c.answers_json === 'object' ? c.answers_json : {}),
+          user_reported_no_donation: true,
+          cleared_at: nowIso,
+        },
+        updated_at: nowIso,
+      },
+    }).catch(() => {})
+  );
+
+  if (isWithinCooldownDays(donor.last_donation_date, DONATION_COOLDOWN_DAYS)) {
+    tasks.push(
+      sbFetch(`/rest/v1/donors?id=eq.${encodeURIComponent(donor.id)}`, {
+        method: 'PATCH',
+        headers: { Prefer: 'return=minimal' },
+        body: {
+          last_donation_date: null,
+          updated_at: nowIso,
+        },
+      }).catch(() => {})
+    );
+  }
+
+  if (tasks.length > 0) {
+    await Promise.allSettled(tasks);
+  }
+}
 
 function getCompatibleDonorGroups(bloodGroup, allowCompatible = true) {
   if (!allowCompatible) return [bloodGroup];
@@ -95,10 +238,10 @@ async function cancelRingingCallsForRequest(requestId, exceptContactId = null) {
   );
   if (!res.ok || !Array.isArray(res.data)) return 0;
 
-  let canceledCount = 0;
-  for (const row of res.data) {
-    if (exceptContactId && row.id === exceptContactId) continue;
-    if (row.call_sid) {
+  const targets = res.data.filter((row) => row.call_sid && !(exceptContactId && row.id === exceptContactId));
+  if (targets.length === 0) return 0;
+  const settled = await Promise.allSettled(
+    targets.map(async (row) => {
       await cancelOrEndCall(row.call_sid).catch(() => {});
       await sbFetch(`/rest/v1/request_contacts?id=eq.${row.id}`, {
         method: 'PATCH',
@@ -109,10 +252,9 @@ async function cancelRingingCallsForRequest(requestId, exceptContactId = null) {
           updated_at: new Date().toISOString(),
         },
       }).catch(() => {});
-      canceledCount++;
-    }
-  }
-  return canceledCount;
+    })
+  );
+  return settled.filter((s) => s.status === 'fulfilled').length;
 }
 
 /**
@@ -240,9 +382,28 @@ async function notifySingleDonor({ contact, donor, request }) {
  * Matches eligible donors & dispatches real WhatsApp + Voice calls for a request.
  */
 async function dispatchEmergency(requestId, options = {}) {
+  // Periodic best-effort expiry sweep for abandoned searching requests (once per 15m per container)
+  if (Date.now() - lastStaleSweepMs > 15 * 60 * 1000) {
+    lastStaleSweepMs = Date.now();
+    sbRpc('expire_stale_searching_requests').catch(() => {});
+  }
+
   const req = await fetchRequestById(requestId);
-  if (!req || ['cancelled', 'fulfilled', 'expired'].includes(req.status)) {
+  if (!req || ['cancelled', 'fulfilled', 'expired', 'enough_donors'].includes(req.status)) {
     return { ok: false, reason: 'request_not_active', contacted: 0 };
+  }
+
+  if (
+    req.needed_by &&
+    !Number.isNaN(new Date(req.needed_by).getTime()) &&
+    new Date(req.needed_by).getTime() < Date.now() - REQUEST_STALE_EXPIRY_MS
+  ) {
+    await sbFetch(`/rest/v1/requests?id=eq.${encodeURIComponent(requestId)}`, {
+      method: 'PATCH',
+      headers: { Prefer: 'return=minimal' },
+      body: { status: 'expired', closed_at: new Date().toISOString(), updated_at: new Date().toISOString() },
+    }).catch(() => {});
+    return { ok: false, reason: 'request_expired', contacted: 0 };
   }
 
   const radiusKm = Number(options.radiusKm || req.current_ring_km || 30.0);
@@ -389,6 +550,34 @@ async function confirmContactByChannel({
   const code = contact.donation_code || `${Math.floor(100000 + Math.random() * 900000)}`;
   const donorName = donor.first_name || donor.full_name || 'Hero';
 
+  // Closed / capped request guard (prevents issuing invalid OTP passes or leaking requester phone after stop/3rd accept)
+  if (['fulfilled', 'cancelled', 'expired', 'enough_donors'].includes(req.status)) {
+    return {
+      ok: false,
+      alreadyClosed: true,
+      reason: `request_${req.status}`,
+      contact,
+      donor,
+      request: req,
+    };
+  }
+  if (decision === 'accepted') {
+    const accCheck = await sbFetch(
+      `/rest/v1/request_contacts?request_id=eq.${encodeURIComponent(resolvedRequestId)}&status=in.(accepted,on_the_way,arrived,donated)&select=id`
+    );
+    if (accCheck.ok && Array.isArray(accCheck.data) && accCheck.data.length >= MAX_ACTIVE_DONORS_TARGET) {
+      await syncRequestCounters(resolvedRequestId).catch(() => {});
+      return {
+        ok: false,
+        alreadyClosed: true,
+        reason: 'request_enough_donors',
+        contact,
+        donor,
+        request: req,
+      };
+    }
+  }
+
   // Anti-confusion guard: already decided on another channel!
   if (['accepted', 'declined', 'ineligible', 'on_the_way', 'arrived', 'donated'].includes(contact.status)) {
     return {
@@ -524,6 +713,10 @@ async function confirmContactByChannel({
     }
   }
 
+  if (decision === 'declined' || decision === 'ineligible') {
+    parallelSideEffects.push(maybeEscalateNextWave(resolvedRequestId).catch(() => {}));
+  }
+
   if (parallelSideEffects.length > 0) {
     await Promise.allSettled(parallelSideEffects);
   }
@@ -541,7 +734,87 @@ async function confirmContactByChannel({
 }
 
 /**
- * Processes an incoming WhatsApp donor alert reply (Accept / Screening / Decline).
+ * Automatically dispatches the next batch of nearby eligible donors when all current wave
+ * contacts have declined/become ineligible or failed to answer, up to AUTO_WAVE_CONTACT_CAP.
+ */
+async function maybeEscalateNextWave(requestId) {
+  if (!requestId) return { ok: false, skipped: true, reason: 'missing_request_id' };
+  const [req, cRes] = await Promise.all([
+    fetchRequestById(requestId),
+    sbFetch(
+      `/rest/v1/request_contacts?request_id=eq.${encodeURIComponent(requestId)}&select=id,status,channel_status_call,channel_status_whatsapp`
+    ),
+  ]);
+  if (!req || req.status !== 'searching') {
+    return { ok: false, skipped: true, reason: 'request_not_searching' };
+  }
+  const rows = cRes.ok && Array.isArray(cRes.data) ? cRes.data : [];
+  if (rows.length >= AUTO_WAVE_CONTACT_CAP) {
+    return { ok: false, skipped: true, reason: 'auto_wave_cap_reached' };
+  }
+  const acceptedCount = rows.filter((r) =>
+    ['accepted', 'on_the_way', 'arrived', 'donated'].includes(r.status)
+  ).length;
+  if (acceptedCount >= MAX_ACTIVE_DONORS_TARGET) {
+    return { ok: false, skipped: true, reason: 'enough_donors' };
+  }
+
+  const hasPendingLive = rows.some((r) => {
+    if (r.status === 'screening') return true;
+    if (['calling', 'contacting', 'queued'].includes(r.status)) {
+      const callSt = String(r.channel_status_call || 'pending').toLowerCase();
+      return ['pending', 'initiated', 'ringing', 'in-progress', 'queued'].includes(callSt);
+    }
+    return false;
+  });
+  if (hasPendingLive) {
+    return { ok: false, skipped: true, reason: 'wave_still_in_flight' };
+  }
+
+  return dispatchEmergency(requestId, {
+    radiusKm: Math.max(Number(req.current_ring_km) || 30.0, 30.0),
+  });
+}
+
+/**
+ * Builds the normal WhatsApp quick-fitness screening prompt after acceptance (or after clearing a mistaken/test prior record).
+ */
+async function enterNormalWhatsAppScreening(contact, donorName, prefixNote = '') {
+  if (contact.call_sid) {
+    await cancelOrEndCall(contact.call_sid).catch(() => {});
+  }
+  await sbFetch(`/rest/v1/request_contacts?id=eq.${contact.id}`, {
+    method: 'PATCH',
+    headers: { Prefer: 'return=minimal' },
+    body: {
+      status: 'screening',
+      channel_status_whatsapp: 'screening',
+      channel_status_call: contact.call_sid ? 'canceled_whatsapp_first' : contact.channel_status_call,
+      answers_json: {
+        ...(contact.answers_json && typeof contact.answers_json === 'object' ? contact.answers_json : {}),
+        ...(prefixNote ? { prior_check_cleared: true } : {}),
+      },
+      updated_at: new Date().toISOString(),
+    },
+  });
+  const introBlock = prefixNote
+    ? `${prefixNote}\n\n`
+    : `🙏 *Thank you for stepping forward, ${donorName}!* 🩸\n━━━━━━━━━━━━━━━━━━━━\n`;
+  return {
+    text:
+      `${introBlock}` +
+      `Before we issue your official hospital pass, please confirm one quick safety check:\n\n` +
+      `🩺 *Are you feeling well today?* (No active fever, cold, antibiotics, or alcohol in the past 24 hrs)\n\n` +
+      `Are you ready to donate today?`,
+    buttons: [
+      { id: `btn_eligible_${contact.request_id}`, title: '✅ Yes, I Am Fit' },
+      { id: `btn_not_eligible_${contact.request_id}`, title: '❌ Not Fit Today' },
+    ],
+  };
+}
+
+/**
+ * Processes an incoming WhatsApp donor alert reply (Accept / Prior Donation Check / Screening / Decline).
  */
 async function handleDonorResponse(fromPhone, messageObj) {
   const tail10 = last10(fromPhone);
@@ -550,6 +823,9 @@ async function handleDonorResponse(fromPhone, messageObj) {
   if (messageObj.type === 'interactive' && messageObj.interactive?.button_reply) {
     buttonId = messageObj.interactive.button_reply.id || '';
     text = messageObj.interactive.button_reply.title || '';
+  } else if (messageObj.type === 'button' && messageObj.button) {
+    buttonId = messageObj.button.payload || '';
+    text = messageObj.button.text || messageObj.button.payload || '';
   } else if (typeof messageObj.text === 'string') {
     text = messageObj.text;
   } else if (messageObj.text?.body) {
@@ -558,55 +834,166 @@ async function handleDonorResponse(fromPhone, messageObj) {
   text = text.trim();
   const textUpper = text.toUpperCase();
 
-  const isDecline =
-    buttonId.startsWith('btn_decline_') ||
-    buttonId.startsWith('btn_not_eligible_') ||
-    /NOT AVAILABLE|NOT ELIGIBLE|DECLINE|CANNOT|DONATED RECENTLY|కాదు|नहीं/i.test(textUpper);
-  const isEligible =
+  let isPriorNotDonated =
+    buttonId.startsWith('btn_prior_not_donated_') ||
+    /DIDN'?T DONATE|DID NOT DONATE|NOT DONATE|NEVER DONATED|BY MISTAKE|MISTAKENLY|WAS TESTING|JUST TEST|FOR TESTING/i.test(textUpper);
+  let isPriorYesDonated =
+    !isPriorNotDonated &&
+    (buttonId.startsWith('btn_prior_yes_donated_') ||
+      /\b(?:yes\s*,?\s*i\s+donated|i\s+already\s+donated|already\s+donated|i\s+donated\s+(?:recently|yesterday|last\s+\w+|days?\s+ago))\b/i.test(textUpper));
+  let isDecline =
+    !isPriorNotDonated &&
+    !isPriorYesDonated &&
+    (buttonId.startsWith('btn_decline_') ||
+      buttonId.startsWith('btn_not_eligible_') ||
+      /NOT AVAILABLE|NOT ELIGIBLE|DECLINE|CANNOT|DONATED RECENTLY|కాదు|नहीं/i.test(textUpper));
+  let isEligible =
+    !isPriorNotDonated &&
+    !isPriorYesDonated &&
     !isDecline &&
     (buttonId.startsWith('btn_eligible_') ||
       /(^|\b)(ELIGIBLE|YES ELIGIBLE|I AM ELIGIBLE|FIT TO DONATE|YES I AM FIT|I AM FIT|IM FIT)($|\b)/i.test(textUpper.replace(/[^A-Z0-9\s]/g, ' ')));
-  const isAccept =
+  let isAccept =
+    !isPriorNotDonated &&
+    !isPriorYesDonated &&
     !isDecline &&
     !isEligible &&
     (buttonId.startsWith('btn_accept_') ||
       /CAN DONATE|I CAN DONATE|YES, I CAN|WANT TO DONATE/i.test(textUpper));
 
-  if (!isAccept && !isEligible && !isDecline) return null;
-  const targetRequestId = buttonId.replace(/^btn_(accept|eligible|decline|not_eligible)_/, '');
+  const simpleYn = parseYesNo(text);
+  if (!isPriorNotDonated && !isPriorYesDonated && !isAccept && !isEligible && !isDecline && simpleYn === null) {
+    return null;
+  }
+  if (!tail10 || tail10.length < 10) return null;
 
-  const dRes = await sbFetch(
-    `/rest/v1/donors?or=(phone.ilike.*${tail10}*,whatsapp_number.ilike.*${tail10}*)&select=id,first_name,full_name,blood_group,phone,whatsapp_number,user_id&limit=1`
+  const targetRequestId = buttonId.replace(
+    /^btn_(accept|eligible|decline|not_eligible|prior_yes_donated|prior_not_donated)_/,
+    ''
   );
-  const donor = dRes.ok && Array.isArray(dRes.data) && dRes.data.length > 0 ? dRes.data[0] : null;
+
+  const p1 = tail10.slice(0, 5);
+  const p2 = tail10.slice(5);
+  const dRes = await sbFetch(
+    `/rest/v1/donors?or=(phone.ilike.*${tail10}*,whatsapp_number.ilike.*${tail10}*,phone.ilike.*${p1}*${p2}*,whatsapp_number.ilike.*${p1}*${p2}*)&select=id,first_name,full_name,blood_group,phone,whatsapp_number,user_id,last_donation_date,donations_count&limit=5`
+  );
+  const donor =
+    dRes.ok && Array.isArray(dRes.data)
+      ? dRes.data.find((d) => last10(d.phone) === tail10 || last10(d.whatsapp_number) === tail10) || null
+      : null;
   if (!donor) return null;
 
-  let query = `/rest/v1/request_contacts?donor_id=eq.${donor.id}&order=created_at.desc&limit=1&select=*,requests(*)`;
+  let contact = null;
   if (targetRequestId && targetRequestId !== buttonId) {
-    query = `/rest/v1/request_contacts?donor_id=eq.${donor.id}&request_id=eq.${encodeURIComponent(targetRequestId)}&order=created_at.desc&limit=1&select=*,requests(*)`;
+    const cRes = await sbFetch(
+      `/rest/v1/request_contacts?donor_id=eq.${donor.id}&request_id=eq.${encodeURIComponent(targetRequestId)}&order=created_at.desc&limit=1&select=*,requests(*)`
+    );
+    contact = cRes.ok && Array.isArray(cRes.data) && cRes.data.length > 0 ? cRes.data[0] : null;
+  } else {
+    const cRes = await sbFetch(
+      `/rest/v1/request_contacts?donor_id=eq.${donor.id}&order=created_at.desc&limit=8&select=*,requests(*)`
+    );
+    const rows = cRes.ok && Array.isArray(cRes.data) ? cRes.data : [];
+    contact =
+      rows.find(
+        (r) =>
+          r.status === 'screening' &&
+          r.channel_status_whatsapp === 'prior_donation_check' &&
+          !['fulfilled', 'cancelled', 'expired'].includes(r.requests?.status)
+      ) ||
+      rows.find(
+        (r) =>
+          r.status === 'screening' &&
+          !['fulfilled', 'cancelled', 'expired'].includes(r.requests?.status)
+      ) ||
+      rows.find(
+        (r) =>
+          ['calling', 'contacting', 'queued'].includes(r.status) &&
+          r.requests?.status === 'searching'
+      ) ||
+      rows[0] ||
+      null;
   }
-  const cRes = await sbFetch(query);
-  if (!cRes.ok || !Array.isArray(cRes.data) || cRes.data.length === 0) return null;
-  const contact = cRes.data[0];
+  if (!contact) return null;
   if (isSelfDonorForRequest(donor, contact.requests)) {
     return null;
   }
+
+  // Disambiguate plain "Yes" / "No" text replies ONLY when this contact is actively awaiting screening!
+  if (!isPriorNotDonated && !isPriorYesDonated && !isAccept && !isEligible && !isDecline) {
+    if (contact.status !== 'screening') return null;
+    if (contact.channel_status_whatsapp === 'prior_donation_check') {
+      if (simpleYn === true) isPriorYesDonated = true;
+      else if (simpleYn === false) isPriorNotDonated = true;
+    } else if (contact.channel_status_whatsapp === 'screening') {
+      if (simpleYn === true) isEligible = true;
+      else if (simpleYn === false) isDecline = true;
+    } else {
+      return null;
+    }
+  }
+
   const donorName = donor.first_name || 'Hero';
 
-  // Guard if already confirmed on the phone call!
-  if (contact.status === 'accepted') {
+  // Guard if already confirmed or completed for THIS specific request!
+  if (contact.status === 'accepted' || contact.status === 'donated') {
     return {
       text:
-        `✅ Your confirmation ${contact.confirmed_channel === 'voice' ? 'from our phone call ' : ''}is already active, *${donorName}*! 🩸\n\n` +
-        `• 🔢 *Your Donor OTP Pass:* *${contact.donation_code}*\n` +
-        `• 🏥 *Hospital:* ${contact.requests?.hospital_name || 'Hospital'}\n` +
-        `📱 *Live Route:* https://bloodnorms.vercel.app/#/track/${contact.request_id}`,
+        contact.status === 'donated'
+          ? `🩸 Thank you, *${donorName}*! Your donation for this request has already been recorded as completed.`
+          : `✅ Your confirmation ${contact.confirmed_channel === 'voice' ? 'from our phone call ' : ''}is already active, *${donorName}*! 🩸\n\n` +
+            `• 🔢 *Your Donor OTP Pass:* *${contact.donation_code}*\n` +
+            `• 🏥 *Hospital:* ${contact.requests?.hospital_name || 'Hospital'}\n` +
+            `📱 *Live Route:* https://bloodnorms.vercel.app/#/track/${contact.request_id}`,
     };
   }
   if (contact.status === 'declined' || contact.status === 'ineligible') {
     return {
       text: `🙏 Your unavailability ${contact.confirmed_channel === 'voice' ? 'from our phone call ' : ''}is already noted, *${donorName}*. Thank you!`,
     };
+  }
+  if (
+    (isAccept || isPriorNotDonated || isEligible) &&
+    ['fulfilled', 'cancelled', 'expired', 'enough_donors'].includes(contact.requests?.status)
+  ) {
+    return {
+      text: `🙏 Thank you for stepping forward, *${donorName}*! Good news — this blood emergency already has enough confirmed donors or has been closed. Take care!`,
+    };
+  }
+
+  if (isPriorYesDonated) {
+    const prior = contact.answers_json?.prior_donation_found || (await getRecentDonationHistory(donor, contact.id));
+    const dateLabel = prior?.formattedDate || formatDisplayDate(donor.last_donation_date || new Date());
+    const eligibleLabel = prior?.eligibleDate || addDaysFormatted(prior?.eventDateIso || donor.last_donation_date || new Date());
+    await Promise.all([
+      recordConfirmedPriorDonationDate(donor.id, prior?.eventDateIso || new Date().toISOString()),
+      confirmContactByChannel({
+        contactId: contact.id,
+        requestId: contact.request_id,
+        decision: 'ineligible',
+        channel: 'whatsapp',
+        answers: {
+          recent_donation_confirmed: true,
+          prior_donation_date: prior?.eventDateIso || null,
+        },
+      }),
+    ]);
+    return {
+      text:
+        `🙏 *Thank you for confirming, ${donorName}!* 🩸\n━━━━━━━━━━━━━━━━━━━━\n` +
+        `We recorded your recent donation on *${dateLabel}*.\n\n` +
+        `📋 *3-Month Recovery Rule:* For your own safety, please wait until *${eligibleLabel}* before donating blood again.\n\n` +
+        `We haven't issued a pass today and are alerting another nearby donor right away. Rest well and take care!`,
+    };
+  }
+
+  if (isPriorNotDonated) {
+    await clearMistakenDonationHistory(donor, contact.id);
+    return enterNormalWhatsAppScreening(
+      contact,
+      donorName,
+      `🔄 *Thanks for clarifying, ${donorName}!* 🩸\n━━━━━━━━━━━━━━━━━━━━\nNo problem at all — we cleared that earlier confirmation/test entry so you can proceed with this live request.`
+    );
   }
 
   if (isDecline) {
@@ -623,31 +1010,44 @@ async function handleDonorResponse(fromPhone, messageObj) {
   }
 
   if (isAccept) {
-    // Cancel still-ringing outbound phone call as soon as donor taps Accept on WhatsApp!
-    if (contact.call_sid) {
-      await cancelOrEndCall(contact.call_sid).catch(() => {});
+    const recent = await getRecentDonationHistory(donor, contact.id);
+    if (recent) {
+      if (contact.call_sid) {
+        await cancelOrEndCall(contact.call_sid).catch(() => {});
+      }
+      await sbFetch(`/rest/v1/request_contacts?id=eq.${contact.id}`, {
+        method: 'PATCH',
+        headers: { Prefer: 'return=minimal' },
+        body: {
+          status: 'screening',
+          channel_status_whatsapp: 'prior_donation_check',
+          channel_status_call: contact.call_sid ? 'canceled_whatsapp_first' : contact.channel_status_call,
+          answers_json: {
+            ...(contact.answers_json && typeof contact.answers_json === 'object' ? contact.answers_json : {}),
+            prior_donation_found: recent,
+          },
+          updated_at: new Date().toISOString(),
+        },
+      });
+      const recordPhrase =
+        recent.kind === 'donated'
+          ? `you are recorded as having *donated*${recent.hospitalName ? ` for *${recent.hospitalName}*` : ''} on *${recent.formattedDate}*`
+          : `you *already confirmed an earlier donation request*${recent.hospitalName ? ` for *${recent.hospitalName}*` : ''} on *${recent.formattedDate}*`;
+      return {
+        text:
+          `⚠️ *Previous Donation Confirmation Found* 🩸\n━━━━━━━━━━━━━━━━━━━━\n` +
+          `Hi *${donorName}*, our records show ${recordPhrase}.\n\n` +
+          `📋 *Medical Rule (3-Month Gap):*\n` +
+          `As per donation safety guidelines, you must wait *3 months (90 days)* after donating blood before donating again (next eligible date: *${recent.eligibleDate}*).\n\n` +
+          `Did you actually donate on *${recent.formattedDate}*, or did you tap earlier *by mistake / while testing*?`,
+        buttons: [
+          { id: `btn_prior_yes_donated_${contact.request_id}`, title: '✅ Yes, I Donated' },
+          { id: `btn_prior_not_donated_${contact.request_id}`, title: "❌ No, Didn't Donate" },
+        ],
+      };
     }
-    await sbFetch(`/rest/v1/request_contacts?id=eq.${contact.id}`, {
-      method: 'PATCH',
-      headers: { Prefer: 'return=minimal' },
-      body: {
-        status: 'screening',
-        channel_status_whatsapp: 'screening',
-        channel_status_call: contact.call_sid ? 'canceled_whatsapp_first' : contact.channel_status_call,
-        updated_at: new Date().toISOString(),
-      },
-    });
-    return {
-      text:
-        `🙏 *Thank you for stepping forward, ${donorName}!* 🩸\n━━━━━━━━━━━━━━━━━━━━\n` +
-        `Before we issue your official hospital pass, please confirm one quick safety check:\n\n` +
-        `🩺 *Are you feeling well today?* (No active fever, cold, antibiotics, or alcohol in the past 24 hrs)\n\n` +
-        `Are you ready to donate today?`,
-      buttons: [
-        { id: `btn_eligible_${contact.request_id}`, title: '✅ Yes, I Am Fit' },
-        { id: `btn_not_eligible_${contact.request_id}`, title: '❌ Not Fit Today' },
-      ],
-    };
+
+    return enterNormalWhatsAppScreening(contact, donorName);
   }
 
   if (isEligible) {
@@ -657,6 +1057,11 @@ async function handleDonorResponse(fromPhone, messageObj) {
       decision: 'accepted',
       channel: 'whatsapp',
     });
+    if (res.alreadyClosed) {
+      return {
+        text: `🙏 Thank you for stepping forward, *${donorName}*! Good news — this blood emergency already has enough confirmed donors or has been closed. Take care!`,
+      };
+    }
     return {
       text:
         `🎉 *DONOR PASS CONFIRMED! You are saving a life!* 🩸\n━━━━━━━━━━━━━━━━━━━━\n` +
@@ -782,6 +1187,7 @@ Object.assign(handler, {
   confirmContactByChannel,
   handleDonorResponse,
   cancelRingingCallsForRequest,
+  maybeEscalateNextWave,
   expandSearchRadius,
   stopSearch,
   resumeSearch,
@@ -789,6 +1195,9 @@ Object.assign(handler, {
   parseYesNo,
   isSamePhone,
   isSelfDonorForRequest,
+  getRecentDonationHistory,
+  clearMistakenDonationHistory,
+  recordConfirmedPriorDonationDate,
 });
 
 module.exports = handler;

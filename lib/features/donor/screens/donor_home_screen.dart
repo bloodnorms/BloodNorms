@@ -98,7 +98,7 @@ class _DonorHomeScreenState extends State<DonorHomeScreen> {
         setState(() {
           _donorName = realName;
           _donorGroup = realGroup;
-          _isAvailable = (donorData['state'] != 'paused');
+          _isAvailable = (donorData['state'] != 'paused' && donorData['is_away'] != true);
           _donationsCount =
               (donorData['donations_count'] as num?)?.toInt() ?? 0;
         });
@@ -123,12 +123,25 @@ class _DonorHomeScreenState extends State<DonorHomeScreen> {
     if (mounted) setState(() => _isResolvingLink = false);
   }
 
-  Future<void> _toggleAvailability(bool val) async {
+  Future<void> _toggleAvailability(bool val, {int? pauseDays}) async {
     setState(() => _isAvailable = val);
     if (_donorId != null) {
-      await SupabaseService()
-          .updateDonorState(_donorId!, val ? 'active' : 'paused');
+      await SupabaseService().updateDonorState(
+        _donorId!,
+        val ? 'active' : 'paused',
+        pauseDays: val ? null : pauseDays,
+      );
     }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          val
+              ? 'Alerts active! Thank you for staying on standby to save a life.'
+              : 'Alerts paused — remember, 1 donation can save up to 3 lives! Resume anytime on WhatsApp or here.',
+        ),
+      ),
+    );
   }
 
   @override
@@ -148,7 +161,8 @@ class _DonorHomeScreenState extends State<DonorHomeScreen> {
             latestRequestId: _latestRequestId,
             latestRequestHospital: _latestRequestHospital,
             latestRequestGroup: _latestRequestGroup,
-            onToggleAvailability: _toggleAvailability,
+            onToggleAvailability: (val) => _toggleAvailability(val),
+            onPauseWithDuration: (days) => _toggleAvailability(false, pauseDays: days),
             onOpenTab: (index) => setState(() => _currentTabIndex = index),
           ),
           const DonorAlertsScreen(),

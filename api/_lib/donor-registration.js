@@ -45,6 +45,20 @@ function voiceHintsForDonorState(state) {
 const BLOOD_GROUPS = ['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'];
 const TRAVEL_OPTIONS = [3, 5, 10, 25, 50, 100];
 
+const ROLE_MENU_PAYLOAD = {
+  text:
+    `Namaste! 🙏 Welcome to *BloodNorms* — Emergency Blood Network.\n━━━━━━━━━━━━━━━━━━━━\n` +
+    `How can we help you today?\n\n` +
+    `1️⃣ *Need Blood* — Find nearest blood banks & alert nearby donors via WhatsApp + Call\n` +
+    `2️⃣ *Become a Donor* — Register your profile in 2 minutes to save lives nearby\n\n` +
+    `📞 *24x7 Emergency Helpline:* ${process.env.EMERGENCY_HELPLINE_PHONE || '+919849497911'}\n\n` +
+    `Tap a button below to begin:`,
+  buttons: [
+    { id: 'btn_role_need_blood', title: '🩸 Need Blood' },
+    { id: 'btn_role_donor', title: '🤝 Become a Donor' },
+  ],
+};
+
 const HEALTH_ITEMS = [
   { id: 'fever_infection', label: 'Fever, cold, antibiotics, or viral illness (jaundice/malaria/dengue)', femaleOnly: false },
   { id: 'surgery_tattoo', label: 'Major surgery, dental extraction, or tattoo/piercing (past 6 months)', femaleOnly: false },
@@ -67,11 +81,420 @@ const CONSENT_SUMMARY_WA =
   `6. *DPDP Act 2023:* Pause alerts or delete your data anytime.\n\n` +
   `Do you agree to all 6 Donor Charter terms?`;
 
+const DONOR_SELECT_COLUMNS =
+  'id,full_name,first_name,phone,whatsapp_number,email,dob,gender,weight_kg,blood_group,platelets_ok,health_clear,city,area,travel_radius_km,max_travel_km,donations_count,last_donation_date,state,is_away,away_reason,registered_via,created_at,updated_at,donor_location(home_lat,home_lng,area,city,pincode,max_travel_km)';
+
+function parsePausedUntilFromReason(awayReason) {
+  const m = String(awayReason || '').match(/until:(\d{4}-\d{2}-\d{2})/i);
+  return m ? m[1] : null;
+}
+
+function buildPausedAwayReason(baseReason, pauseDays = null) {
+  const cleanBase = String(baseReason || 'donor_paused').split('|')[0] || 'donor_paused';
+  const days = Number(pauseDays);
+  if (!Number.isFinite(days) || days <= 0) return cleanBase;
+  const until = new Date(Date.now() + Math.round(days) * 24 * 60 * 60 * 1000);
+  const yyyy = until.getUTCFullYear();
+  const mm = String(until.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(until.getUTCDate()).padStart(2, '0');
+  return `${cleanBase}|until:${yyyy}-${mm}-${dd}`;
+}
+
+/**
+ * Looks up an existing registered donor by matching canonical trailing 10 digits across `phone` and `whatsapp_number`
+ * (including contiguous E.164/10-digit formats and bulk-imported spaced/dashed numbers like "+91 98765 43210").
+ */
+async function findDonorByPhone(phone) {
+  const tail10 = last10(phone);
+  if (!tail10 || tail10.length < 10) return null;
+  const p1 = tail10.slice(0, 5);
+  const p2 = tail10.slice(5);
+  const res = await sbFetch(
+    `/rest/v1/donors?or=(phone.ilike.*${tail10}*,whatsapp_number.ilike.*${tail10}*,phone.ilike.*${p1}*${p2}*,whatsapp_number.ilike.*${p1}*${p2}*)&select=${DONOR_SELECT_COLUMNS}&limit=5`
+  );
+  if (!res.ok || !Array.isArray(res.data) || res.data.length === 0) return null;
+  const matched = res.data.find(
+    (d) => last10(d.phone) === tail10 || last10(d.whatsapp_number) === tail10
+  );
+  if (!matched) return null;
+  const locRow = Array.isArray(matched.donor_location)
+    ? matched.donor_location[0] || null
+    : matched.donor_location || null;
+  return { ...matched, donor_location_row: locRow };
+}
+
+function computeAgeFromDob(dob) {
+  if (!dob) return null;
+  const parsed = new Date(dob);
+  if (Number.isNaN(parsed.getTime())) return null;
+  const diffYears = Math.floor((Date.now() - parsed.getTime()) / (365.25 * 24 * 60 * 60 * 1000));
+  return diffYears >= 1 && diffYears <= 110 ? diffYears : null;
+}
+
+/**
+ * Formats a clean WhatsApp summary of a registered donor's profile (gracefully handling optional fields
+ * so bulk-imported records and self-registered records both display accurately).
+ */
+function formatDonorProfileCard(donor, { updated = false, heading = null } = {}) {
+  const fullName = donor.full_name || donor.first_name || 'Registered Donor';
+  const firstName = donor.first_name || fullName.split(/\s+/)[0] || 'Hero';
+  const bg = donor.blood_group || 'Not set';
+  const plateletsSuffix = donor.platelets_ok ? ' (+ Platelets)' : '';
+  const phoneDisplay = donor.phone || donor.whatsapp_number || 'Registered Number';
+  const emailDisplay = donor.email ? `\n📧 *Email:* ${donor.email}` : '';
+
+  const age = computeAgeFromDob(donor.dob);
+  const genderLabel = donor.gender
+    ? String(donor.gender).charAt(0).toUpperCase() + String(donor.gender).slice(1)
+    : null;
+  const weightNum = Number(donor.weight_kg);
+  const bioParts = [
+    age ? `${age} yrs` : null,
+    genderLabel,
+    Number.isFinite(weightNum) && weightNum >= 35 ? `${Math.round(weightNum)} kg` : null,
+  ].filter(Boolean);
+  const bioLine = bioParts.length > 0 ? `\n🧬 *Details:* ${bioParts.join(' · ')}` : '';
+
+  const locRow = donor.donor_location_row || (Array.isArray(donor.donor_location) ? donor.donor_location[0] : donor.donor_location);
+  const areaVal = (locRow?.area || donor.area || '').trim();
+  const cityVal = (locRow?.city || donor.city || '').trim();
+  const locationParts = [areaVal, cityVal && cityVal !== areaVal ? cityVal : ''].filter(Boolean);
+  const hasLocation = locationParts.length > 0;
+  const locationText = hasLocation ? locationParts.join(', ') : 'Not set yet (tap Change Location)';
+  const locationLabel = updated ? 'Updated Location' : 'Saved Location';
+
+  const travelKm = Number(locRow?.max_travel_km || donor.travel_radius_km || donor.max_travel_km) || 10;
+  const isPaused = Boolean(donor.is_away) || String(donor.state || '').toLowerCase() === 'paused' || donor.health_clear === false;
+  let pausedUntilStr = '';
+  let pauseExpired = false;
+  const rawPausedUntil = donor.paused_until || parsePausedUntilFromReason(donor.away_reason);
+  if (isPaused && rawPausedUntil) {
+    const pu = new Date(rawPausedUntil);
+    if (!Number.isNaN(pu.getTime())) {
+      pauseExpired = pu.getTime() < Date.now() - 12 * 60 * 60 * 1000;
+      pausedUntilStr = pu.toLocaleDateString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        timeZone: 'Asia/Kolkata',
+      });
+    }
+  }
+  const statusLine = isPaused
+    ? pausedUntilStr && !pauseExpired
+      ? `⏸️ *Status:* Paused until ${pausedUntilStr}`
+      : '⏸️ *Status:* Paused / Away'
+    : '🟢 *Status:* Active (Ready for alerts)';
+  const pausedStandbyNudge =
+    isPaused && !heading && !updated
+      ? pauseExpired
+        ? `\n\n❤️ *Your temporary pause ended!* Patients near *${cityVal || 'you'}* need *${bg}* heroes — tap *▶️ Resume Alerts* to help save a life!`
+        : `\n\n❤️ *Stay on Standby to Save a Life:* One donation can save up to 3 lives! Tap *▶️ Resume Alerts* whenever you're ready.`
+      : '';
+  const donationsCount = Number(donor.donations_count) || 0;
+  let lastDonationLine = '';
+  if (donor.last_donation_date) {
+    const ld = new Date(donor.last_donation_date);
+    if (!Number.isNaN(ld.getTime())) {
+      const ldStr = ld.toLocaleDateString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        timeZone: 'Asia/Kolkata',
+      });
+      const diffDays = Math.floor((Date.now() - ld.getTime()) / (24 * 60 * 60 * 1000));
+      if (diffDays <= 90) {
+        const nextEligible = new Date(ld.getTime() + 90 * 24 * 60 * 60 * 1000).toLocaleDateString('en-IN', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+          timeZone: 'Asia/Kolkata',
+        });
+        lastDonationLine = `\n🗓️ *Last Donation:* ${ldStr} (3-month gap until ${nextEligible})`;
+      } else {
+        lastDonationLine = `\n🗓️ *Last Donation:* ${ldStr}`;
+      }
+    }
+  }
+
+  const helpline = (process.env.EMERGENCY_HELPLINE_PHONE || '+919849497911').trim();
+  const profileBlock =
+    `👤 *Name:* ${fullName}\n` +
+    `🩸 *Blood Group:* *${bg}*${plateletsSuffix}\n` +
+    `📞 *Phone:* ${phoneDisplay}` +
+    `${emailDisplay}` +
+    `${bioLine}\n` +
+    `📍 *${locationLabel}:* *${locationText}*\n` +
+    `🚗 *Travel Radius:* ${travelKm} KM\n` +
+    `${statusLine}\n` +
+    `🏆 *Donations Logged:* ${donationsCount}` +
+    `${lastDonationLine}`;
+
+  const editUrl = 'https://bloodnorms.vercel.app/#/donor/edit';
+  const editLine = `\n\n✏️ *Edit Name / Blood Group / Gender / Any Detail:*\n👉 ${editUrl}`;
+
+  let fullMessage;
+  if (updated) {
+    fullMessage =
+      `✅ *LOCATION UPDATED SUCCESSFULLY!* 📍🩸\n━━━━━━━━━━━━━━━━━━━━\nHere are your updated donor details:\n\n` +
+      `${profileBlock}${editLine}\n\n` +
+      `Thank you, *${firstName}*! Emergency alerts will now match this updated location.`;
+  } else if (heading) {
+    fullMessage =
+      `${heading}\n━━━━━━━━━━━━━━━━━━━━\n\n` +
+      `${profileBlock}${editLine}\n\n` +
+      `Tap a button below to continue:`;
+  } else {
+    fullMessage =
+      `Namaste! 🙏 Welcome to *BloodNorms* — Emergency Blood Network.\n━━━━━━━━━━━━━━━━━━━━\n` +
+      `How can we help you today?\n\n` +
+      `1️⃣ *Need Blood* — Find nearest blood banks & alert nearby donors via WhatsApp + Call\n` +
+      `2️⃣ *Change Location* — Keep your donor location updated for local emergencies\n\n` +
+      `📞 *24x7 Emergency Helpline:* ${helpline}\n━━━━━━━━━━━━━━━━━━━━\n` +
+      `🩸 *Your Registered Donor Details:*\n` +
+      `${profileBlock}${pausedStandbyNudge}${editLine}`;
+  }
+
+  // Keep cleanly under Meta WhatsApp interactive body 1024-char limit if bulk data has very long address/email
+  if (fullMessage.length > 1000 && emailDisplay) {
+    fullMessage = fullMessage.replace(emailDisplay, '');
+  }
+  return fullMessage.length > 1020 ? `${fullMessage.slice(0, 1017)}...` : fullMessage;
+}
+
+/**
+ * Shared warm encouragement banner shown whenever a donor pauses emergency alerts
+ * across WhatsApp, Web Portal, or the Flutter app.
+ */
+function buildPauseLifeSaverHeading(donor = {}, options = {}) {
+  const firstName = donor.first_name || (donor.full_name || 'Hero').trim().split(/\s+/)[0];
+  const bg = donor.blood_group || 'blood';
+  const locRow =
+    donor.donor_location_row || (Array.isArray(donor.donor_location) ? donor.donor_location[0] : donor.donor_location);
+  const areaCity =
+    [locRow?.area || donor.area, locRow?.city || donor.city]
+      .filter((v, i, arr) => v && arr.indexOf(v) === i)
+      .join(', ') || 'your area';
+  const daysMatch = String(donor.away_reason || '').match(/paused_(\d+)d/i);
+  const days =
+    Number(options.pauseDays) > 0
+      ? Math.round(Number(options.pauseDays))
+      : daysMatch
+      ? Number(daysMatch[1])
+      : null;
+  const durationNote = days ? ` for ${days} days` : '';
+  const actionNote =
+    options.source === 'web_edit'
+      ? `You turned off active alerts${durationNote} in the BloodNorms portal.`
+      : options.source === 'flutter_app'
+      ? `Your alerts were paused${durationNote} from the BloodNorms app.`
+      : `Emergency calls & WhatsApp alerts are paused${durationNote}.`;
+
+  return (
+    `⏸️ *Alerts Paused — Stay Ready to Save a Life!* ❤️🩸\n` +
+    `Hi *${firstName}*, ${actionNote}\n` +
+    `Patients near *${areaCity}* rely on volunteer *${bg}* heroes — *1 donation can save up to 3 lives!* Whenever you're healthy & free, tap *▶️ Resume Alerts* below to get back on standby.`
+  );
+}
+
+/**
+ * Interactive menu shown to already-registered donors (never shows "Become a Donor" again).
+ */
+function buildExistingDonorMenuPayload(donor, options = {}) {
+  const isPaused = Boolean(donor.is_away) || String(donor.state || '').toLowerCase() === 'paused';
+  return {
+    text: formatDonorProfileCard(donor, options),
+    buttons: [
+      { id: 'btn_role_need_blood', title: '🩸 Need Blood' },
+      { id: 'btn_change_location', title: '📍 Change Location' },
+      {
+        id: isPaused ? 'btn_resume_alerts' : 'btn_pause_alerts',
+        title: isPaused ? '▶️ Resume Alerts' : '⏸️ Pause Alerts',
+      },
+    ],
+  };
+}
+
+/**
+ * Toggles `public.donors.is_away` (and `away_reason`) for STOP / Pause / Resume commands so
+ * opted-out or away donors actually stop receiving automated calls & WhatsApp alerts.
+ */
+async function setDonorAwayStatus(phone, isAway, reason = null) {
+  const donor = await findDonorByPhone(phone);
+  if (!donor) return null;
+  const nowIso = new Date().toISOString();
+  const patchRes = await sbFetch(
+    `/rest/v1/donors?id=eq.${encodeURIComponent(donor.id)}&select=${DONOR_SELECT_COLUMNS}`,
+    {
+      method: 'PATCH',
+      headers: { Prefer: 'return=representation' },
+      body: {
+        is_away: Boolean(isAway),
+        state: isAway ? 'paused' : 'active',
+        away_reason: isAway ? (reason || 'whatsapp_paused') : null,
+        updated_at: nowIso,
+      },
+    }
+  );
+  if (patchRes.ok && Array.isArray(patchRes.data) && patchRes.data.length > 0) {
+    const row = patchRes.data[0];
+    const locRow = Array.isArray(row.donor_location)
+      ? row.donor_location[0] || null
+      : row.donor_location || null;
+    return { ...row, donor_location_row: locRow };
+  }
+  return {
+    ...donor,
+    is_away: Boolean(isAway),
+    state: isAway ? 'paused' : 'active',
+    away_reason: isAway ? (reason || 'whatsapp_paused') : null,
+  };
+}
+
+/**
+ * Updates allowed profile attributes (blood_group or travel_radius_km) for an existing donor
+ * cleanly (e.g., correcting an imported spreadsheet typo without re-registering).
+ */
+async function updateDonorAttributesById(donorId, patchFields, existingDonor = null) {
+  if (!donorId || !patchFields) return existingDonor;
+  const nowIso = new Date().toISOString();
+  const body = { updated_at: nowIso };
+  if (patchFields.blood_group && BLOOD_GROUPS.includes(patchFields.blood_group)) {
+    body.blood_group = patchFields.blood_group;
+  }
+  const hasRadius = Number.isFinite(Number(patchFields.travel_radius_km));
+  const newRadius = hasRadius
+    ? TRAVEL_OPTIONS.reduce((prev, curr) =>
+        Math.abs(curr - Number(patchFields.travel_radius_km)) <
+        Math.abs(prev - Number(patchFields.travel_radius_km))
+          ? curr
+          : prev
+      )
+    : null;
+  if (newRadius) {
+    body.travel_radius_km = newRadius;
+    body.max_travel_km = newRadius;
+  }
+
+  const tasks = [
+    sbFetch(`/rest/v1/donors?id=eq.${encodeURIComponent(donorId)}&select=${DONOR_SELECT_COLUMNS}`, {
+      method: 'PATCH',
+      headers: { Prefer: 'return=representation' },
+      body,
+    }),
+  ];
+  if (newRadius) {
+    tasks.push(
+      sbFetch(`/rest/v1/donor_location?donor_id=eq.${encodeURIComponent(donorId)}`, {
+        method: 'PATCH',
+        headers: { Prefer: 'return=minimal' },
+        body: { max_travel_km: newRadius },
+      }).catch(() => {})
+    );
+  }
+
+  const [donorPatchRes] = await Promise.all(tasks);
+  if (donorPatchRes.ok && Array.isArray(donorPatchRes.data) && donorPatchRes.data.length > 0) {
+    const row = donorPatchRes.data[0];
+    const locRow = Array.isArray(row.donor_location)
+      ? row.donor_location[0] || null
+      : row.donor_location || null;
+    return { ...row, donor_location_row: locRow };
+  }
+  return { ...(existingDonor || {}), ...body };
+}
+
+/**
+ * Updates both `public.donors` (area, city) and `public.donor_location` (lat, lng, area, city)
+ * for an already-registered donor and returns the refreshed merged donor record.
+ */
+async function updateDonorLocationById(donorId, resolvedLoc, existingDonor = null) {
+  if (!donorId || !resolvedLoc?.resolved || !Number.isFinite(Number(resolvedLoc.lat)) || !Number.isFinite(Number(resolvedLoc.lng))) {
+    throw new Error('Cannot update donor location without valid resolved coordinates.');
+  }
+  const newCity = resolvedLoc.city || resolvedLoc.name || existingDonor?.city || 'India';
+  const newArea = resolvedLoc.area || resolvedLoc.name || newCity;
+  const travelKm = Number(existingDonor?.travel_radius_km || existingDonor?.max_travel_km) || 10;
+  const nowIso = new Date().toISOString();
+
+  const [donorPatchRes, locUpsertRes] = await Promise.all([
+    sbFetch(`/rest/v1/donors?id=eq.${encodeURIComponent(donorId)}&select=${DONOR_SELECT_COLUMNS}`, {
+      method: 'PATCH',
+      headers: { Prefer: 'return=representation' },
+      body: {
+        city: newCity,
+        area: newArea,
+        updated_at: nowIso,
+      },
+    }),
+    sbFetch('/rest/v1/donor_location?on_conflict=donor_id', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: {
+        donor_id: donorId,
+        home_lat: Number(resolvedLoc.lat),
+        home_lng: Number(resolvedLoc.lng),
+        area: newArea,
+        city: newCity,
+        max_travel_km: travelKm,
+      },
+    }),
+  ]);
+
+  if (!donorPatchRes.ok || !locUpsertRes.ok) {
+    throw new Error(
+      `Failed updating donor location (donors=${donorPatchRes.status}, donor_location=${locUpsertRes.status})`
+    );
+  }
+
+  const patched = donorPatchRes.ok && Array.isArray(donorPatchRes.data) && donorPatchRes.data.length > 0
+    ? donorPatchRes.data[0]
+    : existingDonor;
+
+  return {
+    ...(patched || {}),
+    id: donorId,
+    city: newCity,
+    area: newArea,
+    donor_location_row: {
+      home_lat: Number(resolvedLoc.lat),
+      home_lng: Number(resolvedLoc.lng),
+      area: newArea,
+      city: newCity,
+      max_travel_km: travelKm,
+    },
+  };
+}
+
 /**
  * Starts donor registration on either WhatsApp or natural Voice AI.
+ * If the caller is already registered in `public.donors`, skips onboarding and returns their saved profile.
  */
 async function startDonorRegistration({ sessionKey, channel, phone, lang = 'en' }) {
   const phoneE164 = toE164(phone);
+  const existingDonor = await findDonorByPhone(phoneE164);
+  if (existingDonor) {
+    if (channel === 'whatsapp') {
+      await saveSession({
+        sessionKey,
+        channel: 'whatsapp',
+        phone: phoneE164,
+        state: 'awaiting_role',
+        slots: {},
+        language: lang,
+      });
+      return buildExistingDonorMenuPayload(existingDonor, {
+        heading: 'ℹ️ *You are already registered as a BloodNorms donor!* 🩸',
+      });
+    }
+    return {
+      alreadyRegistered: true,
+      donor: existingDonor,
+      lang,
+      nextState: 'awaiting_role',
+    };
+  }
+
   const copy = getCopy(lang);
   const baseSlots = {
     role: 'become_donor',
@@ -868,7 +1291,20 @@ async function handleDonorRegistrationTurn({
 
 module.exports = {
   HEALTH_ITEMS,
+  TRAVEL_OPTIONS,
+  BLOOD_GROUPS,
+  DONOR_SELECT_COLUMNS,
+  ROLE_MENU_PAYLOAD,
   getHealthQuestionsForGender,
+  findDonorByPhone,
+  formatDonorProfileCard,
+  buildExistingDonorMenuPayload,
+  buildPauseLifeSaverHeading,
+  parsePausedUntilFromReason,
+  buildPausedAwayReason,
+  updateDonorLocationById,
+  updateDonorAttributesById,
+  setDonorAwayStatus,
   startDonorRegistration,
   handleDonorRegistrationTurn,
   persistDonorProfile,

@@ -19,7 +19,21 @@ const {
   hangupTwiml,
   sendTwiml,
 } = require('./_lib/twilio');
-const { confirmContactByChannel } = require('./donor-dispatch');
+const {
+  confirmContactByChannel,
+  getRecentDonationHistory,
+  clearMistakenDonationHistory,
+  recordConfirmedPriorDonationDate,
+  maybeEscalateNextWave,
+} = require('./donor-dispatch');
+
+const PRIOR_NOT_DONATED_RE =
+  /(?:\b(?:didn'?t\s+donate|did\s+not\s+donate|not\s+donat(?:e|ed)|never\s+donated|by\s+mistake|mistake|mistakenly|accident|accidentally|was\s+testing|just\s+test(?:ing)?|for\s+testing|only\s+test)\b|नहीं\s*(?:दिया|किया)|गलती\s*से|टेस्ट|చేయలేదు|ఇవ్వలేదు|పొరపాటు|టెస్ట్)/i;
+const PRIOR_YES_DONATED_RE =
+  /(?:\b(?:yes\s*,?\s*i\s+donated|actually\s+donated|already\s+donated|did\s+donate)\b|रक्तदान\s*किया|రక్తదానం\s*చేశాను)/i;
+
+const PRIOR_CHECK_HINTS =
+  'yes I donated, no I didn\'t donate, by mistake, testing, నేను చేయలేదు, పొరపాటు, అవును చేశాను, हाँ किया था, नहीं किया, गलती से';
 
 const OFFER_HINTS =
   'yes, yes I can donate, I can donate, sure, okay, no, busy, అవును, ఎస్, యెస్, ఎస్సై, ఎస్ ఐ కెన్ డొనేట్, ఎస్ ఐ కాన్ డొనేట్, నేను ఇస్తాను, కాదు, లేదు, हाँ, मैं दे सकता हूँ, नहीं';
@@ -65,18 +79,27 @@ module.exports = async (req, res) => {
 
     if (contactId && ['busy', 'no-answer', 'failed', 'canceled'].includes(callStatus)) {
       const cCheck = await sbFetch(
-        `/rest/v1/request_contacts?id=eq.${encodeURIComponent(contactId)}&select=status&limit=1`
+        `/rest/v1/request_contacts?id=eq.${encodeURIComponent(contactId)}&select=status,channel_status_whatsapp,request_id&limit=1`
       );
-      const currStatus = cCheck.ok && cCheck.data?.[0]?.status;
+      const currRow = cCheck.ok && cCheck.data?.[0];
+      const currStatus = currRow?.status;
       if (['calling', 'contacting', 'queued'].includes(currStatus)) {
+        const waFailed =
+          !currRow?.channel_status_whatsapp ||
+          currRow.channel_status_whatsapp === 'pending' ||
+          String(currRow.channel_status_whatsapp).startsWith('failed:');
         await sbFetch(`/rest/v1/request_contacts?id=eq.${encodeURIComponent(contactId)}`, {
           method: 'PATCH',
           headers: { Prefer: 'return=minimal' },
           body: {
             channel_status_call: callStatus,
+            ...(waFailed ? { status: 'no_answer' } : {}),
             updated_at: new Date().toISOString(),
           },
         }).catch(() => {});
+        if (typeof maybeEscalateNextWave === 'function' && (requestId || currRow?.request_id)) {
+          await maybeEscalateNextWave(requestId || currRow.request_id).catch(() => {});
+        }
       }
     }
     return res.status(200).json({ ok: true });
@@ -91,7 +114,7 @@ module.exports = async (req, res) => {
   const outboundSessionKey = `out:${contactId}`;
   const [cRes, outSess] = await Promise.all([
     sbFetch(
-      `/rest/v1/request_contacts?id=eq.${encodeURIComponent(contactId)}&select=*,requests(*),donors(id,first_name,full_name,blood_group,phone)&limit=1`
+      `/rest/v1/request_contacts?id=eq.${encodeURIComponent(contactId)}&select=*,requests(*),donors(id,first_name,full_name,blood_group,phone,last_donation_date,donations_count)&limit=1`
     ),
     getSession(outboundSessionKey),
   ]);
@@ -128,6 +151,90 @@ module.exports = async (req, res) => {
   const outSlots = { ...(outSess?.slots || {}) };
   const history = Array.isArray(outSlots.history) ? [...outSlots.history] : [];
   if (rawInput) history.push({ role: 'donor', text: rawInput });
+
+  const advanceAfterOfferAccept = async ({ directAnswer = null, recordCallLog = false } = {}) => {
+    const recent =
+      typeof getRecentDonationHistory === 'function'
+        ? await getRecentDonationHistory(donor, contact.id)
+        : null;
+
+    if (recent) {
+      const priorPrompt = mergeAnswerAndNextPrompt(
+        directAnswer,
+        copy.offerPriorDonationCheck(donorName, recent.formattedDate)
+      );
+      await Promise.all([
+        recordCallLog && callSid
+          ? upsertVoiceCall({
+              callSid,
+              phone: donor.phone || '+910000000000',
+              direction: 'outbound',
+              mode: 'voice_ai',
+              language: lang,
+              outcome: 'in_progress',
+            }).catch(() => {})
+          : Promise.resolve(),
+        saveSession({
+          sessionKey: outboundSessionKey,
+          channel: 'voice_ai',
+          phone: donor.phone || '+910000000000',
+          state: 'prior_check',
+          slots: {
+            priorDonation: recent,
+            history: [...history, { role: 'priya', text: priorPrompt }].slice(-6),
+          },
+          language: lang,
+        }),
+      ]);
+      return sendTwiml(
+        res,
+        gatherTwiml({
+          actionUrl: `${baseUrl}&step=prior_check&lang=${lang}`,
+          promptText: priorPrompt,
+          lang,
+          timeout: 5,
+          speechTimeout: '1',
+          hints: PRIOR_CHECK_HINTS,
+        })
+      );
+    }
+
+    const safetyPrompt = mergeAnswerAndNextPrompt(directAnswer, copy.offerSafetyCheck(donorName));
+    await Promise.all([
+      recordCallLog && callSid
+        ? upsertVoiceCall({
+            callSid,
+            phone: donor.phone || '+910000000000',
+            direction: 'outbound',
+            mode: 'voice_ai',
+            language: lang,
+            outcome: 'in_progress',
+          }).catch(() => {})
+        : Promise.resolve(),
+      saveSession({
+        sessionKey: outboundSessionKey,
+        channel: 'voice_ai',
+        phone: donor.phone || '+910000000000',
+        state: 'eligibility',
+        slots: {
+          eligibilityClarified: false,
+          history: [...history, { role: 'priya', text: safetyPrompt }].slice(-6),
+        },
+        language: lang,
+      }),
+    ]);
+    return sendTwiml(
+      res,
+      gatherTwiml({
+        actionUrl: `${baseUrl}&step=eligibility&lang=${lang}`,
+        promptText: safetyPrompt,
+        lang,
+        timeout: 5,
+        speechTimeout: '1',
+        hints: ELIGIBILITY_HINTS,
+      })
+    );
+  };
 
   if (isTimeout && retry >= 1) {
     await sbFetch(`/rest/v1/request_contacts?id=eq.${encodeURIComponent(contact.id)}`, {
@@ -177,31 +284,7 @@ module.exports = async (req, res) => {
     copy = getCopy(lang);
 
     if (immediateDecision === true || (!hasQuestion && aiLangTurn?.ai?.intent === 'accept')) {
-      const nextPrompt = mergeAnswerAndNextPrompt(aiLangTurn?.directAnswer, copy.offerSafetyCheck(donorName));
-      await Promise.all([
-        callSid
-          ? upsertVoiceCall({
-              callSid,
-              phone: donor.phone || '+910000000000',
-              direction: 'outbound',
-              mode: 'voice_ai',
-              language: lang,
-              outcome: 'in_progress',
-            }).catch(() => {})
-          : Promise.resolve(),
-        saveSession({ sessionKey: outboundSessionKey, channel: 'voice_ai', phone: donor.phone || '+910000000000', state: 'eligibility', slots: { eligibilityClarified: false, history: [...history, { role: 'priya', text: nextPrompt }].slice(-6) }, language: lang }),
-      ]);
-      return sendTwiml(
-        res,
-        gatherTwiml({
-          actionUrl: `${baseUrl}&step=eligibility&lang=${lang}`,
-          promptText: nextPrompt,
-          lang,
-          timeout: 5,
-          speechTimeout: '1',
-          hints: ELIGIBILITY_HINTS,
-        })
-      );
+      return advanceAfterOfferAccept({ directAnswer: aiLangTurn?.directAnswer, recordCallLog: true });
     }
 
     const introPrompt = mergeAnswerAndNextPrompt(
@@ -274,19 +357,7 @@ module.exports = async (req, res) => {
     }
 
     if (decision === true) {
-      const safetyPrompt = mergeAnswerAndNextPrompt(aiTurn?.directAnswer, copy.offerSafetyCheck(donorName));
-      await saveSession({ sessionKey: outboundSessionKey, channel: 'voice_ai', phone: donor.phone || '+910000000000', state: 'eligibility', slots: { eligibilityClarified: false, history: [...history, { role: 'priya', text: safetyPrompt }].slice(-6) }, language: lang });
-      return sendTwiml(
-        res,
-        gatherTwiml({
-          actionUrl: `${baseUrl}&step=eligibility&lang=${lang}`,
-          promptText: safetyPrompt,
-          lang,
-          timeout: 5,
-          speechTimeout: '1',
-          hints: ELIGIBILITY_HINTS,
-        })
-      );
+      return advanceAfterOfferAccept({ directAnswer: aiTurn?.directAnswer, recordCallLog: false });
     }
 
     if (decision === false) {
@@ -311,6 +382,104 @@ module.exports = async (req, res) => {
         timeout: 5,
         speechTimeout: '1',
         hints: OFFER_HINTS,
+      })
+    );
+  }
+
+  // 4b. Step 1b ('prior_check') — 3-Month Prior Donation Confirmation vs Mistake / Test Override
+  if (step === 'prior_check') {
+    const prior =
+      outSlots.priorDonation ||
+      (typeof getRecentDonationHistory === 'function'
+        ? await getRecentDonationHistory(donor, contact.id)
+        : null);
+    const dateLabel = prior?.formattedDate || 'recently';
+    const eligibleLabel = prior?.eligibleDate || 'after 3 months';
+
+    let choice = null;
+    if (PRIOR_NOT_DONATED_RE.test(rawInput)) {
+      choice = 'not_donated';
+    } else if (PRIOR_YES_DONATED_RE.test(rawInput)) {
+      choice = 'donated';
+    } else {
+      const yn = rawInput ? parseYesNo(rawInput) : null;
+      if (yn === false) choice = 'not_donated';
+      else if (yn === true) choice = 'donated';
+    }
+
+    if (choice === 'not_donated') {
+      if (typeof clearMistakenDonationHistory === 'function') {
+        await clearMistakenDonationHistory(donor, contact.id);
+      }
+      const safetyPrompt = copy.offerSafetyCheck(donorName);
+      await saveSession({
+        sessionKey: outboundSessionKey,
+        channel: 'voice_ai',
+        phone: donor.phone || '+910000000000',
+        state: 'eligibility',
+        slots: {
+          eligibilityClarified: false,
+          priorCheckCleared: true,
+          history: [...history, { role: 'priya', text: safetyPrompt }].slice(-6),
+        },
+        language: lang,
+      });
+      return sendTwiml(
+        res,
+        gatherTwiml({
+          actionUrl: `${baseUrl}&step=eligibility&lang=${lang}`,
+          promptText: safetyPrompt,
+          lang,
+          timeout: 5,
+          speechTimeout: '1',
+          hints: ELIGIBILITY_HINTS,
+        })
+      );
+    }
+
+    if (choice === 'donated') {
+      if (typeof recordConfirmedPriorDonationDate === 'function' && prior?.eventDateIso) {
+        await recordConfirmedPriorDonationDate(donor.id, prior.eventDateIso);
+      }
+      await confirmContactByChannel({
+        contactId: contact.id,
+        requestId: resolvedRequestId,
+        decision: 'ineligible',
+        channel: 'voice',
+        answers: {
+          channel: 'voice_ai',
+          language: lang,
+          recent_donation_confirmed: true,
+          prior_donation_date: prior?.eventDateIso || null,
+        },
+      });
+      return sendTwiml(
+        res,
+        hangupTwiml(copy.offerPriorDonationWait(donorName, dateLabel, eligibleLabel), lang)
+      );
+    }
+
+    const clarifyPriorPrompt = copy.offerPriorCheckUnclear(dateLabel);
+    await saveSession({
+      sessionKey: outboundSessionKey,
+      channel: 'voice_ai',
+      phone: donor.phone || '+910000000000',
+      state: 'prior_check',
+      slots: {
+        priorDonation: prior || outSlots.priorDonation,
+        history: [...history, { role: 'priya', text: clarifyPriorPrompt }].slice(-6),
+      },
+      language: lang,
+    });
+    return sendTwiml(
+      res,
+      gatherTwiml({
+        actionUrl: `${baseUrl}&step=prior_check&lang=${lang}&retry=${retry + 1}`,
+        promptText: clarifyPriorPrompt,
+        lang,
+        timeout: 5,
+        speechTimeout: '1',
+        hints: PRIOR_CHECK_HINTS,
       })
     );
   }
@@ -351,6 +520,9 @@ module.exports = async (req, res) => {
           feeling_healthy: true,
         },
       });
+      if (confirmed?.alreadyClosed) {
+        return sendTwiml(res, hangupTwiml(copy.enoughDonors(donorName), lang));
+      }
       const spacedCode = String(confirmed.code || contact.donation_code || '123456')
         .split('')
         .join(' ');

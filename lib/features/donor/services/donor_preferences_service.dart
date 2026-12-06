@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../shared/services/location_service.dart';
 import '../../../shared/services/supabase_service.dart';
+import 'donor_profile_api_client.dart';
 
 class DonorPreferencesService {
   static final DonorPreferencesService _instance =
@@ -44,9 +45,15 @@ class DonorPreferencesService {
           'travel_radius_km': travelRadiusKm.toInt(),
           'max_travel_km': travelRadiusKm.toInt(),
           'is_away': isAway,
-          'away_reason': awayReason,
+          'state': isAway ? 'paused' : 'active',
+          'away_reason': isAway ? (awayReason ?? 'out_of_station_app') : null,
           'updated_at': DateTime.now().toIso8601String(),
         }).eq('id', donorId);
+
+        if (isAway) {
+          DonorProfileApiClient.notifyPauseStatus(donorId: donorId)
+              .catchError((_) => const DonorProfileApiResult(ok: false, statusCode: 0));
+        }
 
         final places = await LocationService.searchPlace('$area, $city');
         if (places.isNotEmpty) {

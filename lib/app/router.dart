@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import '../shared/widgets/not_found_screen.dart';
 import '../../features/admin_console/screens/admin_console_screen.dart';
 import '../../features/bank_console/screens/bank_console_screen.dart';
+import '../../features/donor/screens/donor_edit_verified_screen.dart';
 import '../../features/donor/screens/donor_home_screen.dart';
 import '../../features/donor/screens/donor_onboarding_screen.dart';
 import '../../features/donor/screens/donor_ticket_screen.dart';
@@ -28,6 +29,14 @@ GoRouter createRouter({
 }) {
   return GoRouter(
     initialLocation: '/',
+    redirect: (context, state) {
+      final path = state.uri.path;
+      if (path.length > 1 && path.endsWith('/')) {
+        final cleanPath = path.replaceAll(RegExp(r'/+$'), '');
+        return state.uri.hasQuery ? '$cleanPath?${state.uri.query}' : cleanPath;
+      }
+      return null;
+    },
     errorBuilder: (context, state) => NotFoundScreen(error: state.error?.toString()),
     routes: [
       // 1. Requester Journey
@@ -138,6 +147,14 @@ GoRouter createRouter({
       GoRoute(
         path: '/donor/onboarding',
         builder: (context, state) => const DonorOnboardingScreen(),
+      ),
+      GoRoute(
+        path: '/donor/edit',
+        builder: (context, state) => const DonorEditVerifiedScreen(),
+      ),
+      GoRoute(
+        path: '/donor/verify',
+        builder: (context, state) => const DonorEditVerifiedScreen(),
       ),
       GoRoute(
         path: '/donor/ticket/:id',

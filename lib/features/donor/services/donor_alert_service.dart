@@ -123,12 +123,18 @@ class DonorAlertService {
     final client = _client;
     if (client != null) {
       try {
-        // Prevent self-acceptance if donor and requester share the same phone number
+        // Prevent self-acceptance and late acceptance on already-closed/full requests
         final reqCheck = await client
             .from('requests')
-            .select('requester_phone')
+            .select('requester_phone, status, donors_accepted')
             .eq('id', requestId)
             .maybeSingle();
+        final reqStatus = reqCheck?['status']?.toString() ?? '';
+        final reqAccepted = (reqCheck?['donors_accepted'] as num?)?.toInt() ?? 0;
+        if (['fulfilled', 'cancelled', 'expired', 'enough_donors'].contains(reqStatus) ||
+            reqAccepted >= 3) {
+          return null;
+        }
         final donorCheck = await client
             .from('donors')
             .select('phone, whatsapp_number')

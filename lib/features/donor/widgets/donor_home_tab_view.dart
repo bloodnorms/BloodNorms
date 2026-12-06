@@ -21,6 +21,7 @@ class DonorHomeTabView extends StatelessWidget {
   final String? latestRequestHospital;
   final String? latestRequestGroup;
   final ValueChanged<bool> onToggleAvailability;
+  final ValueChanged<int>? onPauseWithDuration;
   final ValueChanged<int> onOpenTab;
 
   const DonorHomeTabView({
@@ -33,6 +34,7 @@ class DonorHomeTabView extends StatelessWidget {
     required this.latestRequestHospital,
     required this.latestRequestGroup,
     required this.onToggleAvailability,
+    this.onPauseWithDuration,
     required this.onOpenTab,
   });
 
@@ -93,6 +95,8 @@ class DonorHomeTabView extends StatelessWidget {
             DonorStatusAvailabilityCard(
               isAvailable: isAvailable,
               onToggleAvailability: onToggleAvailability,
+              onPauseWithDuration: onPauseWithDuration,
+              donorBloodGroup: donorGroup,
             ),
             const SizedBox(height: 20),
             DonorImpactBadgesRow(donationsCount: donationsCount),

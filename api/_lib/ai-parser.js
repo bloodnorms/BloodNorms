@@ -26,33 +26,24 @@ function parseBloodGroup(raw, allowKeypad = false) {
 
   const n = trimmed
     .toLowerCase()
-    .replace(/పాజిటివ్|पॉजिटिव|पॉज़िटिव/g, '+')
-    .replace(/నెగటివ్|నెగెటివ్|नेगेटिव/g, '-')
-    .replace(/\bఓ\b|ओ(?=\s*[+-])/g, 'o')
-    .replace(/\bబీ?\b|बी(?=\s*[+-])/g, 'b')
-    .replace(/\bఏబీ\b|एबी/g, 'ab')
-    .replace(/\bఏ\b|ए(?=\s*[+-])/g, 'a')
+    .replace(/పాజిటివ్|पॉजिटिव|पॉज़िटिव/g, ' + ')
+    .replace(/నెగటివ్|నెగెటివ్|नेगेटिव/g, ' - ')
+    .replace(/(^|\s)(?:ఓ|ओ)(?=\s*[+-])/g, '$1o')
+    .replace(/(^|\s)(?:బీ|బి|बी)(?=\s*[+-])/g, '$1b')
+    .replace(/(^|\s)(?:ఏబీ|ఏబి|एबी)(?=\s*[+-])/g, '$1ab')
+    .replace(/(^|\s)(?:ఏ|ए)(?=\s*[+-])/g, '$1a')
     .replace(/\boh\b/g, 'o')
     .replace(/\bbee?\b/g, 'b')
     .replace(/\beh\b|\bay\b/g, 'a')
-    .replace(/\bplus\b|\bpos\b|\bpositive\b/g, '+')
-    .replace(/\bminus\b|\bneg\b|\bnegative\b/g, '-')
-    .replace(/[^a-z0-9+\-\s]/g, ' ')
-    .replace(/\s+/g, '')
+    .replace(/\b(plus|pos|positive)\b/g, '+')
+    .replace(/\b(minus|neg|negative)\b/g, '-')
+    .replace(/([+-])\s*ve\b/g, '$1')
+    .replace(/\s+/g, ' ')
     .trim();
 
-  const exact = [
-    ['ab+', 'AB+'],
-    ['ab-', 'AB-'],
-    ['a+', 'A+'],
-    ['a-', 'A-'],
-    ['b+', 'B+'],
-    ['b-', 'B-'],
-    ['o+', 'O+'],
-    ['o-', 'O-'],
-  ];
-  for (const [k, v] of exact) {
-    if (n.includes(k)) return v;
+  const match = n.match(/(?:^|[\s,:(/])(ab|a|b|o)\s*([+-])(?=$|[\s,:;)./!?])/i);
+  if (match) {
+    return `${match[1].toUpperCase()}${match[2]}`;
   }
   return null;
 }

@@ -58,6 +58,7 @@ final Map<String, Map<String, String>> localizedValues = {
     'common.offline': 'Offline',
     'common.language': 'Language',
     'common.help': 'Help',
+    'safety.notice': 'Genuine medical emergencies only. Misuse or test alerts risk legal action.',
     'safety.money': 'Never pay for blood',
   },
   'te': {
@@ -114,6 +115,7 @@ final Map<String, Map<String, String>> localizedValues = {
     'common.offline': 'ఆఫ్లైన్',
     'common.language': 'భాష',
     'common.help': 'సహాయం',
+    'safety.notice': 'నిజమైన అత్యవసర పరిస్థితులకు మాత్రమే. తప్పుడు అలర్ట్లపై చట్టపరమైన చర్యలు ఉంటాయి.',
     'safety.money': 'రక్తానికి డబ్బు ఇవ్వకండి',
   },
   'hi': {
@@ -170,6 +172,7 @@ final Map<String, Map<String, String>> localizedValues = {
     'common.offline': 'ऑफ़लाइन',
     'common.language': 'भाषा',
     'common.help': 'मदद',
+    'safety.notice': 'केवल असली इमरजेंसी के लिए। गलत या टेस्ट अलर्ट पर कानूनी कार्रवाई हो सकती है।',
     'safety.money': 'रक्त के लिए पैसे न दें',
   },
 };

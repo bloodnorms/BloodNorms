@@ -3,6 +3,8 @@
 // Outbound Meta WhatsApp Graph API Dispatcher (Buttons, Lists, Templates & Logs)
 // ============================================================================
 
+const fs = require('fs');
+const path = require('path');
 const { logMessageEvent } = require('./_lib/supabase');
 const { toWhatsAppDigits } = require('./_lib/phone');
 
@@ -23,17 +25,27 @@ async function postToMeta(phoneId, token, body) {
 
 function buildMetaPayload(toDigits, payload) {
   if (typeof payload === 'object' && payload.template?.name) {
-    const components = Array.isArray(payload.template.parameters) && payload.template.parameters.length > 0
-      ? [
-          {
-            type: 'body',
-            parameters: payload.template.parameters.map((p) => ({
-              type: 'text',
-              text: String(p),
-            })),
-          },
-        ]
-      : undefined;
+    const components = [];
+    if (payload.template.headerImage) {
+      components.push({
+        type: 'header',
+        parameters: [{ type: 'image', image: payload.template.headerImage }],
+      });
+    } else if (payload.template.headerVideo) {
+      components.push({
+        type: 'header',
+        parameters: [{ type: 'video', video: payload.template.headerVideo }],
+      });
+    }
+    if (Array.isArray(payload.template.parameters) && payload.template.parameters.length > 0) {
+      components.push({
+        type: 'body',
+        parameters: payload.template.parameters.map((p) => ({
+          type: 'text',
+          text: String(p),
+        })),
+      });
+    }
 
     return {
       messaging_product: 'whatsapp',
@@ -43,7 +55,33 @@ function buildMetaPayload(toDigits, payload) {
       template: {
         name: payload.template.name,
         language: { code: payload.template.languageCode || 'en_US' },
-        ...(components ? { components } : {}),
+        ...(components.length > 0 ? { components } : {}),
+      },
+    };
+  }
+
+  if (typeof payload === 'object' && payload.image && (payload.image.id || payload.image.link)) {
+    return {
+      messaging_product: 'whatsapp',
+      recipient_type: 'individual',
+      to: toDigits,
+      type: 'image',
+      image: {
+        ...(payload.image.id ? { id: String(payload.image.id) } : { link: String(payload.image.link) }),
+        ...(payload.caption ? { caption: String(payload.caption).substring(0, 1024) } : {}),
+      },
+    };
+  }
+
+  if (typeof payload === 'object' && payload.video && (payload.video.id || payload.video.link)) {
+    return {
+      messaging_product: 'whatsapp',
+      recipient_type: 'individual',
+      to: toDigits,
+      type: 'video',
+      video: {
+        ...(payload.video.id ? { id: String(payload.video.id) } : { link: String(payload.video.link) }),
+        ...(payload.caption ? { caption: String(payload.caption).substring(0, 1024) } : {}),
       },
     };
   }
@@ -133,7 +171,7 @@ async function sendWhatsAppMessage(to, payload) {
           : {
               template: {
                 name: fallbackTemplate,
-                languageCode: process.env.WHATSAPP_ALERT_TEMPLATE_LANG || 'en_US',
+                languageCode: payload?.templateLanguage || process.env.WHATSAPP_ALERT_TEMPLATE_LANG || 'en_US',
                 parameters: payload?.templateParameters || [],
               },
             };
@@ -169,4 +207,43 @@ async function sendWhatsAppMessage(to, payload) {
   }
 }
 
-module.exports = { sendWhatsAppMessage };
+async function uploadMediaFileToMeta(filePath, mimeType = 'image/jpeg') {
+  const phoneId = (process.env.WHATSAPP_PHONE_NUMBER_ID || '').trim();
+  const token = (process.env.WHATSAPP_ACCESS_TOKEN || '').trim();
+  if (!phoneId || !token) {
+    return { ok: false, errorCode: 'not_configured', mediaId: null };
+  }
+  const absPath = path.resolve(filePath);
+  if (!fs.existsSync(absPath)) {
+    return { ok: false, errorCode: 'file_not_found', mediaId: null };
+  }
+
+  try {
+    const fileBytes = fs.readFileSync(absPath);
+    const form = new FormData();
+    form.append('messaging_product', 'whatsapp');
+    form.append('type', mimeType);
+    form.append(
+      'file',
+      new Blob([fileBytes], { type: mimeType }),
+      path.basename(absPath)
+    );
+
+    const res = await fetch(`https://graph.facebook.com/${GRAPH_VERSION}/${phoneId}/media`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: form,
+    });
+    const data = await res.json().catch(() => ({}));
+    return {
+      ok: res.ok && Boolean(data?.id),
+      mediaId: data?.id || null,
+      error: data?.error?.message || null,
+      errorCode: data?.error?.code || null,
+    };
+  } catch (err) {
+    return { ok: false, mediaId: null, error: String(err) };
+  }
+}
+
+module.exports = { sendWhatsAppMessage, uploadMediaFileToMeta };

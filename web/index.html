@@ -82,6 +82,12 @@
   </div>
   <script>
     (function () {
+      // Support direct clean links without '#' (e.g. /donor/edit -> /#/donor/edit)
+      var p = window.location.pathname;
+      if (p && p !== '/' && !window.location.hash) {
+        window.location.replace('/#' + p + (window.location.search || ''));
+        return;
+      }
       function hideSplash() {
         var splash = document.getElementById('emgncy-launch-splash');
         if (splash) {
