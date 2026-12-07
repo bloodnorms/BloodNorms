@@ -1,7 +1,7 @@
 // ============================================================================
 // BloodNorms | api/donor-profile.js
 // Phone-Verified (WhatsApp OTP) Self-Service Donor Profile Portal Backend
-// Actions: send_otp | verify_otp | save_profile | notify_pause_status | run_5day_checkin
+// Actions: send_otp | verify_otp | save_profile | notify_pause_status | run_5day_checkin | staff_send_otp | staff_verify_otp | staff_check_session
 // Syncs all updates directly to Supabase + sends updated summary to WhatsApp
 // ============================================================================
 
@@ -29,6 +29,7 @@ const PAUSE_NUDGE_COOLDOWN_MS = 12 * 60 * 60 * 1000;
 
 const OTP_TTL_MINUTES = 10;
 const TOKEN_TTL_MS = 30 * 60 * 1000;
+const STAFF_TOKEN_TTL_MS = 12 * 60 * 60 * 1000;
 const OTP_RESEND_COOLDOWN_MS = 25 * 1000;
 const MAX_OTP_ATTEMPTS = 5;
 
@@ -84,6 +85,74 @@ function verifyEditToken(token) {
       return null;
     }
     return parsed;
+  } catch (_) {
+    return null;
+  }
+}
+
+function getAuthorizedStaffRoleForPhone(tail10) {
+  const cleanTail = last10(tail10);
+  if (!cleanTail || cleanTail.length !== 10) return null;
+
+  const adminListRaw = [
+    process.env.ADMIN_PHONES || '',
+    process.env.EMERGENCY_HELPLINE_PHONE || '',
+  ].join(',');
+  const adminTails = new Set(
+    adminListRaw
+      .split(/[,;\s]+/)
+      .map((s) => last10(s))
+      .filter((t) => t && t.length === 10)
+  );
+  if (adminTails.has(cleanTail)) return 'admin';
+
+  const bankRaw = String(process.env.BANK_STAFF_PHONES || '');
+  const bankTails = new Set(
+    bankRaw
+      .split(/[,;\s]+/)
+      .map((s) => last10(s))
+      .filter((t) => t && t.length === 10)
+  );
+  if (bankTails.has(cleanTail)) return 'bank_staff';
+
+  return null;
+}
+
+function signStaffToken({ tail10, role }) {
+  const payloadObj = {
+    scope: 'staff_console',
+    tail10: String(tail10),
+    role: String(role),
+    exp: Date.now() + STAFF_TOKEN_TTL_MS,
+  };
+  const payloadB64 = Buffer.from(JSON.stringify(payloadObj), 'utf8').toString('base64url');
+  const sig = crypto
+    .createHmac('sha256', getSigningSecret())
+    .update(`stafftok|${payloadB64}`)
+    .digest('base64url');
+  return `${payloadB64}.${sig}`;
+}
+
+function verifyStaffToken(token) {
+  const parts = String(token || '').split('.');
+  if (parts.length !== 2) return null;
+  const [payloadB64, sig] = parts;
+  const expectedSig = crypto
+    .createHmac('sha256', getSigningSecret())
+    .update(`stafftok|${payloadB64}`)
+    .digest('base64url');
+  if (!timingSafeHexEqual(sig, expectedSig)) return null;
+  try {
+    const data = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8'));
+    if (
+      data?.scope !== 'staff_console' ||
+      !['admin', 'bank_staff'].includes(data?.role) ||
+      !data?.tail10 ||
+      Number(data.exp) < Date.now()
+    ) {
+      return null;
+    }
+    return data;
   } catch (_) {
     return null;
   }
@@ -577,6 +646,152 @@ async function handleNotifyPauseStatus({ donorId, pauseDays }) {
   };
 }
 
+async function handleStaffSendOtp({ phone }) {
+  const tail10 = last10(phone);
+  if (!tail10 || !/^[6-9]\d{9}$/.test(tail10)) {
+    return { status: 400, body: { ok: false, error: 'Enter a valid 10-digit authorized mobile number.' } };
+  }
+
+  const staffRole = getAuthorizedStaffRoleForPhone(tail10);
+  if (!staffRole) {
+    return {
+      status: 403,
+      body: {
+        ok: false,
+        error: 'Access denied. This number is not authorized for BloodNorms staff or admin consoles.',
+      },
+    };
+  }
+
+  const otpSessionKey = `otp_staff:${tail10}`;
+  const existingOtp = await getSession(otpSessionKey);
+  if (existingOtp?.slots?.sentAt && Date.now() - Number(existingOtp.slots.sentAt) < OTP_RESEND_COOLDOWN_MS) {
+    return {
+      status: 429,
+      body: { ok: false, error: 'Staff OTP sent moments ago. Please wait 25 seconds before retrying.' },
+    };
+  }
+
+  const otp = String(crypto.randomInt(100000, 1000000));
+  const otpHash = hashOtp(`staff|${tail10}`, otp);
+  const phoneE164 = toE164(tail10);
+
+  const saveRes = await saveSession({
+    sessionKey: otpSessionKey,
+    channel: 'whatsapp',
+    phone: phoneE164,
+    state: 'staff_otp_pending',
+    slots: { otpHash, role: staffRole, attempts: 0, sentAt: Date.now() },
+    ttlMinutes: OTP_TTL_MINUTES,
+  });
+  if (!saveRes?.ok) {
+    return { status: 500, body: { ok: false, error: 'Temporary error creating staff OTP session.' } };
+  }
+
+  const waRes = await sendWhatsAppMessage(toWhatsAppDigits(phoneE164), {
+    text:
+      `🛡️ *BloodNorms Staff Console Access OTP*\n━━━━━━━━━━━━━━━━━━━━\n` +
+      `Role: *${staffRole === 'admin' ? 'Super Admin' : 'Blood Bank Staff'}*\n` +
+      `One-time verification code:\n\n` +
+      `👉 *${otp}*\n\n` +
+      `Valid for *${OTP_TTL_MINUTES} minutes*. Never share this code with anyone.`,
+    eventType: 'staff_console_otp',
+  });
+
+  if (!waRes?.ok) {
+    if (waRes?.errorCode === 131047 || waRes?.errorCode === 131026) {
+      return {
+        status: 400,
+        body: {
+          ok: false,
+          code: 'whatsapp_window_closed',
+          error: 'Send "Hi" once from your authorized number to BloodNorms WhatsApp (+91 90524 93747), then retry.',
+        },
+      };
+    }
+    return {
+      status: 502,
+      body: { ok: false, error: waRes?.error || 'Could not deliver staff OTP on WhatsApp right now.' },
+    };
+  }
+
+  return {
+    status: 200,
+    body: {
+      ok: true,
+      role: staffRole,
+      maskedPhone: `+91••••${tail10.slice(-4)}`,
+      message: '6-digit staff access OTP sent to your WhatsApp!',
+    },
+  };
+}
+
+async function handleStaffVerifyOtp({ phone, otp }) {
+  const tail10 = last10(phone);
+  const cleanOtp = String(otp || '').trim();
+  if (!tail10 || !/^[6-9]\d{9}$/.test(tail10)) {
+    return { status: 400, body: { ok: false, error: 'Enter a valid 10-digit authorized mobile number.' } };
+  }
+  if (!/^\d{6}$/.test(cleanOtp)) {
+    return { status: 400, body: { ok: false, error: 'Enter the exact 6-digit staff OTP from WhatsApp.' } };
+  }
+
+  const staffRole = getAuthorizedStaffRoleForPhone(tail10);
+  if (!staffRole) {
+    return { status: 403, body: { ok: false, error: 'Not authorized for staff/admin console access.' } };
+  }
+
+  const otpSessionKey = `otp_staff:${tail10}`;
+  const sess = await getSession(otpSessionKey);
+  if (!sess?.slots?.otpHash) {
+    return { status: 401, body: { ok: false, error: 'Staff OTP expired or not requested. Request a new code.' } };
+  }
+
+  const attempts = Number(sess.slots.attempts || 0);
+  if (attempts >= MAX_OTP_ATTEMPTS) {
+    return { status: 429, body: { ok: false, error: 'Too many invalid attempts. Please request a fresh OTP.' } };
+  }
+
+  const expectedHash = hashOtp(`staff|${tail10}`, cleanOtp);
+  if (!timingSafeHexEqual(sess.slots.otpHash, expectedHash)) {
+    await saveSession({
+      sessionKey: otpSessionKey,
+      channel: 'whatsapp',
+      phone: toE164(tail10),
+      state: 'staff_otp_pending',
+      slots: { ...sess.slots, attempts: attempts + 1 },
+      ttlMinutes: OTP_TTL_MINUTES,
+    });
+    const left = Math.max(0, MAX_OTP_ATTEMPTS - (attempts + 1));
+    return { status: 401, body: { ok: false, error: `Incorrect staff OTP. ${left} attempt(s) remaining.` } };
+  }
+
+  await sbFetch(`/rest/v1/inbound_sessions?session_key=eq.${encodeURIComponent(otpSessionKey)}`, {
+    method: 'DELETE',
+    headers: { Prefer: 'return=minimal' },
+  }).catch(() => {});
+
+  const token = signStaffToken({ tail10, role: staffRole });
+  return {
+    status: 200,
+    body: { ok: true, token, role: staffRole },
+  };
+}
+
+function handleStaffCheckSession({ token, requiredRole = 'bank_staff' }) {
+  const verified = verifyStaffToken(token);
+  if (!verified) {
+    return { status: 401, body: { ok: false, authorized: false, error: 'Staff session missing or expired.' } };
+  }
+  const hasPermission =
+    verified.role === 'admin' ||
+    (requiredRole === 'bank_staff' && verified.role === 'bank_staff');
+  if (!hasPermission) {
+    return { status: 403, body: { ok: false, authorized: false, error: 'Insufficient role permissions.' } };
+  }
+  return { status: 200, body: { ok: true, authorized: true, role: verified.role } };
+}
+
 function isCronAuthorized(req) {
   const cronSecret = (process.env.CRON_SECRET || '').trim();
   const serviceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
@@ -652,6 +867,18 @@ async function handler(req, res) {
       const r = await handleNotifyPauseStatus({ donorId: body.donorId, pauseDays: body.pauseDays });
       return res.status(r.status).json(r.body);
     }
+    if (action === 'staff_send_otp') {
+      const r = await handleStaffSendOtp({ phone: body.phone });
+      return res.status(r.status).json(r.body);
+    }
+    if (action === 'staff_verify_otp') {
+      const r = await handleStaffVerifyOtp({ phone: body.phone, otp: body.otp });
+      return res.status(r.status).json(r.body);
+    }
+    if (action === 'staff_check_session') {
+      const r = handleStaffCheckSession({ token: body.token, requiredRole: body.requiredRole });
+      return res.status(r.status).json(r.body);
+    }
 
     return res.status(400).json({ ok: false, error: `Unknown action "${action}".` });
   } catch (err) {
@@ -665,10 +892,15 @@ Object.assign(handler, {
   handleVerifyOtp,
   handleSaveProfile,
   handleNotifyPauseStatus,
+  handleStaffSendOtp,
+  handleStaffVerifyOtp,
+  handleStaffCheckSession,
   runPeriodicFiveDayCheckin,
   isCronAuthorized,
   signEditToken,
   verifyEditToken,
+  signStaffToken,
+  verifyStaffToken,
 });
 
 module.exports = handler;

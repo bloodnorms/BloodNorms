@@ -7,6 +7,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../shared/widgets/not_found_screen.dart';
+import '../shared/widgets/staff_access_gate.dart';
 import '../../features/admin_console/screens/admin_console_screen.dart';
 import '../../features/bank_console/screens/bank_console_screen.dart';
 import '../../features/donor/screens/donor_edit_verified_screen.dart';
@@ -163,16 +164,24 @@ GoRouter createRouter({
         ),
       ),
 
-      // 4. Blood Bank Staff Console
+      // 4. Hidden Staff Access Portal & Guarded Consoles (normal users see 404 on /bank & /admin)
+      GoRoute(
+        path: '/staff-access',
+        builder: (context, state) => const StaffAccessPortalScreen(),
+      ),
       GoRoute(
         path: '/bank',
-        builder: (context, state) => const BankConsoleScreen(),
+        builder: (context, state) => StaffConsoleGuard(
+          requiredRole: 'bank_staff',
+          builder: () => const BankConsoleScreen(),
+        ),
       ),
-
-      // 5. Admin Console
       GoRoute(
         path: '/admin',
-        builder: (context, state) => const AdminConsoleScreen(),
+        builder: (context, state) => StaffConsoleGuard(
+          requiredRole: 'admin',
+          builder: () => const AdminConsoleScreen(),
+        ),
       ),
     ],
   );

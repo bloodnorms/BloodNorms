@@ -98,4 +98,29 @@ class DonorProfileApiClient {
         'donorId': donorId,
         if (pauseDays != null) 'pauseDays': pauseDays,
       });
+
+  static Future<DonorProfileApiResult> staffSendOtp(String phone) => _post({
+        'action': 'staff_send_otp',
+        'phone': phone.trim(),
+      });
+
+  static Future<DonorProfileApiResult> staffVerifyOtp({
+    required String phone,
+    required String otp,
+  }) =>
+      _post({
+        'action': 'staff_verify_otp',
+        'phone': phone.trim(),
+        'otp': otp.trim(),
+      });
+
+  static Future<DonorProfileApiResult> staffCheckSession({
+    required String token,
+    required String requiredRole,
+  }) =>
+      _post({
+        'action': 'staff_check_session',
+        'token': token,
+        'requiredRole': requiredRole,
+      });
 }
