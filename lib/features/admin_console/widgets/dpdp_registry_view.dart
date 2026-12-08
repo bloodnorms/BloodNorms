@@ -3,9 +3,10 @@
 // Modern Minimal DPDP Act Right-to-be-Forgotten & Erasure Requests Desk
 // ============================================================================
 
-import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
+import '../../../shared/widgets/app_empty_state.dart';
 
 class DPDPRegistryView extends StatelessWidget {
   final List<Map<String, dynamic>> dpdpRequests;
@@ -18,11 +19,12 @@ class DPDPRegistryView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: BrandColors.background,
         borderRadius: BorderRadius.circular(BrandColors.radiusCard),
         border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+        boxShadow: BrandColors.shadowSubtle,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -46,7 +48,24 @@ class DPDPRegistryView extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          ...dpdpRequests.map((d) => Container(
+          if (dpdpRequests.isEmpty)
+            const AppEmptyState(
+              icon: CupertinoIcons.checkmark_shield_fill,
+              title: 'No pending DPDP requests',
+              description:
+                  'Right-to-be-forgotten and data correction requests will appear here.',
+            )
+          else
+            ...dpdpRequests.map((d) {
+              final rawId = (d['id'] ?? '').toString();
+              final shortId =
+                  rawId.length > 6 ? rawId.substring(0, 6) : (rawId.isEmpty ? 'pending' : rawId);
+              final statusRaw = (d['status'] ?? 'processed').toString();
+              final statusLower = statusRaw.toLowerCase();
+              final isProcessed =
+                  statusLower == 'processed' || statusLower == 'completed';
+
+              return Container(
                 margin: const EdgeInsets.only(bottom: 10),
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
@@ -55,59 +74,69 @@ class DPDPRegistryView extends StatelessWidget {
                   border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
                 ),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: const BoxDecoration(
-                            color: BrandColors.statusErrorTint,
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.person_off_outlined,
-                            size: 16,
-                            color: BrandColors.statusError,
-                          ),
-                        ),
-                        const SizedBox(width: 14),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Right-to-be-forgotten (#${d['id']?.toString().substring(0, 6)})',
-                              style: const TextStyle(
-                                fontFamily: BrandTypography.fontFamily,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 13,
-                                color: BrandColors.textPrimary,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'Phone: ${d['phone_masked']} · Channel: ${d['request_type']}',
-                              style: const TextStyle(
-                                fontFamily: BrandTypography.fontFamily,
-                                fontSize: 12,
-                                color: BrandColors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: BrandColors.statusSuccessTint,
-                        borderRadius: BorderRadius.circular(BrandColors.radiusPill),
+                      padding: const EdgeInsets.all(8),
+                      decoration: const BoxDecoration(
+                        color: BrandColors.statusErrorTint,
+                        shape: BoxShape.circle,
                       ),
-                      child: const Text(
-                        'Processed',
+                      child: const Icon(
+                        CupertinoIcons.person_crop_circle_badge_minus,
+                        size: 16,
+                        color: BrandColors.statusError,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Right-to-be-forgotten (#$shortId)',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontFamily: BrandTypography.fontFamily,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 13,
+                              color: BrandColors.textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Phone: ${d['phone_masked'] ?? 'masked'} · Channel: ${d['request_type'] ?? 'app'}',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontFamily: BrandTypography.fontFamily,
+                              fontSize: 12,
+                              color: BrandColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: isProcessed
+                            ? BrandColors.statusSuccessTint
+                            : BrandColors.statusWarningTint,
+                        borderRadius:
+                            BorderRadius.circular(BrandColors.radiusPill),
+                      ),
+                      child: Text(
+                        statusRaw.isEmpty
+                            ? 'Processed'
+                            : '${statusRaw[0].toUpperCase()}${statusRaw.substring(1)}',
                         style: TextStyle(
                           fontFamily: BrandTypography.fontFamily,
-                          color: BrandColors.statusSuccess,
+                          color: isProcessed
+                              ? BrandColors.statusSuccess
+                              : BrandColors.statusWarning,
                           fontWeight: FontWeight.w600,
                           fontSize: 11,
                         ),
@@ -115,7 +144,8 @@ class DPDPRegistryView extends StatelessWidget {
                     ),
                   ],
                 ),
-              )),
+              );
+            }),
         ],
       ),
     );

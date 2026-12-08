@@ -4,6 +4,7 @@
 // Thin Screen Composing Modular Widgets, Sidebar, Header & Workspace Router
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
@@ -90,7 +91,13 @@ class _AdminConsoleScreenState extends State<AdminConsoleScreen> {
       context: context,
       onNavigate: _controller.setActivePage,
       onToggleKillswitch: () async {
-        await _controller.toggleKillSwitch(!_controller.killSwitchActive);
+        final ok =
+            await _controller.toggleKillSwitch(!_controller.killSwitchActive);
+        if (!mounted) return;
+        if (!ok) {
+          _showToast('Failed to update emergency killswitch in database');
+          return;
+        }
         _showToast(_controller.killSwitchActive
             ? 'Emergency killswitch activated'
             : 'Platform operations restored to normal');
@@ -159,14 +166,14 @@ class _AdminConsoleScreenState extends State<AdminConsoleScreen> {
                       ),
                       actions: [
                         IconButton(
-                          icon: const Icon(Icons.sync_rounded, color: BrandColors.textSecondary),
+                          icon: const Icon(CupertinoIcons.arrow_2_circlepath, color: BrandColors.textSecondary),
                           onPressed: () {
                             _controller.loadAllAdminData();
                             _showToast('Synced with database');
                           },
                         ),
                         IconButton(
-                          icon: const Icon(Icons.bolt_rounded, color: BrandColors.accent),
+                          icon: const Icon(CupertinoIcons.bolt_fill, color: BrandColors.accent),
                           onPressed: _openQuickActions,
                         ),
                       ],

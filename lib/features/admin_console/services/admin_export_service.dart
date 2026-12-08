@@ -13,17 +13,27 @@ class AdminExportService {
   factory AdminExportService() => _instance;
   AdminExportService._internal();
 
-  /// Sanitize cell content to prevent CSV injection (=, +, -, @)
+  /// Sanitize cell content to prevent CSV formula injection (=, +, -, @, tab, cr)
+  /// and wrap in RFC-4180 quotes when delimiters or quotes are present.
   String sanitizeCsvCell(String input) {
-    if (input.isEmpty) return input;
-    final firstChar = input[0];
+    if (input.isEmpty) return '';
+    String safe = input;
+    final firstChar = safe[0];
     if (firstChar == '=' ||
         firstChar == '+' ||
         firstChar == '-' ||
-        firstChar == '@') {
-      return "'$input";
+        firstChar == '@' ||
+        firstChar == '\t' ||
+        firstChar == '\r') {
+      safe = "'$safe";
     }
-    return input;
+    if (safe.contains(',') ||
+        safe.contains('"') ||
+        safe.contains('\n') ||
+        safe.contains('\r')) {
+      return '"${safe.replaceAll('"', '""')}"';
+    }
+    return safe;
   }
 
   /// Create a new data export (enforces Four-Eyes approval check for Tier 3)
@@ -36,7 +46,7 @@ class AdminExportService {
     Map<String, dynamic>? filterParams,
     String? approvalId,
   }) async {
-    if (tier == 'tier_3_identifiers' && approvalId == null) {
+    if ((tier == 'tier_3_identifiers' || tier == '3') && approvalId == null) {
       return {
         'ok': false,
         'reason':
@@ -44,63 +54,50 @@ class AdminExportService {
       };
     }
 
-    final watermark =
-        'BN-EXP-${DateTime.now().millisecondsSinceEpoch}-${entityType.toUpperCase()}';
-    final exportEntry = {
-      'id': 'exp-${DateTime.now().millisecondsSinceEpoch}',
-      'entity_type': entityType,
-      'tier': tier,
-      'format': format,
-      'status': 'completed',
-      'row_count': rowCount,
-      'filter_params': filterParams ?? {},
-      'watermark_token': watermark,
-      'approval_id': approvalId,
-      'reason': reason,
-      'expires_at':
-          DateTime.now().add(const Duration(minutes: 15)).toIso8601String(),
-      'created_at': DateTime.now().toIso8601String(),
-    };
-
     final client = SupabaseService().client;
-    final isInitialized = SupabaseService().isInitialized;
-    if (isInitialized && client != null) {
-      try {
-        final res = await client.rpc('create_data_export', params: {
-          'p_entity_type': entityType,
-          'p_tier': tier,
-          'p_format': format,
-          'p_reason': reason,
-          'p_row_count': rowCount,
-          'p_filter': filterParams ?? {},
-          'p_approval_id': approvalId,
-        });
-        if (res != null && res is Map<String, dynamic>) {
-          return res;
-        }
-      } catch (e) {
-        debugPrint('createDataExport error: $e');
-      }
+    if (!SupabaseService().isInitialized || client == null) {
+      return {
+        'ok': false,
+        'reason': 'Database unavailable for audited data export.',
+      };
     }
 
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final cached = prefs.getString('local_exports_cache');
-      List list = cached != null ? jsonDecode(cached) as List : [];
-      list.insert(0, exportEntry);
-      await prefs
-          .setString('local_exports_cache', jsonEncode(list.take(20).toList()));
-    } catch (_) {}
+      final res = await client.rpc('create_data_export', params: {
+        'p_entity_type': entityType,
+        'p_tier': tier,
+        'p_format': format,
+        'p_reason': reason,
+        'p_row_count': rowCount,
+        'p_filter': filterParams ?? {},
+        'p_approval_id': approvalId,
+      });
+      if (res is Map) {
+        final mapped = Map<String, dynamic>.from(res);
+        if (mapped['ok'] == true) {
+          try {
+            final prefs = await SharedPreferences.getInstance();
+            final cached = prefs.getString('local_exports_cache');
+            List list = cached != null ? jsonDecode(cached) as List : [];
+            list.insert(0, mapped);
+            await prefs.setString(
+                'local_exports_cache', jsonEncode(list.take(20).toList()));
+          } catch (_) {}
+        }
+        return mapped;
+      }
+    } catch (e) {
+      debugPrint('createDataExport error: $e');
+      return {
+        'ok': false,
+        'reason': 'Export RPC failed or unauthorized.',
+      };
+    }
 
-    return {
-      'ok': true,
-      'export_id': exportEntry['id'],
-      'watermark': watermark,
-      'expires_at': exportEntry['expires_at'],
-    };
+    return {'ok': false, 'reason': 'Unable to create data export.'};
   }
 
-  /// Get recent data exports history
+  /// Get recent data exports history (real DB records only)
   Future<List<Map<String, dynamic>>> getDataExports() async {
     final client = SupabaseService().client;
     final isInitialized = SupabaseService().isInitialized;
@@ -118,29 +115,6 @@ class AdminExportService {
       }
     }
 
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final cached = prefs.getString('local_exports_cache');
-      if (cached != null) {
-        final List list = jsonDecode(cached) as List;
-        return list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
-      }
-    } catch (_) {}
-
-    return [
-      {
-        'id': 'exp-mock-01',
-        'entity_type': 'requests',
-        'tier': 'tier_2_masked',
-        'format': 'csv',
-        'status': 'completed',
-        'row_count': 42,
-        'watermark_token': 'BN-EXP-20261107-123456',
-        'reason': 'Weekly Operations Audit',
-        'expires_at':
-            DateTime.now().add(const Duration(minutes: 12)).toIso8601String(),
-        'created_at': DateTime.now().toIso8601String(),
-      }
-    ];
+    return [];
   }
 }

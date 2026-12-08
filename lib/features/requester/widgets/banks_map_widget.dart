@@ -3,6 +3,7 @@
 // Interactive OpenStreetMap widget showing user location and nearby blood banks
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -68,7 +69,7 @@ class BanksMapWidget extends StatelessWidget {
                           border: Border.all(color: BrandColors.statusError, width: 2.0),
                         ),
                         child: const Icon(
-                          Icons.my_location_rounded,
+                          CupertinoIcons.location_fill,
                           size: 18,
                           color: BrandColors.statusError,
                         ),
@@ -91,7 +92,9 @@ class BanksMapWidget extends StatelessWidget {
                       child: GestureDetector(
                         onTap: () {
                           onBankSelected(index);
-                          mapController.move(LatLng(b.lat, b.lng), 14.0);
+                          try {
+                            mapController.move(LatLng(b.lat, b.lng), 14.0);
+                          } catch (_) {}
                         },
                         child: Container(
                           decoration: BoxDecoration(
@@ -105,7 +108,7 @@ class BanksMapWidget extends StatelessWidget {
                           ),
                           child: Center(
                             child: Icon(
-                              Icons.local_hospital_rounded,
+                              CupertinoIcons.plus_circle_fill,
                               size: 20,
                               color: isSel ? Colors.white : BrandColors.statusError,
                             ),
@@ -132,7 +135,7 @@ class BanksMapWidget extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: const [
-                  Icon(Icons.touch_app_outlined, size: 13, color: BrandColors.textSecondary),
+                  Icon(CupertinoIcons.hand_raised_fill, size: 13, color: BrandColors.textSecondary),
                   SizedBox(width: 4),
                   Text(
                     'Interactive map',

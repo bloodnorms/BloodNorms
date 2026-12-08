@@ -3,6 +3,7 @@
 // Metrics badge row for live request tracking (Contacted, Agreed, Needed)
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
@@ -66,15 +67,15 @@ class LiveTrackingMetricsRow extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: _buildMetricPill(Icons.people_outline_rounded, 'CONTACTED', '$contactedCount', BrandColors.textPrimary, BrandColors.surfaceSoft),
+          child: _buildMetricPill(CupertinoIcons.person_2, 'CONTACTED', '$contactedCount', BrandColors.textPrimary, BrandColors.surfaceSoft),
         ),
         const SizedBox(width: 8),
         Expanded(
-          child: _buildMetricPill(Icons.check_circle_outline_rounded, 'AGREED', '$acceptedCount', BrandColors.statusSuccess, BrandColors.statusSuccessTint),
+          child: _buildMetricPill(CupertinoIcons.checkmark_circle, 'AGREED', '$acceptedCount', BrandColors.statusSuccess, BrandColors.statusSuccessTint),
         ),
         const SizedBox(width: 8),
         Expanded(
-          child: _buildMetricPill(Icons.water_drop_outlined, 'NEEDED', '$needUnits', BrandColors.statusError, BrandColors.statusErrorTint),
+          child: _buildMetricPill(CupertinoIcons.drop, 'NEEDED', '$needUnits', BrandColors.statusError, BrandColors.statusErrorTint),
         ),
       ],
     );

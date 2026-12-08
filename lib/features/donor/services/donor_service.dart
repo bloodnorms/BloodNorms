@@ -133,6 +133,27 @@ class DonorService {
   Future<List<Map<String, dynamic>>> getDonorPastHistory(String donorId) =>
       DonorAlertService().getDonorPastHistory(donorId);
 
+  /// Check whether a 10-digit Indian mobile number is already registered (no PII leaked)
+  Future<bool> isPhoneRegistered(String rawPhone) async {
+    final digits = rawPhone.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.length < 10) return false;
+    final tail10 = digits.substring(digits.length - 10);
+    final client = _client;
+    if (client == null) return false;
+    try {
+      final row = await client
+          .from('donors')
+          .select('id')
+          .or('phone.ilike.*$tail10*,whatsapp_number.ilike.*$tail10*')
+          .limit(1)
+          .maybeSingle();
+      return row != null;
+    } catch (e) {
+      debugPrint('isPhoneRegistered error: $e');
+      return false;
+    }
+  }
+
   /// Find an already-registered donor by 10-digit Indian mobile / WhatsApp number
   Future<Map<String, dynamic>?> findDonorByPhone(String rawPhone) async {
     final digits = rawPhone.replaceAll(RegExp(r'[^0-9]'), '');
@@ -143,7 +164,7 @@ class DonorService {
     try {
       return await client
           .from('donors')
-          .select('id, full_name, first_name, phone, blood_group, city, area, state')
+          .select('id, phone, state')
           .or('phone.ilike.*$tail10*,whatsapp_number.ilike.*$tail10*')
           .limit(1)
           .maybeSingle();

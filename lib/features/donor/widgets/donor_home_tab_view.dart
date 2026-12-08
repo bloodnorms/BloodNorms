@@ -3,6 +3,7 @@
 // Donor Home Dashboard Tab View — Status Card, Modern Meters, Impact Badges
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -17,6 +18,7 @@ class DonorHomeTabView extends StatelessWidget {
   final String donorGroup;
   final bool isAvailable;
   final int donationsCount;
+  final int? reliabilityScore;
   final String? latestRequestId;
   final String? latestRequestHospital;
   final String? latestRequestGroup;
@@ -30,6 +32,7 @@ class DonorHomeTabView extends StatelessWidget {
     required this.donorGroup,
     required this.isAvailable,
     required this.donationsCount,
+    this.reliabilityScore,
     required this.latestRequestId,
     required this.latestRequestHospital,
     required this.latestRequestGroup,
@@ -45,27 +48,23 @@ class DonorHomeTabView extends StatelessWidget {
       appBar: ScreenHeader(
         title: 'Donor Portal',
         showBackButton: true,
+        onBackOverride: () => context.go('/'),
         trailing: [
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(
-              color: BrandColors.statusErrorTint,
+              color: BrandColors.primaryTint,
               borderRadius: BorderRadius.circular(BrandColors.radiusPill),
-              border: Border.all(color: BrandColors.statusError.withValues(alpha: 0.3), width: 1.0),
+              border: Border.all(color: BrandColors.primaryBorderTint, width: 1.0),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.local_fire_department_rounded, size: 16, color: BrandColors.statusError),
+                const Icon(CupertinoIcons.heart_fill, size: 15, color: BrandColors.primaryAction),
                 const SizedBox(width: 4),
                 Text(
                   '$donationsCount',
-                  style: const TextStyle(
-                    fontFamily: BrandTypography.fontFamily,
-                    color: BrandColors.statusError,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13,
-                  ),
+                  style: BrandTypography.fieldLabel(color: BrandColors.primaryDark),
                 ),
               ],
             ),
@@ -77,14 +76,13 @@ class DonorHomeTabView extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           children: [
             SpeechBubble(
-              emoji: '🩸',
               text:
                   'Welcome back, $donorName. You are currently ${isAvailable ? "active and ready to save lives" : "paused"} in the live donor network.',
             ),
             const SizedBox(height: 20),
             Text(
               'Hi, $donorName',
-              style: BrandTypography.title(color: BrandColors.textPrimary),
+              style: BrandTypography.headline(color: BrandColors.textPrimary),
             ),
             const SizedBox(height: 4),
             Text(
@@ -94,12 +92,16 @@ class DonorHomeTabView extends StatelessWidget {
             const SizedBox(height: 18),
             DonorStatusAvailabilityCard(
               isAvailable: isAvailable,
+              reliabilityScore: reliabilityScore,
               onToggleAvailability: onToggleAvailability,
               onPauseWithDuration: onPauseWithDuration,
               donorBloodGroup: donorGroup,
             ),
             const SizedBox(height: 20),
-            DonorImpactBadgesRow(donationsCount: donationsCount),
+            DonorImpactBadgesRow(
+              donationsCount: donationsCount,
+              reliabilityScore: reliabilityScore,
+            ),
             const SizedBox(height: 20),
             _buildPassShortcut(context),
             const SizedBox(height: 20),
@@ -138,7 +140,7 @@ class DonorHomeTabView extends StatelessWidget {
                   borderRadius: BorderRadius.circular(BrandColors.radiusPill),
                 ),
                 child: const Icon(
-                  Icons.confirmation_number_outlined,
+                  CupertinoIcons.ticket_fill,
                   color: BrandColors.statusError,
                   size: 22,
                 ),
@@ -165,7 +167,7 @@ class DonorHomeTabView extends StatelessWidget {
                 ),
               ),
               const Icon(
-                Icons.chevron_right_rounded,
+                CupertinoIcons.chevron_right,
                 color: BrandColors.textMuted,
                 size: 22,
               ),

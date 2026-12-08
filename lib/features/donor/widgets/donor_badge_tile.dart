@@ -3,6 +3,7 @@
 // Milestone badge recognition tile displaying icon, title, criteria & certificate CTA
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/models/donor_badge_model.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -141,7 +142,7 @@ class DonorBadgeTile extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(
-                            Icons.workspace_premium_rounded,
+                            CupertinoIcons.rosette,
                             size: 16,
                             color: Color(0xFFD48806),
                           ),

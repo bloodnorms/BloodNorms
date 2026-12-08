@@ -68,6 +68,7 @@ class NotificationService {
   Future<bool> markNotificationAsRead(String notificationId) async {
     final client = SupabaseService().client;
     final isInitialized = SupabaseService().isInitialized;
+    bool remoteUpdated = false;
 
     if (isInitialized && client != null) {
       try {
@@ -75,11 +76,13 @@ class NotificationService {
             .from('notifications')
             .update({'is_read': true})
             .eq('id', notificationId);
+        remoteUpdated = true;
       } catch (e) {
         debugPrint('Supabase markNotificationAsRead error: $e');
       }
     }
 
+    bool localUpdated = false;
     try {
       final prefs = await SharedPreferences.getInstance();
       final cached = prefs.getString('local_notifications_cache');
@@ -92,10 +95,11 @@ class NotificationService {
         }
         await prefs.setString(
             'local_notifications_cache', jsonEncode(decoded));
+        localUpdated = true;
       }
     } catch (_) {}
 
-    return true;
+    return remoteUpdated || localUpdated;
   }
 
   /// Send an in-app notification to a user, role, or broadcast to all
@@ -141,9 +145,10 @@ class NotificationService {
         return true;
       } catch (e) {
         debugPrint('Error inserting notification to Supabase: $e');
+        return false;
       }
     }
 
-    return true;
+    return false;
   }
 }

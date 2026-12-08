@@ -3,6 +3,7 @@
 // Connected blood center facilities directory list card
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/models/blood_bank_model.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -58,7 +59,7 @@ class BloodBanksDirectoryCard extends StatelessWidget {
                             shape: BoxShape.circle,
                           ),
                           child: const Icon(
-                            Icons.local_hospital_outlined,
+                            CupertinoIcons.plus_circle,
                             size: 16,
                             color: BrandColors.accent,
                           ),

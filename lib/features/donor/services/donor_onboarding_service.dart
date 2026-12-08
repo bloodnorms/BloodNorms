@@ -4,11 +4,11 @@
 // ============================================================================
 
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../../shared/constants/blood_groups.dart';
 import '../../../shared/constants/app_constants.dart';
 import '../../../shared/services/location_service.dart';
 import '../../../shared/services/supabase_service.dart';
+import 'donor_auth_service.dart';
 
 class DonorOnboardingService {
   static Future<String?> registerAndPersist({
@@ -29,13 +29,25 @@ class DonorOnboardingService {
     double? lat,
     double? lng,
   }) async {
-    final chosenCity = city.trim().isEmpty ? AppConstants.defaultCity : city.trim();
+    final normalizedPhone = DonorAuthService.normalizeIndianPhone(phone);
+    if (normalizedPhone == null) return null;
+
+    final chosenCity = city.trim();
+    if (chosenCity.isEmpty) return null;
     final chosenArea = area.trim().isEmpty ? chosenCity : area.trim();
     final safeAge = age.clamp(18, 65);
-    double dLat = lat ?? AppConstants.defaultLat;
-    double dLng = lng ?? AppConstants.defaultLng;
 
-    if (lat == null || lng == null) {
+    double? dLat = lat;
+    double? dLng = lng;
+
+    // Never persist national centroid coordinates into donor_location (AGENTS.md Invariant #5)
+    final isCentroid = dLat != null &&
+        dLng != null &&
+        (dLat - AppConstants.defaultLat).abs() < 0.01 &&
+        (dLng - AppConstants.defaultLng).abs() < 0.01;
+    if (dLat == null || dLng == null || isCentroid) {
+      dLat = null;
+      dLng = null;
       try {
         final query = chosenArea == chosenCity ? chosenCity : '$chosenArea, $chosenCity';
         final places = await LocationService.searchPlace(query);
@@ -46,10 +58,15 @@ class DonorOnboardingService {
       } catch (_) {}
     }
 
+    if (dLat == null || dLng == null) {
+      debugPrint('DonorOnboardingService: Unable to geocode $chosenArea, $chosenCity');
+      return null;
+    }
+
     try {
       final donorId = await SupabaseService().registerDonor(
         fullName: fullName.trim(),
-        phone: phone.trim(),
+        phone: normalizedPhone,
         bloodGroup: bloodGroup.label,
         gender: gender.toLowerCase(),
         dob: DateTime(DateTime.now().year - safeAge, 6, 15),
@@ -68,11 +85,16 @@ class DonorOnboardingService {
 
       if (donorId == null || donorId.isEmpty) return null;
 
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('current_donor_id', donorId);
-      await prefs.setString('current_donor_name', fullName.trim());
-      await prefs.setString('current_donor_phone', phone.trim());
-      await prefs.setString('current_donor_blood_group', bloodGroup.label);
+      await DonorAuthService.saveVerifiedSession(
+        donorId: donorId,
+        fullName: fullName.trim(),
+        phone: normalizedPhone,
+        bloodGroup: bloodGroup.label,
+        city: chosenCity,
+        area: chosenArea,
+        travelRadiusKm: travelLimitKm.toDouble(),
+        isAway: !healthClear,
+      );
 
       await SupabaseService().updateDonorLocationPreferences(
         donorId: donorId,

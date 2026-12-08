@@ -3,6 +3,7 @@
 // Modern Minimal Blood Camps Admin Roster & Drive Scheduling
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/models/blood_bank_model.dart';
 import '../../../shared/models/camp_model.dart';
@@ -82,7 +83,7 @@ class BloodCampsAdminView extends StatelessWidget {
               ),
               AppPillButton(
                 label: 'Schedule new drive',
-                icon: Icons.add_rounded,
+                icon: CupertinoIcons.add,
                 variant: AppPillButtonVariant.primary,
                 onPressed: onNavigateToCreate,
               ),
@@ -125,7 +126,7 @@ class BloodCampsAdminView extends StatelessWidget {
                     ),
                     AppPillButton(
                       label: 'Broadcast',
-                      icon: Icons.campaign_outlined,
+                      icon: CupertinoIcons.speaker_2_fill,
                       variant: AppPillButtonVariant.secondary,
                       onPressed: () => onCampSelectedForBroadcast(c),
                     ),

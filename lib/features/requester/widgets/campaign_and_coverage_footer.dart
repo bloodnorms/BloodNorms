@@ -3,105 +3,173 @@
 // Voluntary Blood Donation Campaign Banner & Pan-India Coverage Footer
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
 
-class CampaignAndCoverageFooter extends StatelessWidget {
+class _CampaignSlide {
+  final IconData icon;
+  final Color bgColor;
+  final Color borderColor;
+  final Color iconColor;
+  final String title;
+  final String subtitle;
+
+  const _CampaignSlide({
+    required this.icon,
+    required this.bgColor,
+    required this.borderColor,
+    required this.iconColor,
+    required this.title,
+    required this.subtitle,
+  });
+}
+
+class CampaignAndCoverageFooter extends StatefulWidget {
   const CampaignAndCoverageFooter({super.key});
+
+  @override
+  State<CampaignAndCoverageFooter> createState() =>
+      _CampaignAndCoverageFooterState();
+}
+
+class _CampaignAndCoverageFooterState extends State<CampaignAndCoverageFooter> {
+  final PageController _pageController = PageController();
+  int _activeSlide = 0;
+
+  static const List<_CampaignSlide> _slides = [
+    _CampaignSlide(
+      icon: CupertinoIcons.heart_fill,
+      bgColor: BrandColors.primaryTint,
+      borderColor: BrandColors.primaryBorderTint,
+      iconColor: BrandColors.primaryAction,
+      title: 'National Voluntary Blood Donation',
+      subtitle: 'One drop of humanity. Give blood voluntarily, save lives.',
+    ),
+    _CampaignSlide(
+      icon: CupertinoIcons.shield_lefthalf_fill,
+      bgColor: BrandColors.accentTint,
+      borderColor: Color(0x33007AFF),
+      iconColor: BrandColors.accent,
+      title: 'Privacy-First Masked Matching',
+      subtitle: 'Phones stay masked until a volunteer explicitly accepts your alert.',
+    ),
+    _CampaignSlide(
+      icon: CupertinoIcons.waveform_path_ecg,
+      bgColor: BrandColors.statusSuccessTint,
+      borderColor: Color(0x3334C759),
+      iconColor: BrandColors.statusSuccess,
+      title: 'Blood Banks + Verified Donors',
+      subtitle: 'Check nearby public & partner blood banks first, then alert donors.',
+    ),
+  ];
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
-        // 1. National Blood Donation Campaign Banner
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: BrandColors.statusWarningTint,
-            borderRadius: BorderRadius.circular(BrandColors.radiusCard),
-            border: Border.all(color: BrandColors.statusWarning.withValues(alpha: 0.25), width: 1.0),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: const BoxDecoration(
-                  color: BrandColors.background,
-                  shape: BoxShape.circle,
+        SizedBox(
+          height: 82,
+          child: PageView.builder(
+            controller: _pageController,
+            itemCount: _slides.length,
+            onPageChanged: (index) => setState(() => _activeSlide = index),
+            itemBuilder: (context, index) {
+              final slide = _slides[index];
+              return Container(
+                margin: const EdgeInsets.symmetric(horizontal: 2),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: slide.bgColor,
+                  borderRadius: BorderRadius.circular(BrandColors.radiusCard),
+                  border: Border.all(color: slide.borderColor, width: 1.0),
                 ),
-                child: const Center(
-                  child: Text('🇮🇳', style: TextStyle(fontSize: 20)),
-                ),
-              ),
-              const SizedBox(width: 14),
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: Row(
                   children: [
-                    Text(
-                      'National Voluntary Blood Donation',
-                      style: TextStyle(
-                        fontFamily: BrandTypography.fontFamily,
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w600,
-                        color: BrandColors.textPrimary,
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: const BoxDecoration(
+                        color: BrandColors.background,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Center(
+                        child: Icon(slide.icon, size: 20, color: slide.iconColor),
                       ),
                     ),
-                    SizedBox(height: 2),
-                    Text(
-                      'One Drop of Humanity. Give Blood. Save Lives.',
-                      style: TextStyle(
-                        fontFamily: BrandTypography.fontFamily,
-                        fontSize: 11.5,
-                        color: BrandColors.textSecondary,
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            slide.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontFamily: BrandTypography.fontFamily,
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                              color: BrandColors.textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            slide.subtitle,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontFamily: BrandTypography.fontFamily,
+                              fontSize: 11.5,
+                              color: BrandColors.textSecondary,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
-              ),
-            ],
+              );
+            },
           ),
         ),
         const SizedBox(height: 10),
-
-        // Carousel indicator dots
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: 16,
-              height: 4,
-              decoration: BoxDecoration(
-                color: BrandColors.primaryAction,
-                borderRadius: BorderRadius.circular(BrandColors.radiusPill),
+          children: List.generate(_slides.length, (i) {
+            final isActive = i == _activeSlide;
+            return GestureDetector(
+              onTap: () {
+                _pageController.animateToPage(
+                  i,
+                  duration: const Duration(milliseconds: 250),
+                  curve: Curves.easeOut,
+                );
+              },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                margin: const EdgeInsets.symmetric(horizontal: 3),
+                width: isActive ? 18 : 6,
+                height: 5,
+                decoration: BoxDecoration(
+                  color: isActive
+                      ? BrandColors.primaryAction
+                      : BrandColors.borderStrong,
+                  borderRadius: BorderRadius.circular(BrandColors.radiusPill),
+                ),
               ),
-            ),
-            const SizedBox(width: 4),
-            Container(
-              width: 4,
-              height: 4,
-              decoration: BoxDecoration(
-                color: BrandColors.borderStrong,
-                borderRadius: BorderRadius.circular(BrandColors.radiusPill),
-              ),
-            ),
-            const SizedBox(width: 4),
-            Container(
-              width: 4,
-              height: 4,
-              decoration: BoxDecoration(
-                color: BrandColors.borderStrong,
-                borderRadius: BorderRadius.circular(BrandColors.radiusPill),
-              ),
-            ),
-          ],
+            );
+          }),
         ),
         const SizedBox(height: 16),
-
-        // 2. Live National Network Coverage Footer
         Center(
           child: Column(
             children: [
@@ -118,33 +186,44 @@ class CampaignAndCoverageFooter extends StatelessWidget {
                     width: 1.0,
                   ),
                 ),
-                child: Row(
+                child: const Row(
                   mainAxisSize: MainAxisSize.min,
-                  children: const [
+                  children: [
                     Icon(
-                      Icons.public_rounded,
+                      CupertinoIcons.globe,
                       size: 14,
-                      color: BrandColors.statusError,
+                      color: BrandColors.primaryAction,
                     ),
                     SizedBox(width: 6),
-                    Text(
-                      'Pan-India Live Emergency Network · Instant WhatsApp & Call',
-                      style: TextStyle(
-                        fontFamily: BrandTypography.fontFamily,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
-                        color: BrandColors.textSecondary,
+                    Flexible(
+                      child: Text(
+                        'Pan-India Live Emergency Network · Instant WhatsApp & Call',
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: BrandTypography.fontFamily,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                          color: BrandColors.textSecondary,
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 22),
+              Text(
+                '#BloodNorms',
+                style: BrandTypography.display(color: BrandColors.textDisabled)
+                    .copyWith(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.8),
+              ),
+              const SizedBox(height: 6),
               const Text(
-                'BloodNorms is non-commercial. We never ask for OTP or money.',
+                'Made for India  •  Voluntary & 100% Free',
+                textAlign: TextAlign.center,
                 style: TextStyle(
                   fontFamily: BrandTypography.fontFamily,
-                  fontSize: 11,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
                   color: BrandColors.textMuted,
                 ),
               ),

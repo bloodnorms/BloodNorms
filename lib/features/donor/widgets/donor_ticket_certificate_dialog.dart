@@ -3,7 +3,9 @@
 // Certificate of Appreciation modal dialog for verified donor emergency responses
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../../../../shared/constants/blood_groups.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
@@ -15,60 +17,65 @@ void showTicketCertificateModal({
   required String hospitalName,
   required BloodGroup bloodGroup,
 }) {
-  final certId = 'AP-GGH-$donationCode';
+  final certId = 'BN-PASS-$donationCode';
+  final displayHospital = hospitalName.trim().isNotEmpty ? hospitalName.trim() : 'Partner Blood Centre';
   showDialog(
     context: context,
     builder: (ctx) => Dialog(
       backgroundColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       child: Container(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(22),
         decoration: BoxDecoration(
           color: BrandColors.surface,
           borderRadius: BorderRadius.circular(BrandColors.radiusDialog),
-          border: Border.all(color: const Color(0xFFD4AF37), width: 1.5),
+          border: Border.all(color: BrandColors.primaryBorderTint, width: 1.5),
           boxShadow: BrandColors.shadowFloating,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 56,
-              height: 56,
+              width: 58,
+              height: 58,
               decoration: BoxDecoration(
-                color: const Color(0xFFFFF4D1),
+                color: BrandColors.primaryTint,
                 shape: BoxShape.circle,
-                border: Border.all(color: const Color(0xFFD4AF37), width: 1.0),
+                border: Border.all(color: BrandColors.primaryBorderTint, width: 1.2),
               ),
               child: const Center(
-                child: Text('🏆', style: TextStyle(fontSize: 28)),
+                child: Icon(
+                  CupertinoIcons.rosette,
+                  size: 28,
+                  color: BrandColors.primaryAction,
+                ),
               ),
             ),
             const SizedBox(height: 12),
-            const Text(
-              'GOVERNMENT GENERAL HOSPITAL\n& BLOODNORMS INITIATIVE',
+            Text(
+              displayHospital.toUpperCase(),
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: const TextStyle(
                 fontFamily: BrandTypography.fontFamily,
-                color: Color(0xFF8B6508),
+                color: BrandColors.primaryDark,
                 fontSize: 11,
-                fontWeight: FontWeight.bold,
+                fontWeight: FontWeight.w700,
                 letterSpacing: 0.8,
               ),
             ),
             const SizedBox(height: 6),
             Text(
-              'CERTIFICATE OF APPRECIATION',
+              'EMERGENCY RESPONSE PASS RECORD',
               textAlign: TextAlign.center,
               style: BrandTypography.title2(color: BrandColors.textPrimary).copyWith(
-                letterSpacing: 0.5,
+                letterSpacing: 0.4,
               ),
             ),
             const SizedBox(height: 12),
-            const Divider(color: Color(0xFFD4AF37), thickness: 1.0),
+            const Divider(color: BrandColors.borderSubtle, thickness: 1.0),
             const SizedBox(height: 12),
             Text(
-              'This Certificate of Lifetime Honor is awarded for active emergency response to:',
+              'Verified response confirmation for:',
               textAlign: TextAlign.center,
               style: BrandTypography.caption(color: BrandColors.textSecondary),
             ),
@@ -76,7 +83,7 @@ void showTicketCertificateModal({
             Text(
               'PASS: $donationCode',
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: const TextStyle(
                 fontFamily: BrandTypography.fontFamily,
                 color: BrandColors.textPrimary,
                 fontSize: 22,
@@ -84,9 +91,9 @@ void showTicketCertificateModal({
                 letterSpacing: 2.0,
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Text(
-              'In response to emergency request at $hospitalName for blood group ${bloodGroup.label}. Verified and recorded in Supabase.',
+              'Assigned to emergency request at $displayHospital for blood group ${bloodGroup.label}.',
               textAlign: TextAlign.center,
               style: BrandTypography.body(color: BrandColors.textSecondary),
             ),
@@ -96,20 +103,22 @@ void showTicketCertificateModal({
               decoration: BoxDecoration(
                 color: BrandColors.surfaceSoft,
                 borderRadius: BorderRadius.circular(BrandColors.radiusCard),
-                border: Border.all(color: const Color(0xFFD4AF37), width: 1.0),
+                border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.verified_rounded, size: 18, color: BrandColors.green),
+                  const Icon(CupertinoIcons.checkmark_seal_fill, size: 18, color: BrandColors.statusSuccess),
                   const SizedBox(width: 8),
-                  Text(
-                    'SEAL ID: $certId',
-                    style: TextStyle(
-                      fontFamily: BrandTypography.fontFamily,
-                      color: BrandColors.textPrimary,
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
+                  Flexible(
+                    child: Text(
+                      'PASS ID: $certId',
+                      style: const TextStyle(
+                        fontFamily: BrandTypography.fontFamily,
+                        color: BrandColors.textPrimary,
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                 ],
@@ -117,21 +126,25 @@ void showTicketCertificateModal({
             ),
             const SizedBox(height: 20),
             AppPillButton(
-              text: 'Download / Share',
-              icon: Icons.share_rounded,
+              text: 'Copy Pass Details',
+              icon: CupertinoIcons.doc_on_clipboard,
               variant: AppPillButtonVariant.primary,
               height: 48,
-              onPressed: () {
-                Navigator.pop(ctx);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      'Certificate $certId downloaded & shared!',
-                      style: TextStyle(fontFamily: BrandTypography.fontFamily),
+              onPressed: () async {
+                final text = 'BloodNorms Emergency Pass | Code: $donationCode | Group: ${bloodGroup.label} | Hospital: $displayHospital';
+                await Clipboard.setData(ClipboardData(text: text));
+                if (ctx.mounted) Navigator.pop(ctx);
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        'Pass details ($certId) copied to clipboard.',
+                        style: const TextStyle(fontFamily: BrandTypography.fontFamily),
+                      ),
+                      backgroundColor: BrandColors.statusSuccess,
                     ),
-                    backgroundColor: BrandColors.green,
-                  ),
-                );
+                  );
+                }
               },
             ),
             const SizedBox(height: 8),

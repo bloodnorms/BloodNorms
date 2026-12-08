@@ -3,6 +3,7 @@
 // Bottom sheet/bar showing selected place label and Continue CTA
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../shared/i18n/app_localizations.dart';
@@ -36,7 +37,7 @@ class LocationConfirmBottomBar extends StatelessWidget {
             Row(
               children: [
                 const Icon(
-                  Icons.pin_drop_rounded,
+                  CupertinoIcons.placemark,
                   size: 20,
                   color: BrandColors.statusError,
                 ),
@@ -61,7 +62,14 @@ class LocationConfirmBottomBar extends StatelessWidget {
               label: loc.t('cta.continue'),
               variant: AppPillButtonVariant.primary,
               isFullWidth: true,
-              onPressed: () => context.push('/banks'),
+              onPressed: () {
+                final uri = GoRouterState.of(context).uri;
+                if (uri.queryParameters['pick'] == '1' && context.canPop()) {
+                  context.pop(true);
+                } else {
+                  context.push('/banks');
+                }
+              },
             ),
           ],
         ),

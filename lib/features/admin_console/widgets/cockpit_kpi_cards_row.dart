@@ -3,7 +3,7 @@
 // Modern Minimal Dashboard KPI Metric Cards Horizontal Row
 // ============================================================================
 
-import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import '../../../shared/models/blood_bank_model.dart';
 import '../../../shared/models/camp_model.dart';
 import '../../../shared/widgets/app_stat_card.dart';
@@ -30,7 +30,13 @@ class CockpitKPICardsRow extends StatelessWidget {
         liveRequests.where((r) => r['status'] == 'searching').length;
     final totalStock =
         banksList.fold<int>(0, (sum, b) => sum + b.stockUnits);
-    final spendAmount = dailySpend['total_cost_inr'] ?? 482;
+    final spendRaw =
+        dailySpend['total_spend_inr'] ?? dailySpend['total_cost_inr'] ?? 0;
+    final spendAmount = spendRaw is num
+        ? (spendRaw == spendRaw.roundToDouble()
+            ? spendRaw.toInt().toString()
+            : spendRaw.toStringAsFixed(2))
+        : spendRaw.toString();
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -41,42 +47,42 @@ class CockpitKPICardsRow extends StatelessWidget {
             label: 'Active donors',
             value: '${donorsList.length}',
             trendText: 'Verified registry',
-            icon: Icons.people_outline_rounded,
+            icon: CupertinoIcons.person_2_fill,
           ),
           const SizedBox(width: 12),
           AppStatCard(
             label: 'Active crises',
             value: '$activeCrises',
             trendText: 'Live radar',
-            icon: Icons.radar_rounded,
+            icon: CupertinoIcons.heart_fill,
           ),
           const SizedBox(width: 12),
           AppStatCard(
             label: 'Blood centers',
             value: '${banksList.length}',
             trendText: 'Pan-India live',
-            icon: Icons.local_hospital_outlined,
+            icon: CupertinoIcons.building_2_fill,
           ),
           const SizedBox(width: 12),
           AppStatCard(
             label: 'Units in stock',
             value: '$totalStock',
             trendText: '8 blood groups',
-            icon: Icons.inventory_2_outlined,
+            icon: CupertinoIcons.drop_fill,
           ),
           const SizedBox(width: 12),
           AppStatCard(
             label: 'Drives scheduled',
             value: '${campsList.length}',
             trendText: 'Upcoming drives',
-            icon: Icons.event_available_outlined,
+            icon: CupertinoIcons.calendar_today,
           ),
           const SizedBox(width: 12),
           AppStatCard(
             label: 'Telecom spend',
             value: '₹$spendAmount',
-            trendText: 'Auto-capped',
-            icon: Icons.currency_rupee_rounded,
+            trendText: 'Daily ledger',
+            icon: CupertinoIcons.money_dollar_circle_fill,
           ),
         ],
       ),

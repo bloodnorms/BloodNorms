@@ -13,31 +13,31 @@ class AdminStepUpSecurityService {
   factory AdminStepUpSecurityService() => _instance;
   AdminStepUpSecurityService._internal();
 
-  /// Step-Up Re-Authentication verification (TOTP valid for 5 mins)
+  /// Step-Up Re-Authentication verification (TOTP valid for 5 mins) — fail closed on error
   Future<bool> verifyStepUpCode(String totpCode) async {
     final cleanCode = totpCode.trim();
     if (cleanCode.length != 6 || int.tryParse(cleanCode) == null) {
       return false;
     }
 
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setInt(
-          'last_step_up_timestamp', DateTime.now().millisecondsSinceEpoch);
-    } catch (_) {}
-
     final client = SupabaseService().client;
-    final isInitialized = SupabaseService().isInitialized;
-    if (isInitialized && client != null) {
-      try {
-        final res = await client.rpc('verify_step_up_code',
-            params: {'p_code': cleanCode});
-        if (res is Map && res['ok'] == true) return true;
-      } catch (e) {
-        debugPrint('verify_step_up_code RPC error: $e');
-      }
+    if (!SupabaseService().isInitialized || client == null) {
+      return false;
     }
-    return true;
+
+    try {
+      final res = await client.rpc('verify_step_up_code',
+          params: {'p_code': cleanCode});
+      if (res is Map && res['ok'] == true) {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setInt(
+            'last_step_up_timestamp', DateTime.now().millisecondsSinceEpoch);
+        return true;
+      }
+    } catch (e) {
+      debugPrint('verify_step_up_code RPC error: $e');
+    }
+    return false;
   }
 
   /// Check if user has active valid step-up authorization (within 5 minutes)
@@ -78,19 +78,19 @@ class AdminStepUpSecurityService {
   /// Revoke an active admin session remotely
   Future<bool> revokeAdminSession(String sessionId) async {
     final client = SupabaseService().client;
-    final isInitialized = SupabaseService().isInitialized;
-
-    if (isInitialized && client != null) {
-      try {
-        await client.from('admin_sessions').update({
-          'revoked_at': DateTime.now().toIso8601String(),
-        }).eq('id', sessionId);
-        return true;
-      } catch (e) {
-        debugPrint('revokeAdminSession error: $e');
-      }
+    if (!SupabaseService().isInitialized || client == null) {
+      return false;
     }
-    return true;
+
+    try {
+      await client.from('admin_sessions').update({
+        'revoked_at': DateTime.now().toIso8601String(),
+      }).eq('id', sessionId);
+      return true;
+    } catch (e) {
+      debugPrint('revokeAdminSession error: $e');
+      return false;
+    }
   }
 
   /// Request temporary Break-Glass elevation (max 2 hours, mandatory reason)
@@ -105,26 +105,29 @@ class AdminStepUpSecurityService {
     }
 
     final client = SupabaseService().client;
-    final isInitialized = SupabaseService().isInitialized;
+    final userId = client?.auth.currentUser?.id;
+    if (!SupabaseService().isInitialized || client == null || userId == null) {
+      return {
+        'ok': false,
+        'reason': 'Authenticated Supabase admin session required.'
+      };
+    }
+
     final entry = {
       'id': 'bg-${DateTime.now().millisecondsSinceEpoch}',
-      'user_id': client?.auth.currentUser?.id ??
-          '00000000-0000-0000-0000-000000000001',
+      'user_id': userId,
       'reason': reason.trim(),
       'granted_at': DateTime.now().toIso8601String(),
       'expires_at':
           DateTime.now().add(const Duration(hours: 2)).toIso8601String(),
     };
 
-    if (isInitialized && client != null) {
-      try {
-        await client.from('admin_break_glass_grants').insert(entry);
-        return {'ok': true, 'expires_in_hours': 2};
-      } catch (e) {
-        debugPrint('requestBreakGlassElevation error: $e');
-      }
+    try {
+      await client.from('admin_break_glass_grants').insert(entry);
+      return {'ok': true, 'expires_in_hours': 2};
+    } catch (e) {
+      debugPrint('requestBreakGlassElevation error: $e');
+      return {'ok': false, 'reason': 'Unable to grant elevation: $e'};
     }
-
-    return {'ok': true, 'expires_in_hours': 2};
   }
 }

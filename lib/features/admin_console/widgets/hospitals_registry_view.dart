@@ -3,6 +3,7 @@
 // Modern Minimal Verified Hospitals & Clinical Facilities Directory View
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
@@ -57,7 +58,7 @@ class HospitalsRegistryView extends StatelessWidget {
                             shape: BoxShape.circle,
                           ),
                           child: const Icon(
-                            Icons.local_hospital_outlined,
+                            CupertinoIcons.plus_circle,
                             size: 16,
                             color: BrandColors.accent,
                           ),

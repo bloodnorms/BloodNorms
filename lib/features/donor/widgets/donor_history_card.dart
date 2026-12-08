@@ -3,6 +3,7 @@
 // Card component displaying past verified blood donations and badge status
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
@@ -46,7 +47,10 @@ class DonorHistoryCard extends StatelessWidget {
               children: [
                 Text(hospital, style: BrandTypography.title3(color: BrandColors.textPrimary)),
                 const SizedBox(height: 4),
-                Text('$date • $group Whole Blood', style: BrandTypography.caption(color: BrandColors.textSecondary)),
+                Text(
+                  group.toLowerCase().contains('blood') ? '$date • $group' : '$date • $group',
+                  style: BrandTypography.caption(color: BrandColors.textSecondary),
+                ),
               ],
             ),
           ),
@@ -88,7 +92,7 @@ class DonorEmptyHistoryCard extends StatelessWidget {
       child: Center(
         child: Column(
           children: [
-            const Icon(Icons.history_rounded, size: 36, color: BrandColors.textSecondary),
+            const Icon(CupertinoIcons.clock, size: 36, color: BrandColors.textSecondary),
             const SizedBox(height: 8),
             Text('No Past Donations Yet', style: BrandTypography.title3(color: BrandColors.textPrimary)),
             const SizedBox(height: 4),

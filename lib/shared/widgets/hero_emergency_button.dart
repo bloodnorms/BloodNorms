@@ -3,6 +3,7 @@
 // Clean, minimal hero button for emergency blood requests with subtle halo
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/brand_colors.dart';
@@ -73,26 +74,30 @@ class _HeroEmergencyButtonState extends State<HeroEmergencyButton>
               duration: const Duration(milliseconds: 100),
               scale: _isPressed ? 0.96 : 1.0,
               child: Container(
-                width: 168,
-                height: 168,
+                width: 170,
+                height: 170,
                 decoration: const BoxDecoration(
-                  color: BrandColors.statusError,
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFFEF4444), BrandColors.primaryAction],
+                  ),
                   shape: BoxShape.circle,
-                  boxShadow: BrandColors.shadowFloating,
+                  boxShadow: BrandColors.shadowCrimson,
                 ),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     const Icon(
-                      Icons.water_drop_rounded,
-                      size: 56,
+                      CupertinoIcons.drop_fill,
+                      size: 54,
                       color: Colors.white,
                     ),
                     const SizedBox(height: 6),
                     Text(
                       'NEED BLOOD',
                       style: BrandTypography.headline(color: Colors.white)
-                          .copyWith(letterSpacing: 0.5, fontSize: 16),
+                          .copyWith(letterSpacing: 0.6, fontSize: 16),
                     ),
                   ],
                 ),

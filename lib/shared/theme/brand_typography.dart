@@ -1,8 +1,8 @@
 // ============================================================================
 // BloodNorms | shared/theme/brand_typography.dart
 //
-// Modern geometric sans typography scale adhering to Material & Stitch standards:
-// Display 40, Headline 28, Title 20, Body Large 16, Body 14 (default), Label 12.
+// Apple HIG / SF Pro-inspired typography hierarchy for crisp legibility,
+// tight tracking on display headings, and tabular numeric metrics.
 // ============================================================================
 
 import 'package:flutter/material.dart';
@@ -10,24 +10,29 @@ import 'brand_colors.dart';
 
 /// Central typography hierarchy for BloodNorms.
 class BrandTypography {
-  static const String fontFamily = 'Arial';
+  static const String fontFamily = 'SF Pro Text';
   static const List<String> fontFallbacks = [
+    '.AppleSystemUIFont',
+    'SF Pro Display',
+    '-apple-system',
+    'BlinkMacSystemFont',
     'Plus Jakarta Sans',
-    'Helvetica',
     'Segoe UI',
+    'Roboto',
     'Noto Sans',
     'Noto Sans Telugu',
     'Noto Sans Devanagari',
     'sans-serif',
   ];
 
-  // --- Core Scale (Stitch & Material Inspired) ---
+  // --- Core Apple HIG-Inspired Scale ---
   static TextStyle display({Color color = BrandColors.textPrimary}) => TextStyle(
         fontFamily: fontFamily,
         fontFamilyFallback: fontFallbacks,
         fontSize: 28,
-        fontWeight: FontWeight.w600,
-        height: 1.2,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.5,
+        height: 1.18,
         color: color,
       );
 
@@ -35,26 +40,29 @@ class BrandTypography {
         fontFamily: fontFamily,
         fontFamilyFallback: fontFallbacks,
         fontSize: 22,
-        fontWeight: FontWeight.w600,
-        height: 1.28,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.3,
+        height: 1.25,
         color: color,
       );
 
   static TextStyle title({Color color = BrandColors.textPrimary}) => TextStyle(
         fontFamily: fontFamily,
         fontFamilyFallback: fontFallbacks,
-        fontSize: 18,
+        fontSize: 17,
         fontWeight: FontWeight.w600,
-        height: 1.35,
+        letterSpacing: -0.2,
+        height: 1.32,
         color: color,
       );
 
   static TextStyle bodyLarge({Color color = BrandColors.textPrimary}) => TextStyle(
         fontFamily: fontFamily,
         fontFamilyFallback: fontFallbacks,
-        fontSize: 15,
+        fontSize: 16,
         fontWeight: FontWeight.w400,
-        height: 1.45,
+        letterSpacing: -0.1,
+        height: 1.42,
         color: color,
       );
 
@@ -63,7 +71,7 @@ class BrandTypography {
         fontFamilyFallback: fontFallbacks,
         fontSize: 14,
         fontWeight: FontWeight.w400,
-        height: 1.43,
+        height: 1.42,
         color: color,
       );
 
@@ -72,8 +80,8 @@ class BrandTypography {
         fontFamilyFallback: fontFallbacks,
         fontSize: 13,
         fontWeight: FontWeight.w600,
+        letterSpacing: -0.05,
         height: 1.3,
-        letterSpacing: 0.1,
         color: color,
       );
 
@@ -86,10 +94,36 @@ class BrandTypography {
         color: color,
       );
 
+  static TextStyle sectionHeader({Color color = BrandColors.textSecondary}) => TextStyle(
+        fontFamily: fontFamily,
+        fontFamilyFallback: fontFallbacks,
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0.5,
+        height: 1.3,
+        color: color,
+      );
+
+  static TextStyle metric({
+    Color color = BrandColors.textPrimary,
+    double fontSize = 24,
+  }) =>
+      TextStyle(
+        fontFamily: fontFamily,
+        fontFamilyFallback: fontFallbacks,
+        fontSize: fontSize,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.4,
+        height: 1.15,
+        fontFeatures: const [FontFeature.tabularFigures()],
+        color: color,
+      );
+
   static TextStyle mono({Color color = BrandColors.textPrimary}) => TextStyle(
-        fontFamily: 'monospace',
+        fontFamily: 'SF Mono',
+        fontFamilyFallback: const ['ui-monospace', 'Menlo', 'Consolas', 'monospace'],
         fontSize: 13,
-        fontWeight: FontWeight.w400,
+        fontWeight: FontWeight.w500,
         color: color,
       );
 
@@ -100,20 +134,23 @@ class BrandTypography {
   static TextStyle title3({Color color = BrandColors.textPrimary}) => TextStyle(
         fontFamily: fontFamily,
         fontFamilyFallback: fontFallbacks,
-        fontSize: 18,
+        fontSize: 16,
         fontWeight: FontWeight.w600,
+        letterSpacing: -0.15,
         color: color,
       );
   static TextStyle button({Color color = Colors.white}) => TextStyle(
         fontFamily: fontFamily,
         fontFamilyFallback: fontFallbacks,
         fontSize: 15,
-        fontWeight: FontWeight.w500,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.1,
         color: color,
       );
   static TextStyle subhead({Color color = BrandColors.textSecondary}) => body(color: color);
   static TextStyle caption({Color color = BrandColors.textSecondary}) => label(color: color);
-  static TextStyle numberHero({Color color = BrandColors.textPrimary}) => display(color: color);
+  static TextStyle numberHero({Color color = BrandColors.textPrimary}) =>
+      metric(color: color, fontSize: 28);
 }
 
 /// Backward compatibility alias for existing code.

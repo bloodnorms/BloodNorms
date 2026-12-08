@@ -10,6 +10,7 @@ import '../../../shared/models/donor_card_model.dart';
 import '../../../shared/services/backend_dispatch_client.dart';
 import '../../../shared/services/location_service.dart';
 import '../../../shared/services/supabase_service.dart';
+import '../../donor/services/donor_auth_service.dart';
 import 'prescription_slip_service.dart';
 import 'request_lifecycle_service.dart';
 import 'request_search_service.dart';
@@ -58,26 +59,34 @@ class BloodRequestService {
     String? note,
     bool allowCompatible = false,
   }) async {
-    String formattedPhone = requesterPhone.replaceAll(RegExp(r'[^0-9+]'), '');
-    if (!formattedPhone.startsWith('+')) {
-      if (formattedPhone.length == 11 && formattedPhone.startsWith('0')) {
-        formattedPhone = '+91${formattedPhone.substring(1)}';
-      } else if (formattedPhone.length == 10) {
-        formattedPhone = '+91$formattedPhone';
-      } else if (formattedPhone.startsWith('91') && formattedPhone.length == 12) {
-        formattedPhone = '+$formattedPhone';
-      }
+    final normalizedPhone = DonorAuthService.normalizeIndianPhone(requesterPhone);
+    if (normalizedPhone == null) {
+      throw ArgumentError('Valid 10-digit Indian mobile number is required.');
+    }
+
+    final cleanHospital = hospitalName.trim();
+    final cleanPatient = (patientFirstName != null && patientFirstName.trim().isNotEmpty)
+        ? patientFirstName.trim()
+        : requesterName.trim();
+    if (cleanHospital.isEmpty || cleanPatient.isEmpty) {
+      throw ArgumentError('Hospital name and patient name are required.');
     }
 
     final cleanNote = (note != null && note.trim().isNotEmpty) ? note.trim() : null;
+    final neededHours = switch (urgency.trim().toLowerCase()) {
+      'now' || 'critical' => 2,
+      'within_6h' || '6h' => 6,
+      'within_24h' || '24h' => 24,
+      _ => 4,
+    };
 
     double effectiveLat = lat;
     double effectiveLng = lng;
     if ((effectiveLat - AppConstants.defaultLat).abs() < 0.001 &&
         (effectiveLng - AppConstants.defaultLng).abs() < 0.001) {
-      final query = hospitalArea.isNotEmpty && hospitalArea != hospitalName
-          ? '$hospitalName, $hospitalArea'
-          : hospitalName;
+      final query = hospitalArea.isNotEmpty && hospitalArea != cleanHospital
+          ? '$cleanHospital, $hospitalArea'
+          : cleanHospital;
       final geocoded = await LocationService.searchPlace(query);
       if (geocoded.isNotEmpty) {
         effectiveLat = geocoded.first.lat;
@@ -91,23 +100,19 @@ class BloodRequestService {
         final userId = client.auth.currentUser?.id;
         final res = await client.from('requests').insert({
           if (userId != null) 'requester_id': userId,
-          'patient_first_name': (patientFirstName != null && patientFirstName.isNotEmpty)
-              ? patientFirstName
-              : (requesterName.isNotEmpty ? requesterName : 'Patient'),
-          'patient_age': patientAge ?? 35,
-          'relation': 'family',
-          'reason': 'Emergency medical need',
+          'patient_first_name': cleanPatient,
+          if (patientAge != null) 'patient_age': patientAge,
           'blood_group': bloodGroup,
           'component': component,
           'units_needed': unitsNeeded,
           'urgency': urgency,
-          'needed_by': DateTime.now().add(const Duration(hours: 4)).toIso8601String(),
-          'hospital_name': hospitalName,
+          'needed_by': DateTime.now().add(Duration(hours: neededHours)).toIso8601String(),
+          'hospital_name': cleanHospital,
           'hospital_lat': effectiveLat,
           'hospital_lng': effectiveLng,
-          'hospital_area': hospitalArea,
-          'requester_name': requesterName,
-          'requester_phone': formattedPhone,
+          'hospital_area': hospitalArea.trim(),
+          'requester_name': requesterName.trim().isNotEmpty ? requesterName.trim() : cleanPatient,
+          'requester_phone': normalizedPhone,
           'allow_compatible': allowCompatible,
           if (cleanNote != null) 'message_text': cleanNote,
           'origin': 'web',

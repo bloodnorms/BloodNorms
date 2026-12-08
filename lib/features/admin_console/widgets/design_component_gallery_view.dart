@@ -4,6 +4,7 @@
 // Showcases tokens, pill buttons, stat cards, segmented pickers, and states
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
@@ -62,25 +63,25 @@ class _DesignComponentGalleryViewState extends State<DesignComponentGalleryView>
             children: [
               AppPillButton(
                 label: 'Primary action',
-                icon: Icons.check_rounded,
+                icon: CupertinoIcons.checkmark,
                 variant: AppPillButtonVariant.primary,
                 onPressed: () {},
               ),
               AppPillButton(
                 label: 'Secondary outline',
-                icon: Icons.refresh_rounded,
+                icon: CupertinoIcons.refresh,
                 variant: AppPillButtonVariant.secondary,
                 onPressed: () {},
               ),
               AppPillButton(
                 label: 'Tonal accent',
-                icon: Icons.bolt_rounded,
+                icon: CupertinoIcons.bolt_fill,
                 variant: AppPillButtonVariant.tonal,
                 onPressed: () {},
               ),
               AppPillButton(
                 label: 'Destructive',
-                icon: Icons.delete_outline_rounded,
+                icon: CupertinoIcons.trash,
                 variant: AppPillButtonVariant.destructive,
                 onPressed: () {},
               ),
@@ -104,9 +105,9 @@ class _DesignComponentGalleryViewState extends State<DesignComponentGalleryView>
             selectedValue: _selectedSegment,
             onValueChanged: (val) => setState(() => _selectedSegment = val),
             items: const [
-              SegmentItem(value: 'donors', label: 'Donors', icon: Icons.people_outline_rounded),
-              SegmentItem(value: 'camps', label: 'Camps', icon: Icons.event_available_outlined),
-              SegmentItem(value: 'centers', label: 'Blood Centers', icon: Icons.local_hospital_outlined),
+              SegmentItem(value: 'donors', label: 'Donors', icon: CupertinoIcons.person_2),
+              SegmentItem(value: 'camps', label: 'Camps', icon: CupertinoIcons.calendar_today),
+              SegmentItem(value: 'centers', label: 'Blood Centers', icon: CupertinoIcons.plus_circle),
             ],
           ),
           const SizedBox(height: 24),
@@ -123,7 +124,7 @@ class _DesignComponentGalleryViewState extends State<DesignComponentGalleryView>
                   label: 'Registered donors',
                   value: '1,420',
                   subtitle: '+12% this month',
-                  icon: Icons.people_outline_rounded,
+                  icon: CupertinoIcons.person_2,
                 ),
               ),
               SizedBox(width: 14),
@@ -132,7 +133,7 @@ class _DesignComponentGalleryViewState extends State<DesignComponentGalleryView>
                   label: 'Emergency match rate',
                   value: '98.4%',
                   subtitle: '< 4 min average',
-                  icon: Icons.speed_rounded,
+                  icon: CupertinoIcons.speedometer,
                 ),
               ),
             ],
@@ -141,7 +142,7 @@ class _DesignComponentGalleryViewState extends State<DesignComponentGalleryView>
           _buildSectionTitle('Empty State'),
           const SizedBox(height: 12),
           const AppEmptyState(
-            icon: Icons.favorite_border_rounded,
+            icon: CupertinoIcons.heart,
             title: 'No pending requests',
             description: 'All blood donation requests have been fulfilled and verified.',
           ),

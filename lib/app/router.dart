@@ -12,6 +12,7 @@ import '../../features/admin_console/screens/admin_console_screen.dart';
 import '../../features/bank_console/screens/bank_console_screen.dart';
 import '../../features/donor/screens/donor_edit_verified_screen.dart';
 import '../../features/donor/screens/donor_home_screen.dart';
+import '../../features/donor/screens/donor_login_screen.dart';
 import '../../features/donor/screens/donor_onboarding_screen.dart';
 import '../../features/donor/screens/donor_ticket_screen.dart';
 import '../../features/requester/screens/banks_list_screen.dart';
@@ -117,6 +118,12 @@ GoRouter createRouter({
       ),
 
       // 3. Donor App
+      GoRoute(
+        path: '/donor/login',
+        builder: (context, state) => DonorLoginScreen(
+          initialPhone: state.uri.queryParameters['phone'],
+        ),
+      ),
       GoRoute(
         path: '/donor',
         builder: (context, state) => DonorHomeScreen(

@@ -3,6 +3,7 @@
 // Donor profile header card, gamification hero stats row, and quick setting tiles
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
@@ -14,6 +15,7 @@ class DonorProfileHeader extends StatelessWidget {
   final String bloodGroup;
   final double weightKg;
   final int donationsCount;
+  final String? trustScore;
   final String city;
   final String area;
   final double travelRadiusKm;
@@ -27,6 +29,7 @@ class DonorProfileHeader extends StatelessWidget {
     required this.bloodGroup,
     required this.weightKg,
     required this.donationsCount,
+    this.trustScore,
     required this.city,
     required this.area,
     required this.travelRadiusKm,
@@ -35,7 +38,9 @@ class DonorProfileHeader extends StatelessWidget {
   });
 
   Widget _buildStatCard({
-    required String icon,
+    required IconData icon,
+    required Color iconColor,
+    required Color iconBg,
     required String value,
     required String label,
   }) {
@@ -45,23 +50,34 @@ class DonorProfileHeader extends StatelessWidget {
         color: BrandColors.background,
         borderRadius: BorderRadius.circular(BrandColors.radiusCard),
         border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+        boxShadow: BrandColors.shadowSubtle,
       ),
       child: Column(
         children: [
-          Text(icon, style: const TextStyle(fontSize: 22)),
-          const SizedBox(height: 4),
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: iconBg,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, size: 18, color: iconColor),
+          ),
+          const SizedBox(height: 8),
           Text(
             value,
-            style: const TextStyle(
-              fontFamily: BrandTypography.fontFamily,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: BrandTypography.metric(
               fontSize: 16,
-              fontWeight: FontWeight.w700,
               color: BrandColors.textPrimary,
             ),
           ),
           const SizedBox(height: 2),
           Text(
             label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               fontFamily: BrandTypography.fontFamily,
               fontSize: 10,
@@ -77,6 +93,11 @@ class DonorProfileHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final displayName = name.trim().isNotEmpty ? name.trim() : 'Verified Donor';
+    final displayPhone = phone.trim().isNotEmpty ? phone.trim() : 'OTP Verified';
+    final displayGroup = bloodGroup.trim().isNotEmpty ? bloodGroup.trim() : '—';
+    final weightLabel = weightKg > 0 ? '${weightKg.toStringAsFixed(0)} kg' : 'Weight pending';
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -87,23 +108,24 @@ class DonorProfileHeader extends StatelessWidget {
             color: BrandColors.background,
             borderRadius: BorderRadius.circular(BrandColors.radiusCard),
             border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+            boxShadow: BrandColors.shadowSubtle,
           ),
           child: Row(
             children: [
               Container(
-                width: 56,
-                height: 56,
+                width: 58,
+                height: 58,
                 decoration: BoxDecoration(
-                  color: BrandColors.statusErrorTint,
+                  color: BrandColors.primaryTint,
                   shape: BoxShape.circle,
-                  border: Border.all(color: BrandColors.statusError.withValues(alpha: 0.3), width: 1.0),
+                  border: Border.all(color: BrandColors.primaryBorderTint, width: 1.5),
                 ),
                 child: Center(
                   child: Text(
-                    name.isNotEmpty ? name[0].toUpperCase() : 'D',
+                    displayName[0].toUpperCase(),
                     style: const TextStyle(
                       fontFamily: BrandTypography.fontFamily,
-                      color: BrandColors.statusError,
+                      color: BrandColors.primaryAction,
                       fontSize: 24,
                       fontWeight: FontWeight.w700,
                     ),
@@ -115,30 +137,45 @@ class DonorProfileHeader extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(name, style: BrandTypography.title2(color: BrandColors.textPrimary)),
+                    Text(
+                      displayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: BrandTypography.title2(color: BrandColors.textPrimary),
+                    ),
                     const SizedBox(height: 2),
-                    Text(phone, style: BrandTypography.subhead(color: BrandColors.textSecondary)),
-                    const SizedBox(height: 6),
-                    Row(
+                    Text(
+                      displayPhone,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: BrandTypography.subhead(color: BrandColors.textSecondary),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                           decoration: BoxDecoration(
-                            color: BrandColors.statusError,
+                            color: BrandColors.primaryAction,
                             borderRadius: BorderRadius.circular(BrandColors.radiusPill),
                           ),
                           child: Text(
-                            bloodGroup,
+                            displayGroup,
                             style: const TextStyle(
                               fontFamily: BrandTypography.fontFamily,
                               color: Colors.white,
                               fontWeight: FontWeight.w700,
-                              fontSize: 11,
+                              fontSize: 12,
                             ),
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        Text('${weightKg.toStringAsFixed(0)} kg', style: BrandTypography.caption(color: BrandColors.textSecondary)),
+                        Text(
+                          weightLabel,
+                          style: BrandTypography.caption(color: BrandColors.textSecondary),
+                        ),
                       ],
                     ),
                   ],
@@ -152,11 +189,35 @@ class DonorProfileHeader extends StatelessWidget {
         // Hero Gamification Stats Row
         Row(
           children: [
-            Expanded(child: _buildStatCard(icon: '🔥', value: '$donationsCount', label: 'DONATIONS')),
+            Expanded(
+              child: _buildStatCard(
+                icon: CupertinoIcons.flame_fill,
+                iconColor: BrandColors.primaryAction,
+                iconBg: BrandColors.primaryTint,
+                value: '$donationsCount',
+                label: 'DONATIONS',
+              ),
+            ),
             const SizedBox(width: 10),
-            Expanded(child: _buildStatCard(icon: '💎', value: '85', label: 'TRUST')),
+            Expanded(
+              child: _buildStatCard(
+                icon: CupertinoIcons.shield_lefthalf_fill,
+                iconColor: BrandColors.iosBlue,
+                iconBg: BrandColors.iosBlueTint,
+                value: (trustScore != null && trustScore!.isNotEmpty) ? trustScore! : 'Verified',
+                label: 'TRUST',
+              ),
+            ),
             const SizedBox(width: 10),
-            Expanded(child: _buildStatCard(icon: '❤️', value: '${donationsCount * 3}', label: 'LIVES')),
+            Expanded(
+              child: _buildStatCard(
+                icon: CupertinoIcons.heart_fill,
+                iconColor: BrandColors.statusSuccess,
+                iconBg: BrandColors.statusSuccessTint,
+                value: '${donationsCount * 3}',
+                label: 'LIVES',
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 20),

@@ -3,6 +3,7 @@
 // Modern Minimal Quick Actions Bottom Sheet Modal
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
@@ -34,7 +35,7 @@ void showQuickActionsSheet({
               ),
             ),
             const ListTile(
-              leading: Icon(Icons.bolt_rounded, color: BrandColors.accent, size: 24),
+              leading: Icon(CupertinoIcons.bolt_fill, color: BrandColors.accent, size: 22),
               title: Text(
                 'Quick actions',
                 style: TextStyle(
@@ -55,7 +56,7 @@ void showQuickActionsSheet({
             ),
             const Divider(color: BrandColors.borderSubtle),
             _buildActionTile(
-              icon: Icons.campaign_outlined,
+              icon: CupertinoIcons.bell_fill,
               iconColor: BrandColors.accent,
               title: 'Dispatch regional broadcast',
               onTap: () {
@@ -64,7 +65,7 @@ void showQuickActionsSheet({
               },
             ),
             _buildActionTile(
-              icon: Icons.event_available_outlined,
+              icon: CupertinoIcons.calendar_today,
               iconColor: BrandColors.statusSuccess,
               title: 'Schedule new blood donation drive',
               onTap: () {
@@ -73,7 +74,7 @@ void showQuickActionsSheet({
               },
             ),
             _buildActionTile(
-              icon: Icons.verified_user_outlined,
+              icon: CupertinoIcons.checkmark_shield_fill,
               iconColor: BrandColors.accent,
               title: 'Open four-eyes approvals queue',
               onTap: () {
@@ -82,7 +83,7 @@ void showQuickActionsSheet({
               },
             ),
             _buildActionTile(
-              icon: Icons.power_settings_new_rounded,
+              icon: CupertinoIcons.power,
               iconColor: BrandColors.statusError,
               title: 'Toggle platform emergency killswitch',
               onTap: () {
@@ -121,7 +122,7 @@ Widget _buildActionTile({
         color: BrandColors.textPrimary,
       ),
     ),
-    trailing: const Icon(Icons.chevron_right_rounded, size: 18, color: BrandColors.textMuted),
+    trailing: const Icon(CupertinoIcons.chevron_forward, size: 16, color: BrandColors.textMuted),
     onTap: onTap,
   );
 }

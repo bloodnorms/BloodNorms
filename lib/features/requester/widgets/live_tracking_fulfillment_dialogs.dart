@@ -3,6 +3,7 @@
 // Outcome dialogs (Got Blood, Stop Search, Donation Confirmation, Privacy Fallback)
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -140,7 +141,7 @@ void showDonationConfirmedDialog(BuildContext context, String code) {
               color: BrandColors.statusSuccessTint,
               borderRadius: BorderRadius.circular(BrandColors.radiusPill),
             ),
-            child: const Icon(Icons.check_circle_outline_rounded, color: BrandColors.statusSuccess, size: 22),
+            child: const Icon(CupertinoIcons.checkmark_circle, color: BrandColors.statusSuccess, size: 22),
           ),
           const SizedBox(width: 10),
           Text('Donation Confirmed', style: BrandTypography.title3(color: BrandColors.textPrimary)),

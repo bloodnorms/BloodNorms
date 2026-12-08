@@ -3,6 +3,7 @@
 // Emergency phone call dialog offering National 108 and Verified Blood Desk options
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../shared/constants/app_constants.dart';
@@ -26,7 +27,7 @@ void showHelplineCallDialog(BuildContext context) {
               borderRadius: BorderRadius.circular(10),
             ),
             child: const Icon(
-              Icons.phone_in_talk_rounded,
+              CupertinoIcons.phone_fill,
               color: Color(0xFFE52E2E),
               size: 22,
             ),

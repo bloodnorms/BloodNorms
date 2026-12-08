@@ -1,12 +1,13 @@
 // ============================================================================
 // BloodNorms | shared/widgets/app_pill_button.dart
 //
-// Tactile, pill-shaped action button with micro-animation press feedback.
-// Primary near-black pill, secondary outlined pill, tonal accent pill.
-// Adheres to the 44px minimum tap target constraint.
+// Tactile, iOS-inspired crimson action button with press feedback.
+// Primary medical crimson, secondary white outlined, tonal rose, destructive.
+// Adheres strictly to the 44px minimum tap target constraint.
 // ============================================================================
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../theme/brand_colors.dart';
 import '../theme/brand_typography.dart';
 
@@ -18,7 +19,7 @@ enum AppPillButtonVariant {
   text,
 }
 
-/// Tactile, accessible pill-shaped button.
+/// Tactile, accessible iOS-style pill-shaped button.
 class AppPillButton extends StatefulWidget {
   final String label;
   final VoidCallback? onPressed;
@@ -37,7 +38,7 @@ class AppPillButton extends StatefulWidget {
     this.variant = AppPillButtonVariant.primary,
     this.isLoading = false,
     this.isFullWidth = false,
-    this.height = 44.0,
+    this.height = 46.0,
   }) : label = label ?? text ?? '';
 
   @override
@@ -53,9 +54,9 @@ class _AppPillButtonState extends State<AppPillButton> {
       case AppPillButtonVariant.primary:
         return BrandColors.primaryAction;
       case AppPillButtonVariant.secondary:
-        return Colors.transparent;
+        return BrandColors.background;
       case AppPillButtonVariant.tonal:
-        return BrandColors.accentTint;
+        return BrandColors.primaryTint;
       case AppPillButtonVariant.destructive:
         return BrandColors.statusErrorTint;
       case AppPillButtonVariant.text:
@@ -71,17 +72,22 @@ class _AppPillButtonState extends State<AppPillButton> {
       case AppPillButtonVariant.secondary:
         return BrandColors.textPrimary;
       case AppPillButtonVariant.tonal:
-        return BrandColors.accent;
+        return BrandColors.primaryDark;
       case AppPillButtonVariant.destructive:
         return BrandColors.statusError;
       case AppPillButtonVariant.text:
-        return BrandColors.textPrimary;
+        return BrandColors.primaryAction;
     }
   }
 
   BorderSide _getBorderSide() {
-    if (widget.variant == AppPillButtonVariant.secondary && widget.onPressed != null) {
-      return const BorderSide(color: BrandColors.borderStrong, width: 1.0);
+    if (widget.onPressed == null) return BorderSide.none;
+    if (widget.variant == AppPillButtonVariant.secondary) {
+      return const BorderSide(color: BrandColors.borderSubtle, width: 1.0);
+    }
+    if (widget.variant == AppPillButtonVariant.tonal ||
+        widget.variant == AppPillButtonVariant.destructive) {
+      return const BorderSide(color: BrandColors.primaryBorderTint, width: 1.0);
     }
     return BorderSide.none;
   }
@@ -92,7 +98,7 @@ class _AppPillButtonState extends State<AppPillButton> {
     final textColor = _getTextColor();
     final borderSide = _getBorderSide();
 
-    Widget content = Row(
+    final content = Row(
       mainAxisSize: widget.isFullWidth ? MainAxisSize.max : MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
@@ -110,39 +116,53 @@ class _AppPillButtonState extends State<AppPillButton> {
           Icon(widget.icon, size: 18, color: textColor),
           const SizedBox(width: 8),
         ],
-        Text(
-          widget.label,
-          style: TextStyle(
-            fontFamily: BrandTypography.fontFamily,
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            color: textColor,
+        Flexible(
+          child: Text(
+            widget.label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: BrandTypography.button(color: textColor).copyWith(fontSize: 15),
           ),
         ),
       ],
     );
 
+    final effectiveHeight =
+        widget.height < BrandColors.minTouchTarget ? BrandColors.minTouchTarget : widget.height;
+
     return AnimatedScale(
-      scale: _isPressed ? 0.98 : 1.0,
-      duration: const Duration(milliseconds: 100),
+      scale: _isPressed ? 0.97 : 1.0,
+      duration: const Duration(milliseconds: 110),
       curve: Curves.easeOutCubic,
-      child: Material(
-        color: bgColor,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(BrandColors.radiusPill),
-          side: borderSide,
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(BrandColors.radiusButton),
         ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(BrandColors.radiusPill),
-          onTap: widget.isLoading ? null : widget.onPressed,
-          onHighlightChanged: (pressed) {
-            setState(() => _isPressed = pressed);
-          },
-          child: Container(
-            height: widget.height,
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            alignment: Alignment.center,
-            child: content,
+        child: Material(
+          color: bgColor,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(BrandColors.radiusButton),
+            side: borderSide,
+          ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(BrandColors.radiusButton),
+            onTap: widget.isLoading
+                ? null
+                : () {
+                    if (widget.onPressed != null) {
+                      HapticFeedback.lightImpact();
+                      widget.onPressed!();
+                    }
+                  },
+            onHighlightChanged: (pressed) {
+              if (mounted) setState(() => _isPressed = pressed);
+            },
+            child: Container(
+              height: effectiveHeight,
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              alignment: Alignment.center,
+              child: content,
+            ),
           ),
         ),
       ),

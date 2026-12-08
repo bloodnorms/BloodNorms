@@ -5,6 +5,7 @@
 
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import '../constants/app_constants.dart';
@@ -55,11 +56,13 @@ class _ConnectivityBannerState extends State<ConnectivityBanner> {
           'apikey': AppConstants.defaultSupabaseAnonKey,
         },
       ).timeout(const Duration(seconds: 4));
-      isOnline = res.statusCode > 0;
+      isOnline = res.statusCode > 0 && res.statusCode < 500;
     } catch (_) {
-      // In sandboxed environments or web CORS restrictions, REST ping may be blocked
-      // Don't flag offline on web unless specifically confirmed
-      isOnline = !kIsWeb;
+      // On web, CORS policies can block REST root probes even when online.
+      // On native mobile/desktop, any network exception indicates offline/unreachable.
+      isOnline = kIsWeb;
+    } finally {
+      _isChecking = false;
     }
 
     if (mounted) {
@@ -77,7 +80,6 @@ class _ConnectivityBannerState extends State<ConnectivityBanner> {
           if (mounted) setState(() => _justReconnected = false);
         });
       }
-      _isChecking = false;
     }
   }
 
@@ -97,7 +99,7 @@ class _ConnectivityBannerState extends State<ConnectivityBanner> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.wifi_off_rounded, color: Colors.white, size: 18),
+                    const Icon(CupertinoIcons.wifi_slash, color: Colors.white, size: 18),
                     const SizedBox(width: 10),
                     const Expanded(
                       child: Text(
@@ -145,7 +147,7 @@ class _ConnectivityBannerState extends State<ConnectivityBanner> {
                 child: const Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.cloud_done_rounded, color: Colors.white, size: 18),
+                    Icon(CupertinoIcons.checkmark_seal_fill, color: Colors.white, size: 18),
                     SizedBox(width: 8),
                     Text(
                       'Back Online · Realtime connection restored',

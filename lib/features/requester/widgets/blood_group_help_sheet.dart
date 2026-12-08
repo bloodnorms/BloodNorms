@@ -3,6 +3,7 @@
 // Clean, minimal modal sheet shown when blood group is unknown
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -33,7 +34,7 @@ void showBloodGroupHelpSheet(BuildContext context) {
                     border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
                   ),
                   child: const Icon(
-                    Icons.help_outline_rounded,
+                    CupertinoIcons.question_circle,
                     color: BrandColors.accent,
                     size: 22,
                   ),

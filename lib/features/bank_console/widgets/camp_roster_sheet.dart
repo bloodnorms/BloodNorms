@@ -3,6 +3,7 @@
 // Verified Camp Attendee Roster Sheet for Bank Console
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/services/supabase_service.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -54,11 +55,25 @@ void showCampRosterSheet({
               Text(camp.title,
                   style: BrandTypography.caption(color: BrandColors.textSecondary)),
               const SizedBox(height: 16),
-              if (snapshot.connectionState == ConnectionState.waiting)
+              if (snapshot.hasError)
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: BrandColors.statusErrorTint,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Center(
+                    child: Text(
+                      'Could not load checked-in roster.',
+                      style: BrandTypography.body(color: BrandColors.statusError),
+                    ),
+                  ),
+                )
+              else if (snapshot.connectionState == ConnectionState.waiting)
                 const Center(
                     child: Padding(
                         padding: EdgeInsets.all(24),
-                        child: CircularProgressIndicator(color: BrandColors.red)))
+                        child: CircularProgressIndicator(color: BrandColors.primaryAction)))
               else if (attendees.isEmpty)
                 Container(
                   padding: const EdgeInsets.all(20),
@@ -85,17 +100,17 @@ void showCampRosterSheet({
                     itemBuilder: (ctx, i) {
                       final att = attendees[i];
                       final donor = att['donors'] as Map<String, dynamic>?;
-                      final name = donor?['first_name'] ??
-                          att['phone'] ??
-                          'Donor #${i + 1}';
-                      final group = donor?['blood_group'] ?? 'O+';
+                      final name = donor?['first_name']?.toString() ??
+                          att['phone']?.toString() ??
+                          'Checked-in Donor';
+                      final group = donor?['blood_group']?.toString() ?? '—';
                       final units = att['units'] ?? 1;
                       return ListTile(
                         contentPadding: EdgeInsets.zero,
                         leading: const CircleAvatar(
                           backgroundColor: BrandColors.greenTint,
                           child:
-                              Icon(Icons.check_rounded, color: BrandColors.green),
+                              Icon(CupertinoIcons.checkmark, color: BrandColors.green),
                         ),
                         title: Text(name,
                             style: BrandTypography.title3(

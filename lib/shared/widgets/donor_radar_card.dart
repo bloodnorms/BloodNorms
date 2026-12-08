@@ -3,6 +3,7 @@
 // Clean, minimal radar card component with expanding pulse rings and metric badges
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../theme/brand_colors.dart';
 import '../theme/brand_typography.dart';
@@ -56,6 +57,7 @@ class _DonorRadarCardState extends State<DonorRadarCard> with SingleTickerProvid
         color: BrandColors.background,
         borderRadius: BorderRadius.circular(BrandColors.radiusCard),
         border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+        boxShadow: BrandColors.shadowSubtle,
       ),
       child: Column(
         children: [
@@ -85,13 +87,6 @@ class _DonorRadarCardState extends State<DonorRadarCard> with SingleTickerProvid
                     color: BrandColors.primaryDark,
                     shape: BoxShape.circle,
                     border: Border.all(color: Colors.white, width: 2.0),
-                    boxShadow: [
-                      BoxShadow(
-                        color: BrandColors.primaryDark.withValues(alpha: 0.25),
-                        blurRadius: 4,
-                        offset: const Offset(0, 1),
-                      ),
-                    ],
                   ),
                 ),
                 Positioned(
@@ -124,7 +119,7 @@ class _DonorRadarCardState extends State<DonorRadarCard> with SingleTickerProvid
             children: [
               Expanded(
                 child: DuoStatBadge(
-                  icon: Icons.people_outline_rounded,
+                  icon: CupertinoIcons.person_2,
                   label: 'CONTACTED',
                   value: '${widget.contactedCount}',
                   color: BrandColors.textPrimary,
@@ -135,7 +130,7 @@ class _DonorRadarCardState extends State<DonorRadarCard> with SingleTickerProvid
               const SizedBox(width: 10),
               Expanded(
                 child: DuoStatBadge(
-                  icon: Icons.check_circle_outline_rounded,
+                  icon: CupertinoIcons.checkmark_circle,
                   label: 'AGREED',
                   value: '${widget.acceptedCount}',
                   color: BrandColors.statusSuccess,
@@ -146,7 +141,7 @@ class _DonorRadarCardState extends State<DonorRadarCard> with SingleTickerProvid
               const SizedBox(width: 10),
               Expanded(
                 child: DuoStatBadge(
-                  icon: Icons.water_drop_outlined,
+                  icon: CupertinoIcons.drop,
                   label: 'NEEDED',
                   value: '${widget.needUnits}',
                   color: BrandColors.statusError,

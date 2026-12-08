@@ -4,13 +4,18 @@
 // Features circular back button, pill chips, rounded input fields, and dual action bar
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../../shared/constants/blood_groups.dart';
 import '../../../shared/services/location_service.dart';
 import '../../../shared/services/supabase_service.dart';
+import '../../../shared/theme/brand_colors.dart';
+import '../../../shared/theme/brand_typography.dart';
+import '../../../shared/widgets/app_pill_button.dart';
+import '../services/donor_auth_service.dart';
 import '../services/donor_onboarding_service.dart';
+import '../services/donor_service.dart';
 import '../widgets/onboarding_bio_blood_step.dart';
 import '../widgets/onboarding_consents_step.dart';
 import '../widgets/onboarding_contact_steps.dart';
@@ -104,7 +109,7 @@ class _DonorOnboardingScreenState extends State<DonorOnboardingScreen> {
       SnackBar(
         content: Row(
           children: [
-            const Icon(Icons.error_outline_rounded, color: Colors.white, size: 20),
+            const Icon(CupertinoIcons.exclamationmark_circle_fill, color: Colors.white, size: 20),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -128,58 +133,86 @@ class _DonorOnboardingScreenState extends State<DonorOnboardingScreen> {
 
   Future<void> _nextStep() async {
     if (_step == 0) {
-      final phone = _phoneController.text.replaceAll(RegExp(r'[^0-9+]'), '');
-      if (phone.length < 10) return _showError('Please enter a valid 10-digit mobile number.');
+      final tail10 = DonorAuthService.extractValidIndianTail10(_phoneController.text);
+      if (tail10 == null) {
+        return _showError('Please enter a valid 10-digit Indian mobile number (starts with 6–9).');
+      }
 
-      // If donor already registered (via WhatsApp, Call AI, or earlier), let them open their portal directly!
+      // Check without revealing PII; if already registered, require WhatsApp OTP sign-in.
       setState(() => _isSubmitting = true);
-      final existing = await SupabaseService().findDonorByPhone(phone);
+      final isRegistered = await DonorService().isPhoneRegistered(tail10);
       if (mounted) setState(() => _isSubmitting = false);
-      if (existing != null && mounted) {
-        final useExisting = await showDialog<bool>(
+      if (isRegistered && mounted) {
+        final verifyNow = await showDialog<bool>(
           context: context,
           builder: (ctx) => AlertDialog(
-            backgroundColor: Colors.white,
-            title: const Text('Existing Donor Found', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+            backgroundColor: BrandColors.background,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(BrandColors.radiusDialog),
+            ),
+            title: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: BrandColors.primaryTint,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(
+                    CupertinoIcons.lock_shield_fill,
+                    color: BrandColors.primaryAction,
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                const Expanded(
+                  child: Text(
+                    'Number Already Registered',
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
+                  ),
+                ),
+              ],
+            ),
             content: Text(
-              'Welcome back, ${existing['full_name'] ?? existing['first_name'] ?? 'Hero'} (${existing['blood_group'] ?? ''})! Your mobile number is already registered. Open your Donor Portal right now?',
+              'A donor profile already exists for this mobile number. To protect your privacy, verify via WhatsApp OTP to sign in.',
+              style: BrandTypography.body(color: BrandColors.textSecondary),
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Register New'),
+                child: const Text('Use Another Number'),
               ),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF181C2E), foregroundColor: Colors.white),
+              AppPillButton(
+                label: 'Verify via WhatsApp OTP',
+                icon: CupertinoIcons.paperplane_fill,
                 onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Open Donor Portal'),
               ),
             ],
           ),
         );
-        if (useExisting == true && mounted) {
-          final prefs = await SharedPreferences.getInstance();
-          await prefs.setString('current_donor_id', existing['id'].toString());
-          await prefs.setString(
-            'current_donor_name',
-            (existing['full_name'] ?? existing['first_name'] ?? 'Donor').toString(),
-          );
-          await prefs.setString('current_donor_phone', (existing['phone'] ?? phone).toString());
-          await prefs.setString('current_donor_blood_group', (existing['blood_group'] ?? 'O+').toString());
-          if (mounted) context.go('/donor');
-          return;
+        if (verifyNow == true && mounted) {
+          context.go('/donor/login?phone=$tail10');
         }
+        return;
+      }
+    } else if (_step == 1) {
+      final email = _emailController.text.trim();
+      if (email.isNotEmpty && !DonorAuthService.emailRegex.hasMatch(email)) {
+        return _showError('Please enter a valid email address or leave it blank.');
       }
     } else if (_step == 2) {
       if (_consents.any((c) => !c)) return _showError('Please review and accept all donor terms to continue.');
     } else if (_step == 3) {
-      if (_nameController.text.trim().isEmpty) return _showError('Please enter your full legal name.');
+      final name = _nameController.text.trim();
+      if (name.length < 2) return _showError('Please enter your full legal name (at least 2 characters).');
       final age = int.tryParse(_ageController.text.trim());
       if (age == null || age < 18 || age > 65) {
         return _showError('Donors must be aged 18 to 65 per clinical guidelines.');
       }
       final w = double.tryParse(_weightController.text.trim());
-      if (w == null || w < 45) return _showError('Donors must weigh at least 45 kg per clinical guidelines.');
+      if (w == null || w < 45 || w > 220) {
+        return _showError('Donors must weigh 45 to 220 kg per clinical guidelines.');
+      }
     } else if (_step == 4) {
       if (_bloodGroup == null) return _showError('Please select your blood group.');
     } else if (_step == 6) {
@@ -217,7 +250,11 @@ class _DonorOnboardingScreenState extends State<DonorOnboardingScreen> {
         );
         if (mounted) setState(() => _isSubmitting = false);
         if (savedId == null || savedId.isEmpty) {
-          if (mounted) _showError('Could not save your donor profile to Supabase. Please check your internet connection and retry.');
+          if (mounted) {
+            _showError(
+              'Could not verify location coordinates or save profile. Tap "Use GPS" or check your city name and connection.',
+            );
+          }
           return;
         }
       }
@@ -232,65 +269,69 @@ class _DonorOnboardingScreenState extends State<DonorOnboardingScreen> {
     final progress = (_step + 1) / 8;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F8FA),
-      // Clean Top Bar matching Screenshot 2 (Circular back button, bold centered title, trailing step info)
+      backgroundColor: BrandColors.surfaceSoft,
       appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(64),
+        preferredSize: const Size.fromHeight(60),
         child: Container(
-          color: Colors.white,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          color: BrandColors.background,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
           alignment: Alignment.bottomCenter,
           child: Padding(
-            padding: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.only(bottom: 10),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                // Circular back button matching Screenshot 2
-                GestureDetector(
+                InkWell(
+                  borderRadius: BorderRadius.circular(BrandColors.radiusPill),
                   onTap: () {
                     if (_step > 0) {
                       setState(() => _step--);
-                    } else {
+                    } else if (context.canPop()) {
                       context.pop();
+                    } else {
+                      context.go('/');
                     }
                   },
                   child: Container(
-                    width: 40,
-                    height: 40,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFF1F3F5),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.arrow_back_rounded,
-                      size: 20,
-                      color: Color(0xFF181C2E),
+                    width: 44,
+                    height: 44,
+                    alignment: Alignment.center,
+                    child: Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: BrandColors.surfaceSoft,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: BrandColors.borderSubtle),
+                      ),
+                      child: const Icon(
+                        CupertinoIcons.back,
+                        size: 18,
+                        color: BrandColors.textPrimary,
+                      ),
                     ),
                   ),
                 ),
-                // Centered bold title
-                Text(
-                  _stepTitles[_step],
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF181C2E),
+                Expanded(
+                  child: Text(
+                    _stepTitles[_step],
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: BrandTypography.title(color: BrandColors.textPrimary),
                   ),
                 ),
-                // Step counter pill / label
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF1F3F5),
-                    borderRadius: BorderRadius.circular(999),
+                    color: BrandColors.primaryTint,
+                    borderRadius: BorderRadius.circular(BrandColors.radiusPill),
+                    border: Border.all(color: BrandColors.primaryBorderTint),
                   ),
                   child: Text(
                     '${_step + 1}/8',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF181C2E),
-                    ),
+                    style: BrandTypography.label(color: BrandColors.primaryDark)
+                        .copyWith(fontWeight: FontWeight.w700),
                   ),
                 ),
               ],
@@ -301,14 +342,12 @@ class _DonorOnboardingScreenState extends State<DonorOnboardingScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            // Clean Progress Indicator
             LinearProgressIndicator(
               value: progress,
               minHeight: 3,
-              backgroundColor: const Color(0xFFE9ECEF),
-              valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF00BA66)),
+              backgroundColor: BrandColors.surfaceMuted,
+              valueColor: const AlwaysStoppedAnimation<Color>(BrandColors.primaryAction),
             ),
-            // Centered Scrollable Step Content (Max width 560dp)
             Expanded(
               child: Center(
                 child: ConstrainedBox(
@@ -320,13 +359,12 @@ class _DonorOnboardingScreenState extends State<DonorOnboardingScreen> {
                 ),
               ),
             ),
-            // Sticky Dual Action Footer matching Screenshot 2 (Cancel & Apply buttons side-by-side)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
               decoration: const BoxDecoration(
-                color: Colors.white,
+                color: BrandColors.background,
                 border: Border(
-                  top: BorderSide(color: Color(0xFFEEEEEE), width: 1.0),
+                  top: BorderSide(color: BrandColors.borderSubtle, width: 0.75),
                 ),
               ),
               child: SafeArea(
@@ -336,70 +374,31 @@ class _DonorOnboardingScreenState extends State<DonorOnboardingScreen> {
                     constraints: const BoxConstraints(maxWidth: 560),
                     child: Row(
                       children: [
-                        // Left "Cancel" / "Back" button matching Screenshot 2
                         Expanded(
-                          child: SizedBox(
-                            height: 52,
-                            child: OutlinedButton(
-                              style: OutlinedButton.styleFrom(
-                                backgroundColor: Colors.white,
-                                foregroundColor: const Color(0xFF181C2E),
-                                side: const BorderSide(color: Color(0xFFE0E0E0), width: 1.5),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                              ),
-                              onPressed: _isSubmitting
-                                  ? null
-                                  : () {
-                                      if (_step > 0) {
-                                        setState(() => _step--);
-                                      } else {
-                                        context.pop();
-                                      }
-                                    },
-                              child: Text(
-                                _step > 0 ? 'Back' : 'Cancel',
-                                style: const TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
+                          child: AppPillButton(
+                            label: _step > 0 ? 'Back' : 'Cancel',
+                            variant: AppPillButtonVariant.secondary,
+                            height: 48,
+                            onPressed: _isSubmitting
+                                ? null
+                                : () {
+                                    if (_step > 0) {
+                                      setState(() => _step--);
+                                    } else if (context.canPop()) {
+                                      context.pop();
+                                    } else {
+                                      context.go('/');
+                                    }
+                                  },
                           ),
                         ),
-                        const SizedBox(width: 14),
-                        // Right "Apply" / "Continue" solid dark button matching Screenshot 2
+                        const SizedBox(width: 12),
                         Expanded(
-                          child: SizedBox(
-                            height: 52,
-                            child: ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF181C2E),
-                                foregroundColor: Colors.white,
-                                elevation: 0,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                              ),
-                              onPressed: _isSubmitting ? null : _nextStep,
-                              child: _isSubmitting
-                                  ? const SizedBox(
-                                      width: 20,
-                                      height: 20,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2.2,
-                                        color: Colors.white,
-                                      ),
-                                    )
-                                  : Text(
-                                      _step == 7 ? 'Done' : 'Continue',
-                                      style: const TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                            ),
+                          child: AppPillButton(
+                            label: _step == 7 ? 'Open Portal' : 'Continue',
+                            height: 48,
+                            isLoading: _isSubmitting,
+                            onPressed: _isSubmitting ? null : _nextStep,
                           ),
                         ),
                       ],

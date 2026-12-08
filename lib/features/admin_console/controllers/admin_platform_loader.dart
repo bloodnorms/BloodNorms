@@ -3,8 +3,8 @@
 // Service Loader for Admin Platform Data Snapshot
 // ============================================================================
 
-import '../../../shared/constants/app_constants.dart';
 import '../../../shared/services/supabase_service.dart';
+import '../services/admin_bank_stock_service.dart';
 
 class AdminPlatformSnapshot {
   final List<Map<String, dynamic>> liveRequests;
@@ -22,6 +22,7 @@ class AdminPlatformSnapshot {
   final List<Map<String, dynamic>> dpdp;
   final List<Map<String, dynamic>> exports;
   final Map<String, dynamic> spend;
+  final Map<String, int> initialStockMatrix;
 
   const AdminPlatformSnapshot({
     required this.liveRequests,
@@ -39,19 +40,28 @@ class AdminPlatformSnapshot {
     required this.dpdp,
     required this.exports,
     required this.spend,
+    required this.initialStockMatrix,
   });
 }
 
 class AdminPlatformLoader {
   static Future<AdminPlatformSnapshot> loadSnapshot() async {
     final s = SupabaseService();
+    final rawBanks = await s.getBanks();
+    final banks = rawBanks.map((b) => BloodBankModel.fromJson(b)).toList();
+
+    Map<String, int> stockMatrix = {
+      'A+': 0, 'A-': 0, 'B+': 0, 'B-': 0,
+      'O+': 0, 'O-': 0, 'AB+': 0, 'AB-': 0,
+    };
+    if (banks.isNotEmpty) {
+      stockMatrix = await AdminBankStockService().getBankStockAllGroups(banks.first.id);
+    }
+
     return AdminPlatformSnapshot(
       liveRequests: await s.getActiveRequests(),
       donors: await s.getAllDonors(),
-      banks: await s.getNearestBanks(
-        lat: AppConstants.defaultLat,
-        lng: AppConstants.defaultLng,
-      ),
+      banks: banks,
       camps: await s.getCamps(),
       killSwitch: await s.getKillSwitch(),
       auditLogs: await s.getRecentActivityLog(),
@@ -64,6 +74,7 @@ class AdminPlatformLoader {
       dpdp: await s.getDPDPRequests(),
       exports: await s.getDataExports(),
       spend: await s.getDailySpendSummary(),
+      initialStockMatrix: stockMatrix,
     );
   }
 }

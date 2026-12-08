@@ -3,6 +3,7 @@
 // 404 Page Not Found — Clean, minimal light theme
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../constants/app_constants.dart';
@@ -36,8 +37,8 @@ class NotFoundScreen extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 const SpeechBubble(
-                  emoji: '🧭',
-                  text: 'Oops! Looks like this page wandered off the grid. Don\'t worry, every heartbeat still counts!',
+                  icon: CupertinoIcons.compass,
+                  text: 'This route could not be found. Use the actions below to jump straight back to emergency care.',
                 ),
                 const SizedBox(height: 28),
                 Container(
@@ -106,7 +107,7 @@ class NotFoundScreen extends StatelessWidget {
                       const SizedBox(height: 28),
                       AppPillButton(
                         text: 'Return to Home',
-                        icon: Icons.home_rounded,
+                        icon: CupertinoIcons.house_fill,
                         variant: AppPillButtonVariant.primary,
                         height: 48,
                         onPressed: () => context.go('/'),
@@ -114,7 +115,7 @@ class NotFoundScreen extends StatelessWidget {
                       const SizedBox(height: 12),
                       AppPillButton(
                         text: 'Emergency Blood Directory',
-                        icon: Icons.local_hospital_rounded,
+                        icon: CupertinoIcons.plus_circle_fill,
                         variant: AppPillButtonVariant.secondary,
                         height: 48,
                         onPressed: () => context.go('/b'),

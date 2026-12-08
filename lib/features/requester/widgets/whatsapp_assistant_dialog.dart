@@ -3,6 +3,7 @@
 // WhatsApp deep link launcher & fallback details dialog
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../shared/constants/app_constants.dart';
@@ -35,7 +36,7 @@ Future<void> launchWhatsAppAssistant(BuildContext context) async {
                 borderRadius: BorderRadius.circular(10),
               ),
               child: const Icon(
-                Icons.chat_rounded,
+                CupertinoIcons.chat_bubble_2_fill,
                 color: Color(0xFF16A34A),
                 size: 22,
               ),

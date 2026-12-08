@@ -3,6 +3,7 @@
 // Interactive card widget displaying camp details, progress meter, and RSVP CTA
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../shared/services/supabase_service.dart';
@@ -27,7 +28,7 @@ class DonorCampCard extends StatelessWidget {
     required this.distanceKm,
     required this.donorTravelRadius,
     required this.isJoined,
-    this.baseRegistered = 35,
+    this.baseRegistered = 0,
     required this.onToggleJoin,
     required this.onOpenDirections,
   });
@@ -37,7 +38,7 @@ class DonorCampCard extends StatelessWidget {
     final month = DateFormat('MMM').format(camp.startsAt).toUpperCase();
     final day = DateFormat('dd').format(camp.startsAt);
     final time = '${DateFormat('hh:mm a').format(camp.startsAt)} – ${DateFormat('hh:mm a').format(camp.endsAt)}';
-    final count = baseRegistered + (isJoined ? 1 : 0);
+    final count = baseRegistered;
     final inTravelZone = distanceKm <= donorTravelRadius;
 
     return Container(
@@ -74,7 +75,7 @@ class DonorCampCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     Row(
                       children: [
-                        const Icon(Icons.location_on_outlined, size: 14, color: BrandColors.statusError),
+                        const Icon(CupertinoIcons.location, size: 14, color: BrandColors.statusError),
                         const SizedBox(width: 4),
                         Expanded(
                           child: Text(
@@ -88,7 +89,7 @@ class DonorCampCard extends StatelessWidget {
                     const SizedBox(height: 3),
                     Row(
                       children: [
-                        const Icon(Icons.schedule_outlined, size: 14, color: BrandColors.textSecondary),
+                        const Icon(CupertinoIcons.clock, size: 14, color: BrandColors.textSecondary),
                         const SizedBox(width: 4),
                         Text(
                           time,
@@ -147,7 +148,7 @@ class DonorCampCard extends StatelessWidget {
           // Action Button
           AppPillButton(
             label: isJoined ? 'Registered ✓' : 'Join Camp',
-            icon: isJoined ? Icons.check_circle_outline_rounded : Icons.add_circle_outline_rounded,
+            icon: isJoined ? CupertinoIcons.checkmark_circle : CupertinoIcons.add_circled,
             variant: isJoined ? AppPillButtonVariant.tonal : AppPillButtonVariant.primary,
             isFullWidth: true,
             onPressed: onToggleJoin,

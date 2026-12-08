@@ -58,34 +58,58 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
   @override
   void dispose() {
     _searchController.dispose();
+    _mapController.dispose();
     super.dispose();
+  }
+
+  void _safeMove(LatLng point, double zoom) {
+    if (!mounted) return;
+    try {
+      _mapController.move(point, zoom);
+    } catch (_) {}
   }
 
   Future<void> _useMyLocation() async {
     setState(() => _isLoadingGps = true);
-    final pos = await LocationService.getCurrentPosition();
-    if (!mounted) return;
-    setState(() => _isLoadingGps = false);
+    try {
+      final pos = await LocationService.getCurrentPosition();
+      if (!mounted) return;
+      setState(() => _isLoadingGps = false);
 
-    if (pos != null) {
-      final point = LatLng(pos.latitude, pos.longitude);
-      setState(() {
-        _currentPoint = point;
-        _placeLabel = 'Resolving GPS address...';
-      });
-      _mapController.move(point, 14.0);
-
-      final resolved = await LocationService.reverseGeocode(pos.latitude, pos.longitude);
-      if (mounted) {
+      if (pos != null) {
+        final point = LatLng(pos.latitude, pos.longitude);
         setState(() {
-          _placeLabel = resolved ??
-              'GPS (${pos.latitude.toStringAsFixed(4)}, ${pos.longitude.toStringAsFixed(4)})';
+          _currentPoint = point;
+          _placeLabel = 'Resolving GPS address...';
         });
-        globalRequestFlow.setLocation(
-          lat: point.latitude,
-          lng: point.longitude,
-          label: _placeLabel,
+        _safeMove(point, 14.0);
+
+        final resolved =
+            await LocationService.reverseGeocode(pos.latitude, pos.longitude);
+        if (mounted) {
+          setState(() {
+            _placeLabel = resolved ??
+                'GPS (${pos.latitude.toStringAsFixed(4)}, ${pos.longitude.toStringAsFixed(4)})';
+          });
+          globalRequestFlow.setLocation(
+            lat: point.latitude,
+            lng: point.longitude,
+            label: _placeLabel,
+          );
+        }
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'GPS unavailable. Search your hospital, city, or pincode above.',
+            ),
+            duration: Duration(seconds: 2),
+          ),
         );
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _isLoadingGps = false);
       }
     }
   }
@@ -96,7 +120,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
       _currentPoint = point;
       _placeLabel = '${loc['name']}, India';
     });
-    _mapController.move(point, 12.5);
+    _safeMove(point, 12.5);
     globalRequestFlow.setLocation(
       lat: point.latitude,
       lng: point.longitude,
@@ -107,27 +131,38 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
   Future<void> _onSearchSubmitted(String query) async {
     final clean = query.trim();
     if (clean.length < 2) return;
-    final results = await LocationService.searchPlace(clean);
-    if (!mounted) return;
+    try {
+      final results = await LocationService.searchPlace(clean);
+      if (!mounted) return;
 
-    if (results.isNotEmpty) {
-      final best = results.first;
-      final point = LatLng(best.lat, best.lng);
-      setState(() {
-        _currentPoint = point;
-        _placeLabel = best.displayName;
-      });
-      _mapController.move(point, 14.0);
-      globalRequestFlow.setLocation(
-        lat: point.latitude,
-        lng: point.longitude,
-        label: _placeLabel,
-      );
-    } else {
+      if (results.isNotEmpty) {
+        final best = results.first;
+        final point = LatLng(best.lat, best.lng);
+        setState(() {
+          _currentPoint = point;
+          _placeLabel = best.displayName;
+        });
+        _safeMove(point, 14.0);
+        globalRequestFlow.setLocation(
+          lat: point.latitude,
+          lng: point.longitude,
+          label: _placeLabel,
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+                'No exact match found for "$clean". Try adding city or pincode.'),
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      }
+    } catch (_) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('No exact match found for "$clean". Try adding city or pincode.'),
-          duration: const Duration(seconds: 2),
+        const SnackBar(
+          content: Text('Location search failed. Check connection and try again.'),
+          duration: Duration(seconds: 2),
         ),
       );
     }

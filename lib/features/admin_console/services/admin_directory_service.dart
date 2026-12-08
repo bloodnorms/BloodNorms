@@ -76,28 +76,29 @@ class AdminDirectoryService {
     return [];
   }
 
-  /// Set requester block status
+  /// Set requester block status (returns true only when DB write succeeds)
   Future<bool> setRequesterBlockStatus({
     required String phone,
     required bool isBlocked,
     String? reason,
   }) async {
     final client = SupabaseService().client;
-    final isInitialized = SupabaseService().isInitialized;
-
-    if (isInitialized && client != null) {
-      try {
-        await client.from('requester_profiles').upsert({
-          'phone': phone,
-          'is_blocked': isBlocked,
-          'blocked_reason': reason,
-          'blocked_at': isBlocked ? DateTime.now().toIso8601String() : null,
-          'updated_at': DateTime.now().toIso8601String(),
-        });
-      } catch (e) {
-        debugPrint('setRequesterBlockStatus error: $e');
-      }
+    if (!SupabaseService().isInitialized || client == null) {
+      return false;
     }
-    return true;
+
+    try {
+      await client.from('requester_profiles').upsert({
+        'phone': phone,
+        'is_blocked': isBlocked,
+        'blocked_reason': reason,
+        'blocked_at': isBlocked ? DateTime.now().toIso8601String() : null,
+        'updated_at': DateTime.now().toIso8601String(),
+      });
+      return true;
+    } catch (e) {
+      debugPrint('setRequesterBlockStatus error: $e');
+      return false;
+    }
   }
 }

@@ -4,12 +4,14 @@
 // Modular Tab Composing Camp Cards, Schedule Dialog, and Check-In Sheets
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/models/camp_model.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
-import '../../../shared/widgets/action_button.dart';
+import '../../../shared/widgets/app_empty_state.dart';
 import '../../../shared/widgets/screen_header.dart';
+import '../../../shared/widgets/speech_bubble.dart';
 import 'bank_broadcast_sheet.dart';
 import 'bank_camp_card.dart';
 import 'camp_checkin_sheet.dart';
@@ -35,7 +37,7 @@ class BankCampsTabView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: BrandColors.bgGrouped,
+      backgroundColor: BrandColors.surfaceSoft,
       appBar: ScreenHeader(
         title: 'Camp Management',
         showBackButton: false,
@@ -47,21 +49,24 @@ class BankCampsTabView extends StatelessWidget {
               onCampUpdated: onCampUpdated,
               onShowToast: onShowToast,
             ),
-            icon: const Icon(Icons.add_circle_rounded,
-                size: 28, color: BrandColors.red),
+            icon: const Icon(
+              CupertinoIcons.add_circled_solid,
+              size: 26,
+              color: BrandColors.primaryAction,
+            ),
           ),
         ],
       ),
       body: SafeArea(
         child: isLoadingCamps
             ? const Center(
-                child: CircularProgressIndicator(color: BrandColors.red))
+                child: CircularProgressIndicator(color: BrandColors.primaryAction))
             : ListView(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
                 children: [
                   const SpeechBubble(
-                    emoji: '⛺',
+                    icon: CupertinoIcons.calendar_badge_plus,
                     text:
                         'Blood donation drives bring communities together. Organize camps and track donor RSVPs in Supabase!',
                   ),
@@ -69,18 +74,24 @@ class BankCampsTabView extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Active Camps in Supabase',
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Scheduled Camps',
                               style: BrandTypography.title2(
-                                  color: BrandColors.textPrimary)),
-                          Text(
-                              '${bankCamps.length} Drives Scheduled Across Regions',
+                                  color: BrandColors.textPrimary),
+                            ),
+                            Text(
+                              '${bankCamps.length} drive${bankCamps.length == 1 ? '' : 's'} active',
                               style: BrandTypography.caption(
-                                  color: BrandColors.red)),
-                        ],
+                                  color: BrandColors.primaryAction),
+                            ),
+                          ],
+                        ),
                       ),
+                      const SizedBox(width: 8),
                       OutlinedButton.icon(
                         onPressed: () => showScheduleCampDialog(
                           context: context,
@@ -88,42 +99,61 @@ class BankCampsTabView extends StatelessWidget {
                           onCampUpdated: onCampUpdated,
                           onShowToast: onShowToast,
                         ),
-                        icon: const Icon(Icons.add_rounded,
-                            size: 16, color: BrandColors.red),
-                        label: const Text('Schedule Drive',
-                            style: TextStyle(
-                                fontFamily: BrandTypography.fontFamily,
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                color: BrandColors.red)),
+                        icon: const Icon(CupertinoIcons.add,
+                            size: 16, color: BrandColors.primaryAction),
+                        label: const Text(
+                          'Schedule',
+                          style: TextStyle(
+                            fontFamily: BrandTypography.fontFamily,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: BrandColors.primaryAction,
+                          ),
+                        ),
                         style: OutlinedButton.styleFrom(
                           side: const BorderSide(
-                              color: BrandColors.red, width: 1.5),
+                              color: BrandColors.primaryAction, width: 1.2),
                           shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10)),
+                              borderRadius:
+                                  BorderRadius.circular(BrandColors.radiusPill)),
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 12),
-                  ...bankCamps.map((camp) => BankCampCard(
-                        camp: camp,
-                        onCheckIn: () => showCampCheckInSheet(
-                          context: context,
+                  if (bankCamps.isEmpty)
+                    AppEmptyState(
+                      icon: CupertinoIcons.calendar,
+                      title: 'No Blood Drives Scheduled',
+                      description:
+                          'Tap "Schedule" above to create a verified donation drive and invite donors within radius.',
+                      actionLabel: 'Schedule Drive',
+                      onAction: () => showScheduleCampDialog(
+                        context: context,
+                        selectedBankId: selectedBankId,
+                        onCampUpdated: onCampUpdated,
+                        onShowToast: onShowToast,
+                      ),
+                    )
+                  else
+                    ...bankCamps.map((camp) => BankCampCard(
                           camp: camp,
-                          onCampUpdated: onCampUpdated,
-                          onShowToast: onShowToast,
-                        ),
-                        onRoster: () => showCampRosterSheet(
-                          context: context,
-                          camp: camp,
-                        ),
-                        onBroadcast: () => showBankBroadcastSheet(
-                          context: context,
-                          camp: camp,
-                          onShowToast: onShowToast,
-                        ),
-                      )),
+                          onCheckIn: () => showCampCheckInSheet(
+                            context: context,
+                            camp: camp,
+                            onCampUpdated: onCampUpdated,
+                            onShowToast: onShowToast,
+                          ),
+                          onRoster: () => showCampRosterSheet(
+                            context: context,
+                            camp: camp,
+                          ),
+                          onBroadcast: () => showBankBroadcastSheet(
+                            context: context,
+                            camp: camp,
+                            onShowToast: onShowToast,
+                          ),
+                        )),
                 ],
               ),
       ),

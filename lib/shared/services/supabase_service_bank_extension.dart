@@ -66,6 +66,12 @@ extension SupabaseServiceBankExtension on SupabaseService {
   Future<bool> joinCamp({required String campId, String? donorId}) =>
       CampService().joinCamp(campId: campId, donorId: donorId);
 
+  Future<bool> leaveCamp({required String campId, String? donorId}) =>
+      CampService().leaveCamp(campId: campId, donorId: donorId);
+
+  Future<Map<String, int>> getCampSignupCounts() =>
+      CampService().getCampSignupCounts();
+
   Future<bool> createCamp({
     String? bankId,
     required String title,

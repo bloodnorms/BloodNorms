@@ -1,8 +1,9 @@
 // ============================================================================
 // BloodNorms | notifications_sheet.dart
-// In-app notifications announcement bottom sheet
+// iOS-style in-app notifications announcement bottom sheet
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../models/notification_model.dart';
 import '../theme/brand_colors.dart';
@@ -18,6 +19,8 @@ void showNotificationsSheet(
   required Future<void> Function() onRefresh,
   required Future<void> Function(String id) onMarkRead,
 }) {
+  final readOverrides = <String>{};
+
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
@@ -27,136 +30,159 @@ void showNotificationsSheet(
     ),
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setSheetState) {
-        final unreadCount = notifications.where((n) => !n.isRead).length;
+        final effectiveList = notifications
+            .map(
+              (n) => readOverrides.contains(n.id)
+                  ? InAppNotificationModel(
+                      id: n.id,
+                      recipientId: n.recipientId,
+                      recipientRole: n.recipientRole,
+                      title: n.title,
+                      body: n.body,
+                      category: n.category,
+                      payload: n.payload,
+                      isRead: true,
+                      createdAt: n.createdAt,
+                    )
+                  : n,
+            )
+            .toList();
+        final unreadCount = effectiveList.where((n) => !n.isRead).length;
 
-        return Container(
-          height: MediaQuery.of(context).size.height * 0.75,
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        return SafeArea(
+          top: false,
+          child: SizedBox(
+            height: MediaQuery.of(ctx).size.height * 0.72,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: BrandColors.redTint,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: BrandColors.redShadow,
-                            width: 1.5,
-                          ),
-                        ),
-                        child: const Icon(
-                          Icons.notifications_active_rounded,
-                          color: BrandColors.red,
-                          size: 22,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      Row(
                         children: [
-                          Text(
-                            'Notifications',
-                            style: BrandTypography.title2(
-                              color: BrandColors.textPrimary,
+                          Container(
+                            padding: const EdgeInsets.all(9),
+                            decoration: BoxDecoration(
+                              color: BrandColors.primaryTint,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: BrandColors.primaryBorderTint,
+                                width: 1.0,
+                              ),
+                            ),
+                            child: const Icon(
+                              CupertinoIcons.bell_fill,
+                              color: BrandColors.primaryAction,
+                              size: 20,
                             ),
                           ),
-                          Text(
-                            '$unreadCount unread alerts',
-                            style: BrandTypography.caption(
-                              color: BrandColors.textSecondary,
-                            ),
+                          const SizedBox(width: 12),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Notifications',
+                                style: BrandTypography.title(
+                                  color: BrandColors.textPrimary,
+                                ),
+                              ),
+                              Text(
+                                '$unreadCount unread alerts',
+                                style: BrandTypography.label(
+                                  color: BrandColors.textSecondary,
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
+                      if (unreadCount > 0)
+                        TextButton(
+                          onPressed: () async {
+                            for (final n in effectiveList) {
+                              if (!n.isRead) {
+                                readOverrides.add(n.id);
+                                await onMarkRead(n.id);
+                              }
+                            }
+                            await onRefresh();
+                            if (ctx.mounted) setSheetState(() {});
+                          },
+                          child: Text(
+                            'Mark all read',
+                            style: BrandTypography.fieldLabel(
+                              color: BrandColors.primaryAction,
+                            ),
+                          ),
+                        ),
                     ],
                   ),
-                  if (unreadCount > 0)
-                    TextButton(
-                      onPressed: () async {
-                        for (final n in notifications) {
-                          if (!n.isRead) {
-                            await onMarkRead(n.id);
-                          }
-                        }
-                        await onRefresh();
-                        setSheetState(() {});
-                      },
-                      child: const Text(
-                        'Mark all read',
-                        style: TextStyle(
-                          fontFamily: BrandTypography.fontFamily,
-                          color: BrandColors.red,
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
+                  const SizedBox(height: 14),
+                  const Divider(height: 1, color: BrandColors.borderSubtle),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: effectiveList.isEmpty
+                        ? Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Icon(
+                                  CupertinoIcons.bell_slash,
+                                  size: 44,
+                                  color: BrandColors.textMuted,
+                                ),
+                                const SizedBox(height: 12),
+                                Text(
+                                  'No announcements right now',
+                                  style: BrandTypography.title(
+                                    color: BrandColors.textPrimary,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'You will see live blood emergency alerts here.',
+                                  style: BrandTypography.label(
+                                    color: BrandColors.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        : ListView.separated(
+                            itemCount: effectiveList.length,
+                            separatorBuilder: (_, _) => const Divider(
+                              height: 1,
+                              color: BrandColors.borderSubtle,
+                            ),
+                            itemBuilder: (_, i) {
+                              final n = effectiveList[i];
+                              return NotificationItemTile(
+                                notification: n,
+                                onTap: () async {
+                                  if (!n.isRead) {
+                                    readOverrides.add(n.id);
+                                    if (ctx.mounted) setSheetState(() {});
+                                    await onMarkRead(n.id);
+                                    await onRefresh();
+                                  }
+                                },
+                              );
+                            },
+                          ),
+                  ),
+                  const SizedBox(height: 12),
+                  ActionButton(
+                    label: 'Close',
+                    variant: ActionButtonVariant.primary,
+                    height: 46,
+                    onPressed: () => Navigator.pop(ctx),
+                  ),
                 ],
               ),
-              const SizedBox(height: 16),
-              const Divider(height: 1, color: BrandColors.border),
-              const SizedBox(height: 8),
-              Expanded(
-                child: notifications.isEmpty
-                    ? Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(
-                              Icons.notifications_off_outlined,
-                              size: 48,
-                              color: BrandColors.textSecondary,
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              'No announcements right now',
-                              style: BrandTypography.title3(
-                                color: BrandColors.textPrimary,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'You will see live blood emergency alerts here.',
-                              style: BrandTypography.caption(
-                                color: BrandColors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      )
-                    : ListView.separated(
-                        itemCount: notifications.length,
-                        separatorBuilder: (_, index) =>
-                            const Divider(height: 1, color: BrandColors.border),
-                        itemBuilder: (ctx, i) {
-                          final n = notifications[i];
-                          return NotificationItemTile(
-                            notification: n,
-                            onTap: () async {
-                              if (!n.isRead) {
-                                await onMarkRead(n.id);
-                                await onRefresh();
-                                setSheetState(() {});
-                              }
-                            },
-                          );
-                        },
-                      ),
-              ),
-              const SizedBox(height: 12),
-              ActionButton(
-                label: 'CLOSE',
-                variant: ActionButtonVariant.primary,
-                height: 44,
-                onPressed: () => Navigator.pop(ctx),
-              ),
-            ],
+            ),
           ),
         );
       },

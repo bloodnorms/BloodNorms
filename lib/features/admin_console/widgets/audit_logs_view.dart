@@ -3,9 +3,10 @@
 // Modern Minimal Cryptographically Logged Audit Feed View
 // ============================================================================
 
-import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
+import '../../../shared/widgets/app_empty_state.dart';
 
 class AuditLogsView extends StatelessWidget {
   final List<Map<String, dynamic>> auditLogs;
@@ -18,43 +19,48 @@ class AuditLogsView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: BrandColors.background,
         borderRadius: BorderRadius.circular(BrandColors.radiusCard),
         border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+        boxShadow: BrandColors.shadowSubtle,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Audit log ledger',
-                    style: TextStyle(
-                      fontFamily: BrandTypography.fontFamily,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 16,
-                      color: BrandColors.textPrimary,
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Audit log ledger',
+                      style: TextStyle(
+                        fontFamily: BrandTypography.fontFamily,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 16,
+                        color: BrandColors.textPrimary,
+                      ),
                     ),
-                  ),
-                  SizedBox(height: 2),
-                  Text(
-                    'Append-only cryptographic security audit trail',
-                    style: TextStyle(
-                      fontFamily: BrandTypography.fontFamily,
-                      fontSize: 13,
-                      color: BrandColors.textSecondary,
+                    SizedBox(height: 2),
+                    Text(
+                      'Append-only cryptographic security audit trail',
+                      style: TextStyle(
+                        fontFamily: BrandTypography.fontFamily,
+                        fontSize: 13,
+                        color: BrandColors.textSecondary,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
+              const SizedBox(width: 10),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: BrandColors.surfaceMuted,
                   borderRadius: BorderRadius.circular(BrandColors.radiusPill),
@@ -72,60 +78,72 @@ class AuditLogsView extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          ...auditLogs.map((log) => Container(
-                margin: const EdgeInsets.only(bottom: 8),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                decoration: BoxDecoration(
-                  color: BrandColors.surfaceSoft,
-                  borderRadius: BorderRadius.circular(BrandColors.radiusCard),
-                  border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: BrandColors.surfaceMuted,
-                        borderRadius: BorderRadius.circular(BrandColors.radiusPill),
-                      ),
-                      child: Text(
-                        log['time'] ?? 'Recent',
-                        style: const TextStyle(
-                          fontFamily: BrandTypography.fontFamily,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
-                          color: BrandColors.textSecondary,
+          if (auditLogs.isEmpty)
+            const AppEmptyState(
+              icon: CupertinoIcons.doc_text_search,
+              title: 'No audit events loaded',
+              description:
+                  'Admin actions, security audits, and staff sign-ins will record here.',
+            )
+          else
+            ...auditLogs.map((log) => Container(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: BrandColors.surfaceSoft,
+                    borderRadius: BorderRadius.circular(BrandColors.radiusCard),
+                    border:
+                        Border.all(color: BrandColors.borderSubtle, width: 1.0),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: BrandColors.surfaceMuted,
+                          borderRadius:
+                              BorderRadius.circular(BrandColors.radiusPill),
+                        ),
+                        child: Text(
+                          log['time']?.toString() ?? 'Recent',
+                          style: const TextStyle(
+                            fontFamily: BrandTypography.fontFamily,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                            color: BrandColors.textSecondary,
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            log['action'] ?? 'action',
-                            style: const TextStyle(
-                              fontFamily: BrandTypography.fontFamily,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 13,
-                              color: BrandColors.textPrimary,
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              log['action']?.toString() ?? 'action',
+                              style: const TextStyle(
+                                fontFamily: BrandTypography.fontFamily,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 13,
+                                color: BrandColors.textPrimary,
+                              ),
                             ),
-                          ),
-                          Text(
-                            log['detail'] ?? '',
-                            style: const TextStyle(
-                              fontFamily: BrandTypography.fontFamily,
-                              fontSize: 12,
-                              color: BrandColors.textSecondary,
+                            Text(
+                              log['detail']?.toString() ?? '',
+                              style: const TextStyle(
+                                fontFamily: BrandTypography.fontFamily,
+                                fontSize: 12,
+                                color: BrandColors.textSecondary,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-              )),
+                    ],
+                  ),
+                )),
         ],
       ),
     );

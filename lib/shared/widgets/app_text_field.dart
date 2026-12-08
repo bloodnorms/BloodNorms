@@ -1,9 +1,10 @@
 // ============================================================================
 // BloodNorms | app_text_field.dart
-// Clean, minimal text input component with subtle focus state
+// iOS-style text input component with crimson focus ring and subtle surface
 // ============================================================================
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../theme/brand_colors.dart';
 import '../theme/brand_typography.dart';
 
@@ -19,6 +20,7 @@ class AppTextField extends StatefulWidget {
   final int maxLines;
   final bool readOnly;
   final VoidCallback? onTap;
+  final List<TextInputFormatter>? inputFormatters;
 
   const AppTextField({
     super.key,
@@ -33,6 +35,7 @@ class AppTextField extends StatefulWidget {
     this.maxLines = 1,
     this.readOnly = false,
     this.onTap,
+    this.inputFormatters,
   });
 
   @override
@@ -46,13 +49,18 @@ class _AppTextFieldState extends State<AppTextField> {
   @override
   void initState() {
     super.initState();
-    _focusNode.addListener(() {
+    _focusNode.addListener(_onFocusChange);
+  }
+
+  void _onFocusChange() {
+    if (mounted) {
       setState(() => _isFocused = _focusNode.hasFocus);
-    });
+    }
   }
 
   @override
   void dispose() {
+    _focusNode.removeListener(_onFocusChange);
     _focusNode.dispose();
     super.dispose();
   }
@@ -73,22 +81,22 @@ class _AppTextFieldState extends State<AppTextField> {
           duration: const Duration(milliseconds: 150),
           decoration: BoxDecoration(
             color: BrandColors.surface,
-            borderRadius: BorderRadius.circular(BrandColors.radiusCard),
+            borderRadius: BorderRadius.circular(BrandColors.radiusInput),
             border: Border.all(
-              color: _isFocused ? BrandColors.primaryDark : BrandColors.borderSubtle,
+              color: _isFocused ? BrandColors.primaryAction : BrandColors.borderSubtle,
               width: _isFocused ? 1.5 : 1.0,
             ),
             boxShadow: _isFocused ? BrandColors.shadowSubtle : null,
           ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
             child: Row(
               children: [
                 if (widget.prefixIcon != null) ...[
                   Icon(
                     widget.prefixIcon,
-                    size: 22,
-                    color: _isFocused ? BrandColors.primaryDark : BrandColors.textSecondary,
+                    size: 20,
+                    color: _isFocused ? BrandColors.primaryAction : BrandColors.textMuted,
                   ),
                   const SizedBox(width: 10),
                 ],
@@ -102,20 +110,12 @@ class _AppTextFieldState extends State<AppTextField> {
                     maxLines: widget.maxLines,
                     readOnly: widget.readOnly,
                     onTap: widget.onTap,
-                    style: const TextStyle(
-                      fontFamily: BrandTypography.fontFamily,
-                      fontSize: 15,
-                      fontWeight: FontWeight.normal,
-                      color: BrandColors.textPrimary,
-                    ),
+                    inputFormatters: widget.inputFormatters,
+                    style: BrandTypography.bodyLarge(color: BrandColors.textPrimary),
                     decoration: InputDecoration(
                       hintText: widget.hintText,
-                      hintStyle: const TextStyle(
-                        fontFamily: BrandTypography.fontFamily,
-                        fontSize: 15,
-                        fontWeight: FontWeight.normal,
-                        color: BrandColors.textMuted,
-                      ),
+                      hintStyle: BrandTypography.bodyLarge(color: BrandColors.textMuted),
+                      filled: false,
                       border: InputBorder.none,
                       enabledBorder: InputBorder.none,
                       focusedBorder: InputBorder.none,

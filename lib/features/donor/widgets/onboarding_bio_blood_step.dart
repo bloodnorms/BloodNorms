@@ -1,10 +1,13 @@
 // ============================================================================
 // BloodNorms | onboarding_bio_blood_step.dart
-// Clean, minimalist Bio Details & Blood Group Selection matching the reference UI
+// iOS Crimson Bio Details & Blood Group Selection
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../../../shared/constants/blood_groups.dart';
+import '../../../shared/theme/brand_colors.dart';
+import '../../../shared/theme/brand_typography.dart';
 import 'onboarding_assist_card.dart';
 
 /// Step 3: Bio Details (Name, Gender, Age, and Weight)
@@ -25,9 +28,9 @@ class OnboardingBioStep extends StatelessWidget {
   });
 
   static const List<({String code, String label, IconData icon})> _genderOptions = [
-    (code: 'male', label: 'Male', icon: Icons.male_rounded),
-    (code: 'female', label: 'Female', icon: Icons.female_rounded),
-    (code: 'other', label: 'Other', icon: Icons.transgender_rounded),
+    (code: 'male', label: 'Male', icon: CupertinoIcons.person_fill),
+    (code: 'female', label: 'Female', icon: CupertinoIcons.person_fill),
+    (code: 'other', label: 'Other', icon: CupertinoIcons.person),
   ];
 
   @override
@@ -36,66 +39,53 @@ class OnboardingBioStep extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Md3AssistCard(
-          icon: Icons.monitor_weight_outlined,
+          icon: CupertinoIcons.person_badge_plus_fill,
           title: 'Rule BR-01: Donor Profile & Eligibility',
           description:
               'Donors must be aged 18–65 and weigh at least 45 kg. Your gender ensures the quick health check only asks relevant questions.',
           badgeText: 'Medical Rule',
         ),
         const SizedBox(height: 24),
-        const Text(
+        Text(
           'Full Name',
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: Color(0xFF1E232A),
-          ),
+          style: BrandTypography.fieldLabel(color: BrandColors.textPrimary),
         ),
         const SizedBox(height: 8),
         Container(
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFE9ECEF), width: 1.0),
+            color: BrandColors.background,
+            borderRadius: BorderRadius.circular(BrandColors.radiusButton),
+            border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
           ),
           child: TextFormField(
             controller: nameController,
             textCapitalization: TextCapitalization.words,
-            style: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-              color: Color(0xFF181C2E),
-            ),
-            decoration: const InputDecoration(
+            style: BrandTypography.body(color: BrandColors.textPrimary)
+                .copyWith(fontWeight: FontWeight.w600),
+            decoration: InputDecoration(
               hintText: 'e.g. Ramesh Varma',
-              hintStyle: TextStyle(
-                fontSize: 14,
-                color: Color(0xFFADB5BD),
-                fontWeight: FontWeight.normal,
-              ),
-              prefixIcon: Icon(
-                Icons.person_outline_rounded,
-                size: 20,
-                color: Color(0xFF757575),
+              hintStyle: BrandTypography.body(color: BrandColors.textMuted),
+              prefixIcon: const Icon(
+                CupertinoIcons.person,
+                size: 19,
+                color: BrandColors.textSecondary,
               ),
               border: InputBorder.none,
-              contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
             ),
           ),
         ),
         const SizedBox(height: 6),
-        const Text(
+        Text(
           'As printed on your government ID or blood bank card',
-          style: TextStyle(fontSize: 12, color: Color(0xFF757575)),
+          style: BrandTypography.caption(color: BrandColors.textSecondary),
         ),
         const SizedBox(height: 20),
-        const Text(
+        Text(
           'Gender',
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: Color(0xFF1E232A),
-          ),
+          style: BrandTypography.fieldLabel(color: BrandColors.textPrimary),
         ),
         const SizedBox(height: 10),
         Row(
@@ -110,10 +100,10 @@ class OnboardingBioStep extends StatelessWidget {
                     duration: const Duration(milliseconds: 150),
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     decoration: BoxDecoration(
-                      color: isSel ? const Color(0xFF181C2E) : Colors.white,
-                      borderRadius: BorderRadius.circular(14),
+                      color: isSel ? BrandColors.primaryAction : BrandColors.background,
+                      borderRadius: BorderRadius.circular(BrandColors.radiusButton),
                       border: Border.all(
-                        color: isSel ? const Color(0xFF181C2E) : const Color(0xFFE9ECEF),
+                        color: isSel ? BrandColors.primaryAction : BrandColors.borderSubtle,
                       ),
                     ),
                     child: Row(
@@ -122,15 +112,16 @@ class OnboardingBioStep extends StatelessWidget {
                         Icon(
                           opt.icon,
                           size: 17,
-                          color: isSel ? Colors.white : const Color(0xFF495057),
+                          color: isSel ? Colors.white : BrandColors.textSecondary,
                         ),
                         const SizedBox(width: 5),
                         Text(
                           opt.label,
                           style: TextStyle(
+                            fontFamily: BrandTypography.fontFamily,
                             fontSize: 13,
-                            fontWeight: isSel ? FontWeight.bold : FontWeight.w500,
-                            color: isSel ? Colors.white : const Color(0xFF495057),
+                            fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
+                            color: isSel ? Colors.white : BrandColors.textPrimary,
                           ),
                         ),
                       ],
@@ -148,44 +139,32 @@ class OnboardingBioStep extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Age (Years)',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF1E232A),
-                    ),
+                    style: BrandTypography.fieldLabel(color: BrandColors.textPrimary),
                   ),
                   const SizedBox(height: 8),
                   Container(
                     decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: const Color(0xFFE9ECEF), width: 1.0),
+                      color: BrandColors.background,
+                      borderRadius: BorderRadius.circular(BrandColors.radiusButton),
+                      border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
                     ),
                     child: TextFormField(
                       controller: ageController,
                       keyboardType: TextInputType.number,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF181C2E),
-                      ),
-                      decoration: const InputDecoration(
+                      style: BrandTypography.body(color: BrandColors.textPrimary)
+                          .copyWith(fontWeight: FontWeight.w600),
+                      decoration: InputDecoration(
                         hintText: 'e.g. 25',
-                        hintStyle: TextStyle(
-                          fontSize: 14,
-                          color: Color(0xFFADB5BD),
-                          fontWeight: FontWeight.normal,
-                        ),
+                        hintStyle: BrandTypography.body(color: BrandColors.textMuted),
                         suffixText: 'yrs  ',
-                        suffixStyle: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF181C2E),
-                        ),
+                        suffixStyle: BrandTypography.caption(color: BrandColors.textSecondary)
+                            .copyWith(fontWeight: FontWeight.w600),
                         border: InputBorder.none,
-                        contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
                       ),
                     ),
                   ),
@@ -197,44 +176,32 @@ class OnboardingBioStep extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Weight (kg)',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF1E232A),
-                    ),
+                    style: BrandTypography.fieldLabel(color: BrandColors.textPrimary),
                   ),
                   const SizedBox(height: 8),
                   Container(
                     decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: const Color(0xFFE9ECEF), width: 1.0),
+                      color: BrandColors.background,
+                      borderRadius: BorderRadius.circular(BrandColors.radiusButton),
+                      border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
                     ),
                     child: TextFormField(
                       controller: weightController,
                       keyboardType: TextInputType.number,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF181C2E),
-                      ),
-                      decoration: const InputDecoration(
+                      style: BrandTypography.body(color: BrandColors.textPrimary)
+                          .copyWith(fontWeight: FontWeight.w600),
+                      decoration: InputDecoration(
                         hintText: 'e.g. 65',
-                        hintStyle: TextStyle(
-                          fontSize: 14,
-                          color: Color(0xFFADB5BD),
-                          fontWeight: FontWeight.normal,
-                        ),
+                        hintStyle: BrandTypography.body(color: BrandColors.textMuted),
                         suffixText: 'kg  ',
-                        suffixStyle: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF181C2E),
-                        ),
+                        suffixStyle: BrandTypography.caption(color: BrandColors.textSecondary)
+                            .copyWith(fontWeight: FontWeight.w600),
                         border: InputBorder.none,
-                        contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
                       ),
                     ),
                   ),
@@ -244,18 +211,17 @@ class OnboardingBioStep extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 6),
-        const Text(
+        Text(
           'Age 18–65 yrs & minimum 45 kg required per clinical norms',
-          style: TextStyle(fontSize: 12, color: Color(0xFF757575)),
+          style: BrandTypography.caption(color: BrandColors.textSecondary),
         ),
         const SizedBox(height: 24),
-        // Clean info card
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFFE9ECEF), width: 1.0),
+            color: BrandColors.background,
+            borderRadius: BorderRadius.circular(BrandColors.radiusCard),
+            border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
           ),
           child: Row(
             children: [
@@ -263,35 +229,28 @@ class OnboardingBioStep extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1F3F5),
-                  borderRadius: BorderRadius.circular(12),
+                  color: BrandColors.statusSuccessTint,
+                  borderRadius: BorderRadius.circular(BrandColors.radiusSmall),
                 ),
                 child: const Icon(
-                  Icons.check_circle_outline_rounded,
+                  CupertinoIcons.checkmark_seal_fill,
                   size: 20,
-                  color: Color(0xFF181C2E),
+                  color: BrandColors.statusSuccess,
                 ),
               ),
               const SizedBox(width: 14),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       'Standard Whole Blood Donation',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF181C2E),
-                      ),
+                      style: BrandTypography.title3(color: BrandColors.textPrimary),
                     ),
-                    SizedBox(height: 2),
+                    const SizedBox(height: 2),
                     Text(
                       '45–55 kg donors donate 350ml; donors above 55 kg donate 450ml units safely.',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Color(0xFF757575),
-                      ),
+                      style: BrandTypography.caption(color: BrandColors.textSecondary),
                     ),
                   ],
                 ),
@@ -325,23 +284,18 @@ class OnboardingBloodStep extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Md3AssistCard(
-          icon: Icons.bloodtype_outlined,
+          icon: CupertinoIcons.drop_fill,
           title: 'Blood Group Matching',
           description:
               'Select your blood group. You can also opt-in for apheresis platelet donations to help critical patients.',
           badgeText: 'Live Matching',
         ),
         const SizedBox(height: 24),
-        const Text(
+        Text(
           'Blood Group',
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: Color(0xFF1E232A),
-          ),
+          style: BrandTypography.fieldLabel(color: BrandColors.textPrimary),
         ),
         const SizedBox(height: 12),
-        // Pill chips matching the exact Property Type / Occupancy chips in Screenshot 2
         Wrap(
           spacing: 10,
           runSpacing: 10,
@@ -353,15 +307,19 @@ class OnboardingBloodStep extends StatelessWidget {
                 duration: const Duration(milliseconds: 150),
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                 decoration: BoxDecoration(
-                  color: isSelected ? const Color(0xFF181C2E) : const Color(0xFFF1F3F5),
-                  borderRadius: BorderRadius.circular(999),
+                  color: isSelected ? BrandColors.primaryAction : BrandColors.background,
+                  borderRadius: BorderRadius.circular(BrandColors.radiusPill),
+                  border: Border.all(
+                    color: isSelected ? BrandColors.primaryAction : BrandColors.borderSubtle,
+                  ),
                 ),
                 child: Text(
                   bg.label,
                   style: TextStyle(
+                    fontFamily: BrandTypography.fontFamily,
                     fontSize: 14,
-                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                    color: isSelected ? Colors.white : const Color(0xFF495057),
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                    color: isSelected ? Colors.white : BrandColors.textPrimary,
                   ),
                 ),
               ),
@@ -369,13 +327,12 @@ class OnboardingBloodStep extends StatelessWidget {
           }).toList(),
         ),
         const SizedBox(height: 24),
-        // Platelets Apheresis Opt-in Card
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFFE9ECEF), width: 1.0),
+            color: BrandColors.background,
+            borderRadius: BorderRadius.circular(BrandColors.radiusCard),
+            border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -384,47 +341,38 @@ class OnboardingBloodStep extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFEECEC),
-                  borderRadius: BorderRadius.circular(12),
+                  color: BrandColors.primaryTint,
+                  borderRadius: BorderRadius.circular(BrandColors.radiusSmall),
                 ),
                 child: const Icon(
-                  Icons.water_drop_outlined,
+                  CupertinoIcons.drop_fill,
                   size: 20,
-                  color: Color(0xFFE53935),
+                  color: BrandColors.primaryAction,
                 ),
               ),
               const SizedBox(width: 14),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       'Willing for Platelets (Apheresis)?',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF181C2E),
-                      ),
+                      style: BrandTypography.title3(color: BrandColors.textPrimary)
+                          .copyWith(fontSize: 14),
                     ),
-                    SizedBox(height: 3),
+                    const SizedBox(height: 3),
                     Text(
                       'Platelets take 60–90 mins at blood centres. Critical for dengue, cancer, and surgery cases.',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Color(0xFF757575),
-                        height: 1.35,
-                      ),
+                      style: BrandTypography.caption(color: BrandColors.textSecondary)
+                          .copyWith(height: 1.35),
                     ),
                   ],
                 ),
               ),
               const SizedBox(width: 8),
-              Switch(
+              Switch.adaptive(
                 value: plateletsWilling,
-                activeThumbColor: const Color(0xFF181C2E),
-                activeTrackColor: const Color(0xFFE0E0E0),
-                inactiveThumbColor: const Color(0xFFBDBDBD),
-                inactiveTrackColor: const Color(0xFFF1F3F5),
+                activeTrackColor: BrandColors.primaryAction,
                 onChanged: onPlateletsChanged,
               ),
             ],

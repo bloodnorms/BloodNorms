@@ -3,14 +3,17 @@
 // Patient details form screen — Thin Screen Composing Form & Validation
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../../shared/constants/app_constants.dart';
 import '../../../shared/services/supabase_service.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
 import '../../../shared/widgets/app_pill_button.dart';
 import '../../../shared/widgets/screen_header.dart';
 import '../../../shared/widgets/speech_bubble.dart';
+import '../../donor/services/donor_auth_service.dart';
 import '../providers/request_flow_provider.dart';
 import '../widgets/request_details_form.dart';
 
@@ -42,15 +45,21 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
     _phoneController.text = state.requesterPhone;
     _noteController.text = state.note;
     _allowCompatible = state.allowCompatible;
-    _loadNearbyBankNames(state.lat, state.lng);
+    final isCentroid = (state.lat - AppConstants.defaultLat).abs() < 0.001 &&
+        (state.lng - AppConstants.defaultLng).abs() < 0.001;
+    if (!isCentroid) {
+      _loadNearbyBankNames(state.lat, state.lng);
+    }
   }
 
   Future<void> _loadNearbyBankNames(double lat, double lng) async {
-    final banks = await SupabaseService().getNearestBanks(lat: lat, lng: lng);
-    if (!mounted) return;
-    setState(() {
-      _nearbyHospitalChips = banks.take(5).map((b) => b.name).toList();
-    });
+    try {
+      final banks = await SupabaseService().getNearestBanks(lat: lat, lng: lng);
+      if (!mounted) return;
+      setState(() {
+        _nearbyHospitalChips = banks.take(5).map((b) => b.name).toList();
+      });
+    } catch (_) {}
   }
 
   @override
@@ -84,19 +93,19 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
   void _onContinue() {
     final hosp = _hospitalController.text.trim();
     final patient = _patientController.text.trim();
-    final phone = _phoneController.text.trim();
+    final rawPhone = _phoneController.text.trim();
+    final normalizedPhone = DonorAuthService.normalizeIndianPhone(rawPhone);
 
-    if (hosp.isEmpty) {
-      _showError('Please enter the hospital name.');
+    if (hosp.length < 2) {
+      _showError('Please enter the hospital name (at least 2 characters).');
       return;
     }
-    if (patient.isEmpty) {
-      _showError('Please enter the patient\'s name.');
+    if (patient.length < 2) {
+      _showError('Please enter the patient\'s name (at least 2 characters).');
       return;
     }
-    final cleanPhone = phone.replaceAll(RegExp(r'[^0-9+]'), '');
-    if (cleanPhone.length < 10) {
-      _showError('Please enter a valid 10-digit mobile number.');
+    if (normalizedPhone == null) {
+      _showError('Please enter a valid 10-digit Indian mobile number.');
       return;
     }
 
@@ -106,7 +115,7 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
         : hosp;
     globalRequestFlow.setHospitalDetails(name: hosp, area: derivedArea);
     globalRequestFlow.setPatientDetails(firstName: patient);
-    globalRequestFlow.setRequesterPhone(phone);
+    globalRequestFlow.setRequesterPhone(normalizedPhone);
     globalRequestFlow.setAllowCompatible(_allowCompatible);
     globalRequestFlow.setNote(_noteController.text.trim());
 
@@ -131,7 +140,7 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const SpeechBubble(
-                      emoji: '🔒',
+                      icon: CupertinoIcons.lock_shield_fill,
                       text: 'Your contact details stay safe. They are only revealed to donors who accept your request.',
                     ),
                     const SizedBox(height: 20),

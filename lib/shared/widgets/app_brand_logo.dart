@@ -3,6 +3,7 @@
 // Reusable in-app EMGNCY logo badge rendered from assets/branding/EMGNCY.png
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../constants/app_constants.dart';
 import '../theme/brand_colors.dart';
@@ -40,7 +41,7 @@ class AppBrandLogo extends StatelessWidget {
           filterQuality: FilterQuality.high,
           semanticLabel: 'EMGNCY Application Logo',
           errorBuilder: (_, _, _) => Icon(
-            Icons.bloodtype_rounded,
+            CupertinoIcons.drop_fill,
             color: BrandColors.statusError,
             size: size * 0.65,
           ),

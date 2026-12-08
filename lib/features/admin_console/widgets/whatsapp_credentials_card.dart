@@ -3,9 +3,12 @@
 // WhatsApp Meta Cloud API Credentials Configuration Card
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/services/messaging_service.dart';
+import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
+import '../../../shared/widgets/app_pill_button.dart';
 
 class WhatsAppCredentialsCard extends StatelessWidget {
   final TextEditingController phoneIdController;
@@ -26,32 +29,43 @@ class WhatsAppCredentialsCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        color: BrandColors.background,
+        borderRadius: BorderRadius.circular(BrandColors.radiusCard),
+        border: Border.all(color: BrandColors.borderSubtle),
+        boxShadow: BrandColors.shadowSubtle,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Row(
             children: [
-              Icon(Icons.vpn_key_rounded, size: 18, color: Color(0xFF25D366)),
+              Icon(
+                CupertinoIcons.lock_shield_fill,
+                size: 18,
+                color: BrandColors.statusSuccess,
+              ),
               SizedBox(width: 8),
-              Text(
-                'Meta WhatsApp Cloud API Credentials',
-                style: TextStyle(
-                  fontFamily: BrandTypography.fontFamily,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 15,
-                  color: Color(0xFF0F172A),
+              Expanded(
+                child: Text(
+                  'Meta WhatsApp Cloud API Credentials',
+                  style: TextStyle(
+                    fontFamily: BrandTypography.fontFamily,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 15,
+                    color: BrandColors.textPrimary,
+                  ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 6),
           const Text(
-            'Values configured in assets/.env or overridden live below for rapid testing:',
-            style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+            'Production dispatch reads server-side Vercel secrets. Provide temporary in-memory overrides below for admin diagnostics only.',
+            style: TextStyle(
+              fontFamily: BrandTypography.fontFamily,
+              fontSize: 12,
+              color: BrandColors.textSecondary,
+            ),
           ),
           const SizedBox(height: 16),
           if (is10DigitMobile)
@@ -59,72 +73,90 @@ class WhatsAppCredentialsCard extends StatelessWidget {
               margin: const EdgeInsets.only(bottom: 16),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFFBEB),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFFFDE68A)),
+                color: BrandColors.statusWarningTint,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                    color: BrandColors.statusWarning.withValues(alpha: 0.3)),
               ),
               child: const Row(
                 children: [
-                  Icon(Icons.warning_amber_rounded, color: Color(0xFFD97706), size: 20),
+                  Icon(
+                    CupertinoIcons.exclamationmark_triangle_fill,
+                    color: BrandColors.statusWarning,
+                    size: 18,
+                  ),
                   SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Notice: Phone Number ID is 15-to-16 digits from developers.facebook.com > WhatsApp > API Setup, NOT your personal mobile number.',
+                      'Phone Number ID must be the 15-to-16 digit Meta API ID from developers.facebook.com > WhatsApp > API Setup, not a 10-digit mobile number.',
                       style: TextStyle(
                         fontFamily: BrandTypography.fontFamily,
                         fontSize: 12,
-                        color: Color(0xFF92400E),
+                        color: BrandColors.textPrimary,
                       ),
                     ),
                   ),
                 ],
               ),
             ),
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: phoneIdController,
-                  decoration: InputDecoration(
-                    labelText: 'Meta Phone Number ID (15 digits)',
-                    hintText: 'e.g. 105493829104829',
-                    isDense: true,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final phoneField = TextField(
+                controller: phoneIdController,
+                decoration: InputDecoration(
+                  labelText: 'Meta Phone Number ID (15 digits)',
+                  hintText: 'e.g. 105493829104829',
+                  isDense: true,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(BrandColors.radiusInput),
                   ),
                 ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: TextField(
-                  controller: accessTokenController,
-                  obscureText: true,
-                  decoration: InputDecoration(
-                    labelText: 'Meta Access Token (Bearer)',
-                    hintText: 'EAAB...',
-                    isDense: true,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+              );
+              final tokenField = TextField(
+                controller: accessTokenController,
+                obscureText: true,
+                decoration: InputDecoration(
+                  labelText: 'Meta Access Token (Bearer)',
+                  hintText: 'EAAB...',
+                  isDense: true,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(BrandColors.radiusInput),
                   ),
                 ),
-              ),
-            ],
+              );
+
+              if (constraints.maxWidth < 520) {
+                return Column(
+                  children: [
+                    phoneField,
+                    const SizedBox(height: 12),
+                    tokenField,
+                  ],
+                );
+              }
+              return Row(
+                children: [
+                  Expanded(child: phoneField),
+                  const SizedBox(width: 14),
+                  Expanded(child: tokenField),
+                ],
+              );
+            },
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           Align(
             alignment: Alignment.centerRight,
-            child: ElevatedButton.icon(
+            child: AppPillButton(
+              label: 'Apply Credentials',
+              icon: CupertinoIcons.checkmark_alt_circle_fill,
+              variant: AppPillButtonVariant.primary,
               onPressed: () {
                 WhatsAppService().setRuntimeCredentials(
-                  phoneNumberId: phoneIdController.text,
-                  accessToken: accessTokenController.text,
+                  phoneNumberId: phoneIdController.text.trim(),
+                  accessToken: accessTokenController.text.trim(),
                 );
                 onApplied();
               },
-              icon: const Icon(Icons.check_rounded, size: 16),
-              label: const Text('Apply Credentials'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0F172A),
-                foregroundColor: Colors.white,
-              ),
             ),
           ),
         ],

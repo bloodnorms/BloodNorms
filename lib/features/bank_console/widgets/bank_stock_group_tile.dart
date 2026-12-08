@@ -3,6 +3,7 @@
 // Card tile for blood bank inventory adjustment with tactile increment/decrement
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/constants/blood_groups.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -54,7 +55,7 @@ class BankStockGroupTile extends StatelessWidget {
           Row(
             children: [
               _buildStepButton(
-                icon: Icons.remove_rounded,
+                icon: CupertinoIcons.minus,
                 isEnabled: currentUnits > 0,
                 onPressed: currentUnits > 0 ? onDecrement : null,
               ),
@@ -73,7 +74,7 @@ class BankStockGroupTile extends StatelessWidget {
                 ),
               ),
               _buildStepButton(
-                icon: Icons.add_rounded,
+                icon: CupertinoIcons.add,
                 isEnabled: true,
                 onPressed: onIncrement,
               ),

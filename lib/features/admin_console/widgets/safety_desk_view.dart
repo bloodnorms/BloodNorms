@@ -3,6 +3,7 @@
 // Modern Minimal Clinical Safety & Adverse Donor Incidents Desk
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
@@ -66,7 +67,7 @@ class SafetyDeskView extends StatelessWidget {
                             shape: BoxShape.circle,
                           ),
                           child: const Icon(
-                            Icons.healing_outlined,
+                            CupertinoIcons.bandage_fill,
                             size: 16,
                             color: BrandColors.statusWarning,
                           ),

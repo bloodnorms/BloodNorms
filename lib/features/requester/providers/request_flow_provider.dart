@@ -45,6 +45,10 @@ class RequestFlowState {
     this.activeRequestId,
   });
 
+  bool get hasResolvedLocation =>
+      (lat - AppConstants.defaultLat).abs() >= 0.001 ||
+      (lng - AppConstants.defaultLng).abs() >= 0.001;
+
   RequestFlowState copyWith({
     BloodGroup? bloodGroup,
     int? units,
@@ -62,6 +66,7 @@ class RequestFlowState {
     bool? allowCompatible,
     String? note,
     String? activeRequestId,
+    bool clearActiveRequestId = false,
   }) {
     return RequestFlowState(
       bloodGroup: bloodGroup ?? this.bloodGroup,
@@ -79,7 +84,9 @@ class RequestFlowState {
       requesterPhone: requesterPhone ?? this.requesterPhone,
       allowCompatible: allowCompatible ?? this.allowCompatible,
       note: note ?? this.note,
-      activeRequestId: activeRequestId ?? this.activeRequestId,
+      activeRequestId: clearActiveRequestId
+          ? null
+          : (activeRequestId ?? this.activeRequestId),
     );
   }
 }
@@ -166,7 +173,7 @@ class RequestFlowNotifier extends ChangeNotifier {
   }
 
   void clearActiveRequestId() {
-    _state = _state.copyWith(activeRequestId: null);
+    _state = _state.copyWith(clearActiveRequestId: true);
     notifyListeners();
     SharedPreferences.getInstance().then((prefs) {
       prefs.remove(_storageKey);

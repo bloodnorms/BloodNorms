@@ -3,6 +3,7 @@
 // Modal picker allowing requesters to select Whole Blood, Red Cells, Platelets, etc.
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../../../shared/constants/blood_groups.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -15,39 +16,68 @@ void showBloodComponentPickerSheet({
 }) {
   showModalBottomSheet(
     context: context,
-    backgroundColor: Colors.white,
+    backgroundColor: BrandColors.background,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
-    builder: (ctx) => Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Select Component', style: BrandTypography.title2(color: BrandColors.textPrimary)),
-          const SizedBox(height: 16),
-          ...BloodComponentType.values.map((c) {
-            final isSel = c == selectedComponent;
-            return ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Text('🩸', style: TextStyle(fontSize: 22)),
-              title: Text(
-                c.label,
-                style: TextStyle(
-                  fontFamily: BrandTypography.fontFamily,
-                  fontWeight: isSel ? FontWeight.bold : FontWeight.normal,
-                  color: isSel ? BrandColors.red : BrandColors.textPrimary,
+    builder: (ctx) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Select Component',
+                style: BrandTypography.title2(color: BrandColors.textPrimary)),
+            const SizedBox(height: 16),
+            ...BloodComponentType.values.map((c) {
+              final isSel = c == selectedComponent;
+              return ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: isSel
+                        ? BrandColors.primaryTint
+                        : BrandColors.surfaceSoft,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: isSel
+                          ? BrandColors.primaryBorderTint
+                          : BrandColors.borderSubtle,
+                    ),
+                  ),
+                  child: Icon(
+                    isSel ? CupertinoIcons.drop_fill : CupertinoIcons.drop,
+                    size: 18,
+                    color: isSel
+                        ? BrandColors.primaryAction
+                        : BrandColors.textSecondary,
+                  ),
                 ),
-              ),
-              trailing: isSel ? const Icon(Icons.check_rounded, color: BrandColors.red) : null,
-              onTap: () {
-                Navigator.pop(ctx);
-                onSelected(c);
-              },
-            );
-          }),
-        ],
+                title: Text(
+                  c.label,
+                  style: TextStyle(
+                    fontFamily: BrandTypography.fontFamily,
+                    fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
+                    color: isSel
+                        ? BrandColors.primaryAction
+                        : BrandColors.textPrimary,
+                  ),
+                ),
+                trailing: isSel
+                    ? const Icon(CupertinoIcons.checkmark_alt,
+                        color: BrandColors.primaryAction)
+                    : null,
+                onTap: () {
+                  Navigator.pop(ctx);
+                  onSelected(c);
+                },
+              );
+            }),
+          ],
+        ),
       ),
     ),
   );

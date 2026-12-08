@@ -3,6 +3,7 @@
 // Modern Minimal Operations Dashboard & KPI Cards Overview
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../shared/models/blood_bank_model.dart';
@@ -88,7 +89,7 @@ class DashboardCockpitView extends StatelessWidget {
                   ),
                   AppPillButton(
                     label: 'Open radar',
-                    icon: Icons.radar_rounded,
+                    icon: CupertinoIcons.dot_radiowaves_left_right,
                     variant: AppPillButtonVariant.secondary,
                     onPressed: onOpenRadar,
                   ),
@@ -97,7 +98,7 @@ class DashboardCockpitView extends StatelessWidget {
               const SizedBox(height: 16),
               if (liveRequests.isEmpty)
                 const AppEmptyState(
-                  icon: Icons.health_and_safety_outlined,
+                  icon: CupertinoIcons.checkmark_shield_fill,
                   title: 'No active emergencies right now',
                   description: 'The network is standing by and monitoring all hospital requests.',
                 )
@@ -178,7 +179,7 @@ class DashboardCockpitView extends StatelessWidget {
               children: [
                 if (phone.isNotEmpty)
                   IconButton(
-                    icon: const Icon(Icons.phone_outlined, size: 18, color: BrandColors.statusSuccess),
+                    icon: const Icon(CupertinoIcons.phone, size: 18, color: BrandColors.statusSuccess),
                     tooltip: 'Call requester',
                     onPressed: () async {
                       final uri = Uri.parse('tel:${phone.replaceAll(' ', '')}');
@@ -186,12 +187,12 @@ class DashboardCockpitView extends StatelessWidget {
                     },
                   ),
                 IconButton(
-                  icon: const Icon(Icons.zoom_out_map_rounded, size: 18, color: BrandColors.accent),
+                  icon: const Icon(CupertinoIcons.compass_fill, size: 18, color: BrandColors.accent),
                   tooltip: 'Widen search (+2 km)',
                   onPressed: () => onWidenRequest(id, ringKm),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.check_circle_outline_rounded, size: 18, color: BrandColors.statusSuccess),
+                  icon: const Icon(CupertinoIcons.checkmark_circle, size: 18, color: BrandColors.statusSuccess),
                   tooltip: 'Resolve crisis',
                   onPressed: () => onCloseRequest(id),
                 ),

@@ -1,6 +1,6 @@
 // ============================================================================
 // BloodNorms | code_display_dots.dart
-// Clean 6-digit Code Display Boxes Component
+// iOS-style 6-digit Code Display Boxes Component with crimson active state
 // ============================================================================
 
 import 'package:flutter/material.dart';
@@ -24,28 +24,31 @@ class DuoCodeDisplayDots extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: List.generate(length, (index) {
         final hasDigit = index < code.length;
+        final isNext = index == code.length;
         final digit = hasDigit ? code[index] : '';
 
-        return Container(
-          margin: const EdgeInsets.symmetric(horizontal: 4),
-          width: 44,
-          height: 52,
-          decoration: BoxDecoration(
-            color: hasDigit ? BrandColors.surfaceSoft : BrandColors.background,
-            borderRadius: BorderRadius.circular(BrandColors.radiusCard),
-            border: Border.all(
-              color: hasDigit ? BrandColors.primaryAction : BrandColors.borderSubtle,
-              width: 1.0,
+        return Flexible(
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 4),
+            width: 44,
+            height: 52,
+            decoration: BoxDecoration(
+              color: hasDigit ? BrandColors.primaryTint : BrandColors.background,
+              borderRadius: BorderRadius.circular(BrandColors.radiusInput),
+              border: Border.all(
+                color: hasDigit || isNext
+                    ? BrandColors.primaryAction
+                    : BrandColors.borderSubtle,
+                width: hasDigit || isNext ? 1.5 : 1.0,
+              ),
             ),
-          ),
-          child: Center(
-            child: Text(
-              digit,
-              style: const TextStyle(
-                fontFamily: BrandTypography.fontFamily,
-                fontSize: 22,
-                fontWeight: FontWeight.w700,
-                color: BrandColors.textPrimary,
+            child: Center(
+              child: Text(
+                digit,
+                style: BrandTypography.metric(
+                  color: hasDigit ? BrandColors.primaryDark : BrandColors.textPrimary,
+                  fontSize: 22,
+                ),
               ),
             ),
           ),

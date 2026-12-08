@@ -3,6 +3,7 @@
 // Privacy notice and fallback contact dialogs for donor tracking
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
@@ -20,7 +21,7 @@ void showDonorPrivacyNotice(BuildContext context, String name) {
       title: Row(
         children: [
           const Icon(
-            Icons.privacy_tip_rounded,
+            CupertinoIcons.lock_shield_fill,
             color: BrandColors.primaryDark,
             size: 24,
           ),

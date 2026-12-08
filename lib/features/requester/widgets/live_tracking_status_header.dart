@@ -3,6 +3,7 @@
 // Top banner and view toggle header for live emergency search tracking
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
@@ -52,7 +53,7 @@ class LiveTrackingStatusHeader extends StatelessWidget {
             child: Row(
               children: [
                 Icon(
-                  closedStatus == 'cancelled' ? Icons.close_rounded : Icons.check_circle_outline_rounded,
+                  closedStatus == 'cancelled' ? CupertinoIcons.xmark : CupertinoIcons.checkmark_circle,
                   color: closedStatus == 'cancelled' ? BrandColors.statusError : BrandColors.statusSuccess,
                   size: 22,
                 ),
@@ -74,7 +75,7 @@ class LiveTrackingStatusHeader extends StatelessWidget {
           )
         else
           SpeechBubble(
-            emoji: '📡',
+            icon: CupertinoIcons.dot_radiowaves_left_right,
             text: "Searching for $bloodGroup donors around $hospitalName. Contacts and responses update in real time below.",
           ),
         const SizedBox(height: 12),
@@ -97,7 +98,7 @@ class LiveTrackingStatusHeader extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
-                        showMap ? Icons.radar_rounded : Icons.map_rounded,
+                        showMap ? CupertinoIcons.dot_radiowaves_left_right : CupertinoIcons.map_fill,
                         size: 16,
                         color: BrandColors.primaryAction,
                       ),

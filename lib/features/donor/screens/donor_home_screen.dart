@@ -1,14 +1,16 @@
 // ============================================================================
 // BloodNorms | donor_home_screen.dart
-// Donor Home Dashboard — Tab Navigator Composing Modular Views
+// Donor Home Dashboard — OTP-Verified Tab Navigator Composing Modular Views
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../shared/services/supabase_service.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/widgets/app_nav_bar.dart';
+import '../services/donor_auth_service.dart';
 import '../widgets/donor_home_tab_view.dart';
 import 'donor_alerts_screen.dart';
 import 'donor_camps_screen.dart';
@@ -25,12 +27,13 @@ class DonorHomeScreen extends StatefulWidget {
 
 class _DonorHomeScreenState extends State<DonorHomeScreen> {
   late int _currentTabIndex;
-  bool _isResolvingLink = false;
+  bool _isCheckingAuth = true;
   bool _isAvailable = true;
   int _donationsCount = 0;
+  int? _reliabilityScore;
   String? _donorId;
-  String _donorName = 'Donor';
-  String _donorGroup = 'O+';
+  String _donorName = '';
+  String _donorGroup = '';
   String? _latestRequestId;
   String? _latestRequestHospital;
   String? _latestRequestGroup;
@@ -39,7 +42,6 @@ class _DonorHomeScreenState extends State<DonorHomeScreen> {
   void initState() {
     super.initState();
     _currentTabIndex = widget.initialTab;
-    _isResolvingLink = widget.donorId != null && widget.donorId!.trim().isNotEmpty;
     _loadDonorStats();
   }
 
@@ -54,36 +56,37 @@ class _DonorHomeScreenState extends State<DonorHomeScreen> {
   Future<void> _loadDonorStats() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final incomingId = widget.donorId?.trim();
-      if (incomingId != null && incomingId.isNotEmpty) {
-        await prefs.setString('current_donor_id', incomingId);
-        if (mounted) setState(() => _isResolvingLink = false);
-      }
-      final dId = (incomingId != null && incomingId.isNotEmpty)
-          ? incomingId
-          : prefs.getString('current_donor_id');
-      _donorId = dId;
+      final isAuthed = await DonorAuthService.isAuthenticated();
+      final storedId = prefs.getString(DonorAuthService.kDonorIdKey)?.trim() ?? '';
+      final incomingId = widget.donorId?.trim() ?? '';
 
-      if (dId == null || dId.isEmpty) {
+      // Security: Never allow URL ?donorId= without an active OTP-verified session matching that donor.
+      if (!isAuthed ||
+          storedId.isEmpty ||
+          (incomingId.isNotEmpty && incomingId != storedId)) {
         if (mounted) {
-          context.go('/donor/onboarding');
+          context.go('/donor/login');
         }
         return;
       }
 
-      final savedName = prefs.getString('current_donor_name') ?? 'Donor';
-      final savedGroup = prefs.getString('current_donor_blood_group') ?? 'O+';
-      String? donorPhone = prefs.getString('current_donor_phone');
+      _donorId = storedId;
+      final savedName = prefs.getString(DonorAuthService.kDonorNameKey) ?? '';
+      final savedGroup = prefs.getString(DonorAuthService.kDonorBloodGroupKey) ?? '';
+      String? donorPhone = prefs.getString(DonorAuthService.kDonorPhoneKey);
+
       if (mounted) {
         setState(() {
           _donorName = savedName;
           _donorGroup = savedGroup;
+          _isCheckingAuth = false;
         });
       }
 
-      final donorData = await SupabaseService().getDonor(dId);
+      final donorData = await SupabaseService().getDonor(storedId);
       if (donorData != null && mounted) {
-        final realName = (donorData['full_name'] ?? donorData['first_name'] ?? savedName).toString();
+        final realName =
+            (donorData['full_name'] ?? donorData['first_name'] ?? savedName).toString();
         final realPhone = (donorData['phone'] ?? '').toString();
         final waPhone = (donorData['whatsapp_number'] ?? '').toString();
         if (realPhone.isNotEmpty) {
@@ -92,15 +95,22 @@ class _DonorHomeScreenState extends State<DonorHomeScreen> {
           donorPhone = waPhone;
         }
         final realGroup = (donorData['blood_group'] ?? savedGroup).toString();
-        await prefs.setString('current_donor_name', realName);
-        if (realPhone.isNotEmpty) await prefs.setString('current_donor_phone', realPhone);
-        await prefs.setString('current_donor_blood_group', realGroup);
+        await prefs.setString(DonorAuthService.kDonorNameKey, realName);
+        if (realPhone.isNotEmpty) {
+          await prefs.setString(DonorAuthService.kDonorPhoneKey, realPhone);
+        }
+        if (realGroup.isNotEmpty) {
+          await prefs.setString(DonorAuthService.kDonorBloodGroupKey, realGroup);
+        }
+
+        final reliabilityRaw = donorData['reliability_score'] ?? donorData['trust_level'];
         setState(() {
           _donorName = realName;
           _donorGroup = realGroup;
-          _isAvailable = (donorData['state'] != 'paused' && donorData['is_away'] != true);
-          _donationsCount =
-              (donorData['donations_count'] as num?)?.toInt() ?? 0;
+          _isAvailable =
+              (donorData['state'] != 'paused' && donorData['is_away'] != true);
+          _donationsCount = (donorData['donations_count'] as num?)?.toInt() ?? 0;
+          _reliabilityScore = (reliabilityRaw as num?)?.toInt();
         });
       }
 
@@ -120,25 +130,39 @@ class _DonorHomeScreenState extends State<DonorHomeScreen> {
     } catch (e) {
       debugPrint('Error loading donor stats: $e');
     }
-    if (mounted) setState(() => _isResolvingLink = false);
+    if (mounted && _isCheckingAuth) {
+      setState(() => _isCheckingAuth = false);
+    }
   }
 
   Future<void> _toggleAvailability(bool val, {int? pauseDays}) async {
+    final prev = _isAvailable;
     setState(() => _isAvailable = val);
-    if (_donorId != null) {
-      await SupabaseService().updateDonorState(
+    bool updated = false;
+    if (_donorId != null && _donorId!.isNotEmpty) {
+      updated = await SupabaseService().updateDonorState(
         _donorId!,
         val ? 'active' : 'paused',
         pauseDays: val ? null : pauseDays,
       );
     }
     if (!mounted) return;
+    if (!updated) {
+      setState(() => _isAvailable = prev);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not update availability in database. Please check connection.'),
+          backgroundColor: BrandColors.statusError,
+        ),
+      );
+      return;
+    }
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
           val
-              ? 'Alerts active! Thank you for staying on standby to save a life.'
-              : 'Alerts paused — remember, 1 donation can save up to 3 lives! Resume anytime on WhatsApp or here.',
+              ? 'Alerts active. Thank you for staying ready to save lives.'
+              : 'Alerts paused. You can resume anytime here or via WhatsApp.',
         ),
       ),
     );
@@ -148,46 +172,54 @@ class _DonorHomeScreenState extends State<DonorHomeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: BrandColors.surfaceSoft,
-      body: _isResolvingLink
-          ? const Center(child: CircularProgressIndicator(color: BrandColors.primaryAction))
+      body: _isCheckingAuth
+          ? const Center(
+              child: CircularProgressIndicator(color: BrandColors.primaryAction),
+            )
           : IndexedStack(
-        index: _currentTabIndex,
-        children: [
-          DonorHomeTabView(
-            donorName: _donorName,
-            donorGroup: _donorGroup,
-            isAvailable: _isAvailable,
-            donationsCount: _donationsCount,
-            latestRequestId: _latestRequestId,
-            latestRequestHospital: _latestRequestHospital,
-            latestRequestGroup: _latestRequestGroup,
-            onToggleAvailability: (val) => _toggleAvailability(val),
-            onPauseWithDuration: (days) => _toggleAvailability(false, pauseDays: days),
-            onOpenTab: (index) => setState(() => _currentTabIndex = index),
-          ),
-          const DonorAlertsScreen(),
-          const DonorCampsScreen(),
-          const DonorProfileScreen(),
-        ],
-      ),
+              index: _currentTabIndex,
+              children: [
+                DonorHomeTabView(
+                  donorName: _donorName.isNotEmpty ? _donorName : 'Donor',
+                  donorGroup: _donorGroup.isNotEmpty ? _donorGroup : '--',
+                  isAvailable: _isAvailable,
+                  donationsCount: _donationsCount,
+                  reliabilityScore: _reliabilityScore,
+                  latestRequestId: _latestRequestId,
+                  latestRequestHospital: _latestRequestHospital,
+                  latestRequestGroup: _latestRequestGroup,
+                  onToggleAvailability: (val) => _toggleAvailability(val),
+                  onPauseWithDuration: (days) =>
+                      _toggleAvailability(false, pauseDays: days),
+                  onOpenTab: (index) => setState(() => _currentTabIndex = index),
+                ),
+                const DonorAlertsScreen(),
+                const DonorCampsScreen(),
+                const DonorProfileScreen(),
+              ],
+            ),
       bottomNavigationBar: AppNavBar(
         currentIndex: _currentTabIndex,
         onTap: (index) => setState(() => _currentTabIndex = index),
         items: const [
           AppNavItem(
-            icon: Icons.home_rounded,
+            icon: CupertinoIcons.house,
+            activeIcon: CupertinoIcons.house_fill,
             label: 'Home',
           ),
           AppNavItem(
-            icon: Icons.notifications_rounded,
+            icon: CupertinoIcons.bell,
+            activeIcon: CupertinoIcons.bell_fill,
             label: 'Alerts',
           ),
           AppNavItem(
-            icon: Icons.calendar_month_rounded,
+            icon: CupertinoIcons.calendar,
+            activeIcon: CupertinoIcons.calendar_today,
             label: 'Camps',
           ),
           AppNavItem(
-            icon: Icons.person_rounded,
+            icon: CupertinoIcons.person,
+            activeIcon: CupertinoIcons.person_fill,
             label: 'Profile',
           ),
         ],

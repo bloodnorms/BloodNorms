@@ -3,6 +3,7 @@
 // Interactive action row for blood drive management: Check-in, Roster, Broadcast
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/widgets/action_button.dart';
 
@@ -26,7 +27,7 @@ class BankCampActionsRow extends StatelessWidget {
           flex: 3,
           child: ActionButton(
             label: 'CHECK-IN',
-            icon: Icons.qr_code_scanner_rounded,
+            icon: CupertinoIcons.qrcode,
             variant: ActionButtonVariant.success,
             height: 40,
             onPressed: onCheckIn,
@@ -37,7 +38,7 @@ class BankCampActionsRow extends StatelessWidget {
           flex: 3,
           child: ActionButton(
             label: 'ROSTER',
-            icon: Icons.people_outline_rounded,
+            icon: CupertinoIcons.person_2,
             variant: ActionButtonVariant.secondary,
             height: 40,
             onPressed: onRoster,
@@ -48,7 +49,7 @@ class BankCampActionsRow extends StatelessWidget {
           flex: 3,
           child: ActionButton(
             label: 'BROADCAST',
-            icon: Icons.campaign_rounded,
+            icon: CupertinoIcons.speaker_2_fill,
             variant: ActionButtonVariant.primary,
             height: 40,
             onPressed: onBroadcast,

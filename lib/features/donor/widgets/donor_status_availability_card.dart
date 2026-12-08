@@ -12,6 +12,7 @@ import 'donor_pause_sheet.dart';
 
 class DonorStatusAvailabilityCard extends StatelessWidget {
   final bool isAvailable;
+  final int? reliabilityScore;
   final ValueChanged<bool> onToggleAvailability;
   final ValueChanged<int>? onPauseWithDuration;
   final String? donorBloodGroup;
@@ -19,6 +20,7 @@ class DonorStatusAvailabilityCard extends StatelessWidget {
   const DonorStatusAvailabilityCard({
     super.key,
     required this.isAvailable,
+    this.reliabilityScore,
     required this.onToggleAvailability,
     this.onPauseWithDuration,
     this.donorBloodGroup,
@@ -27,6 +29,8 @@ class DonorStatusAvailabilityCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context);
+    final hasScore = reliabilityScore != null && reliabilityScore! > 0;
+    final clampedScore = hasScore ? reliabilityScore!.clamp(0, 100) : 0;
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -34,31 +38,34 @@ class DonorStatusAvailabilityCard extends StatelessWidget {
         color: BrandColors.background,
         borderRadius: BorderRadius.circular(BrandColors.radiusCard),
         border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+        boxShadow: BrandColors.shadowSubtle,
       ),
       child: Column(
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    loc.t('donor.available'),
-                    style: BrandTypography.title2(color: BrandColors.textPrimary),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    isAvailable
-                        ? 'Ready for emergency alerts'
-                        : 'Paused in Supabase',
-                    style: BrandTypography.caption(color: BrandColors.textSecondary),
-                  ),
-                ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      loc.t('donor.available'),
+                      style: BrandTypography.title(color: BrandColors.textPrimary),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      isAvailable
+                          ? 'Receiving matching emergency alerts'
+                          : 'Alerts paused until you resume',
+                      style: BrandTypography.caption(color: BrandColors.textSecondary),
+                    ),
+                  ],
+                ),
               ),
-              Switch(
+              Switch.adaptive(
                 value: isAvailable,
-                activeThumbColor: BrandColors.statusSuccess,
+                activeTrackColor: BrandColors.statusSuccess,
                 onChanged: (val) {
                   if (!val) {
                     showDonorPauseSheet(
@@ -83,15 +90,17 @@ class DonorStatusAvailabilityCard extends StatelessWidget {
               Column(
                 children: [
                   ProgressMeter(
-                    value: 1.0,
-                    color: BrandColors.statusSuccess,
-                    centerText: '✓',
-                    subText: loc.t('donor.active'),
-                    size: 72,
+                    value: isAvailable ? 1.0 : 0.25,
+                    color: isAvailable
+                        ? BrandColors.statusSuccess
+                        : BrandColors.statusWarning,
+                    centerText: isAvailable ? 'ON' : 'OFF',
+                    subText: isAvailable ? loc.t('donor.active') : loc.t('donor.pause'),
+                    size: 74,
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Status',
+                    'Radar Status',
                     style: BrandTypography.caption(color: BrandColors.textSecondary),
                   ),
                 ],
@@ -99,15 +108,17 @@ class DonorStatusAvailabilityCard extends StatelessWidget {
               Column(
                 children: [
                   ProgressMeter(
-                    value: 0.8,
-                    color: BrandColors.accent,
-                    centerText: '100%',
+                    value: hasScore ? clampedScore / 100.0 : 0.0,
+                    color: hasScore
+                        ? BrandColors.primaryAction
+                        : BrandColors.textMuted,
+                    centerText: hasScore ? '$clampedScore%' : 'New',
                     subText: 'Reliability',
-                    size: 72,
+                    size: 74,
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Response',
+                    'Response Rate',
                     style: BrandTypography.caption(color: BrandColors.textSecondary),
                   ),
                 ],

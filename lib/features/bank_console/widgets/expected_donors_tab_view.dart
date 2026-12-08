@@ -3,9 +3,11 @@
 // Blood Bank Console: Expected Donors Tab with privacy-safe donor details
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
+import '../../../shared/widgets/app_empty_state.dart';
 import '../../../shared/widgets/screen_header.dart';
 import '../../../shared/widgets/speech_bubble.dart';
 
@@ -30,33 +32,33 @@ class ExpectedDonorsTabView extends StatelessWidget {
         showBackButton: false,
         trailing: [
           IconButton(
-            icon: const Icon(Icons.refresh_rounded, color: BrandColors.primaryDark),
+            icon: const Icon(CupertinoIcons.refresh, color: BrandColors.primaryAction),
             onPressed: onRefresh,
           ),
         ],
       ),
       body: SafeArea(
         child: isLoadingExpected
-            ? const Center(child: CircularProgressIndicator(color: BrandColors.primaryDark))
+            ? const Center(child: CircularProgressIndicator(color: BrandColors.primaryAction))
             : ListView(
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
                 children: [
                   const SpeechBubble(
-                    emoji: '👥',
+                    icon: CupertinoIcons.person_2_fill,
                     text: 'Incoming donors confirmed for nearby emergency requests. Keep beds prepared and welcome them with warmth!',
                   ),
                   const SizedBox(height: 16),
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: BrandColors.surface,
+                      color: BrandColors.background,
                       borderRadius: BorderRadius.circular(BrandColors.radiusCard),
                       border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
                       boxShadow: BrandColors.shadowSubtle,
                     ),
                     child: const Row(
                       children: [
-                        Icon(Icons.shield_rounded, size: 20, color: BrandColors.primaryDark),
+                        Icon(CupertinoIcons.shield_lefthalf_fill, size: 20, color: BrandColors.primaryAction),
                         SizedBox(width: 12),
                         Expanded(
                           child: Text(
@@ -76,12 +78,17 @@ class ExpectedDonorsTabView extends StatelessWidget {
                   if (expectedDonors.isNotEmpty)
                     ...expectedDonors.map((row) {
                       final donor = row['donors'] as Map<String, dynamic>? ?? {};
-                      final name = donor['first_name']?.toString() ?? donor['full_name']?.toString() ?? 'Donor';
-                      final group = donor['blood_group']?.toString() ?? 'O+';
+                      final name = donor['first_name']?.toString() ??
+                          donor['full_name']?.toString() ??
+                          'Donor';
+                      final group = donor['blood_group']?.toString() ?? '—';
                       final status = (row['status']?.toString() ?? 'accepted').toUpperCase();
-                      final distKm = (row['ring_km'] as num?)?.toDouble() ?? 1.5;
-                      final eta = '~${(distKm * 8).toInt().clamp(10, 45)} min ETA';
+                      final distKm = (row['ring_km'] as num?)?.toDouble();
+                      final eta = distKm != null && distKm > 0
+                          ? '~${(distKm * 8).toInt().clamp(10, 45)} min ETA'
+                          : 'Incoming';
 
+                      final isAccepted = status == 'ACCEPTED';
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 12),
                         child: _buildExpectedDonorItem(
@@ -89,17 +96,20 @@ class ExpectedDonorsTabView extends StatelessWidget {
                           group,
                           eta,
                           status,
-                          status == 'ACCEPTED' ? BrandColors.red : BrandColors.green,
-                          status == 'ACCEPTED' ? BrandColors.redTint : BrandColors.greenTint,
-                          status == 'ACCEPTED' ? BrandColors.red : BrandColors.green,
+                          isAccepted ? BrandColors.primaryAction : BrandColors.statusSuccess,
+                          isAccepted ? BrandColors.primaryTint : BrandColors.statusSuccessTint,
                         ),
                       );
                     })
-                  else ...[
-                    _buildExpectedDonorItem('Anil', 'B+', '~12 min ETA', 'ON THE WAY', BrandColors.green, BrandColors.greenTint, BrandColors.green),
-                    const SizedBox(height: 12),
-                    _buildExpectedDonorItem('Suresh', 'B+', '~25 min ETA', 'ACCEPTED', BrandColors.red, BrandColors.redTint, BrandColors.red),
-                  ],
+                  else
+                    AppEmptyState(
+                      icon: CupertinoIcons.person_2,
+                      title: 'No Expected Donors Right Now',
+                      description:
+                          'When nearby volunteer donors accept an emergency request, their name, blood group, and ETA appear here.',
+                      actionLabel: 'Refresh List',
+                      onAction: onRefresh,
+                    ),
                 ],
               ),
       ),
@@ -113,51 +123,54 @@ class ExpectedDonorsTabView extends StatelessWidget {
     String status,
     Color statusColor,
     Color statusBg,
-    Color statusBorder,
   ) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: BrandColors.surface,
+        color: BrandColors.background,
         borderRadius: BorderRadius.circular(BrandColors.radiusCard),
         border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
         boxShadow: BrandColors.shadowSubtle,
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: BrandColors.redTint,
-                  borderRadius: BorderRadius.circular(BrandColors.radiusSmall),
-                ),
-                child: Center(
-                  child: Text(
-                    group,
-                    style: const TextStyle(
-                      fontFamily: BrandTypography.fontFamily,
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: BrandColors.red,
-                    ),
-                  ),
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: BrandColors.primaryTint,
+              borderRadius: BorderRadius.circular(BrandColors.radiusSmall),
+              border: Border.all(color: BrandColors.primaryBorderTint),
+            ),
+            child: Center(
+              child: Text(
+                group,
+                style: const TextStyle(
+                  fontFamily: BrandTypography.fontFamily,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: BrandColors.primaryAction,
                 ),
               ),
-              const SizedBox(width: 14),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(name, style: BrandTypography.title3(color: BrandColors.textPrimary)),
-                  const SizedBox(height: 2),
-                  Text(eta, style: BrandTypography.caption(color: BrandColors.textSecondary)),
-                ],
-              ),
-            ],
+            ),
           ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: BrandTypography.title3(color: BrandColors.textPrimary),
+                ),
+                const SizedBox(height: 2),
+                Text(eta, style: BrandTypography.caption(color: BrandColors.textSecondary)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
@@ -169,7 +182,7 @@ class ExpectedDonorsTabView extends StatelessWidget {
               style: TextStyle(
                 fontFamily: BrandTypography.fontFamily,
                 color: statusColor,
-                fontWeight: FontWeight.bold,
+                fontWeight: FontWeight.w700,
                 fontSize: 11,
               ),
             ),

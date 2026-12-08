@@ -3,6 +3,7 @@
 // Modern Minimal Live Crisis Radar Listing with Ring Widening & Resolution
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -32,7 +33,7 @@ class CrisisRadarView extends StatelessWidget {
       ),
       child: liveRequests.isEmpty
           ? const AppEmptyState(
-              icon: Icons.radar_rounded,
+              icon: CupertinoIcons.dot_radiowaves_left_right,
               title: 'No active crises on radar',
               description: 'All emergency requests have been resolved or are currently standing by.',
             )
@@ -112,7 +113,7 @@ class CrisisRadarView extends StatelessWidget {
             children: [
               if (phone.isNotEmpty)
                 IconButton(
-                  icon: const Icon(Icons.phone_outlined, size: 18, color: BrandColors.statusSuccess),
+                  icon: const Icon(CupertinoIcons.phone, size: 18, color: BrandColors.statusSuccess),
                   tooltip: 'Call requester',
                   onPressed: () async {
                     final uri = Uri.parse('tel:${phone.replaceAll(' ', '')}');
@@ -120,12 +121,12 @@ class CrisisRadarView extends StatelessWidget {
                   },
                 ),
               IconButton(
-                icon: const Icon(Icons.zoom_out_map_rounded, size: 18, color: BrandColors.accent),
+                icon: const Icon(CupertinoIcons.compass_fill, size: 18, color: BrandColors.accent),
                 tooltip: 'Widen search (+2 km)',
                 onPressed: () => onWidenRequest(id, ringKm),
               ),
               IconButton(
-                icon: const Icon(Icons.check_circle_outline_rounded, size: 18, color: BrandColors.statusSuccess),
+                icon: const Icon(CupertinoIcons.checkmark_circle, size: 18, color: BrandColors.statusSuccess),
                 tooltip: 'Resolve crisis',
                 onPressed: () => onCloseRequest(id),
               ),

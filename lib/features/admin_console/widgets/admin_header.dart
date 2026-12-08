@@ -3,6 +3,7 @@
 // Modern Minimal Top Breadcrumb & Status Bar with Action Pill
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
@@ -92,7 +93,7 @@ class AdminHeader extends StatelessWidget {
               const SizedBox(width: 10),
               AppPillButton(
                 label: 'Quick actions',
-                icon: Icons.bolt_rounded,
+                icon: CupertinoIcons.bolt_fill,
                 variant: AppPillButtonVariant.primary,
                 onPressed: onQuickActions,
               ),

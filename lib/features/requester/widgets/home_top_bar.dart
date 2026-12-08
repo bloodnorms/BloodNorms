@@ -3,6 +3,7 @@
 // Top App Bar with Navigation Drawer trigger, App Title, & Language Selector
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/constants/app_constants.dart';
 import '../../../shared/i18n/app_localizations.dart';
@@ -58,7 +59,7 @@ class HomeTopBar extends StatelessWidget implements PreferredSizeWidget {
                       ),
                       child: const Center(
                         child: Icon(
-                          Icons.menu_rounded,
+                          CupertinoIcons.line_horizontal_3,
                           size: 20,
                           color: BrandColors.textPrimary,
                         ),
@@ -110,7 +111,7 @@ class HomeTopBar extends StatelessWidget implements PreferredSizeWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           const Icon(
-                            Icons.language_rounded,
+                            CupertinoIcons.globe,
                             size: 15,
                             color: BrandColors.textSecondary,
                           ),

@@ -3,6 +3,7 @@
 // Meta WhatsApp Cloud API Setup & Developer Instructions Card
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_typography.dart';
 
@@ -23,7 +24,7 @@ class WhatsAppCloudApiGuideCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.info_outline_rounded,
+              Icon(CupertinoIcons.info_circle_fill,
                   size: 18, color: Color(0xFF0F172A)),
               SizedBox(width: 8),
               Text(

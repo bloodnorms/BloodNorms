@@ -3,6 +3,7 @@
 // Sticky bottom action bar for live tracking screen (Got blood, Stop, Return home)
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/widgets/app_pill_button.dart';
@@ -38,7 +39,7 @@ class LiveTrackingBottomBar extends StatelessWidget {
         child: isClosed
             ? AppPillButton(
                 label: 'Return to Home',
-                icon: Icons.home_rounded,
+                icon: CupertinoIcons.house_fill,
                 variant: AppPillButtonVariant.primary,
                 isFullWidth: true,
                 onPressed: onReturnHome,
@@ -49,7 +50,7 @@ class LiveTrackingBottomBar extends StatelessWidget {
                     flex: 2,
                     child: AppPillButton(
                       label: gotBloodLabel,
-                      icon: Icons.check_circle_outline_rounded,
+                      icon: CupertinoIcons.checkmark_circle,
                       variant: AppPillButtonVariant.primary,
                       isFullWidth: true,
                       onPressed: onGotBlood,

@@ -15,62 +15,83 @@ void showStopEmergencySearchDialog({
   required String reqId,
   required VoidCallback onSearchStopped,
 }) {
+  bool isClosing = false;
   showDialog(
     context: context,
-    builder: (ctx) => AlertDialog(
-      backgroundColor: BrandColors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(BrandColors.radiusDialog),
-        side: const BorderSide(color: BrandColors.borderSubtle, width: 1.0),
-      ),
-      title: Text(
-        'Stop Search?',
-        style: BrandTypography.title2(color: BrandColors.statusError),
-      ),
-      content: Text(
-        'This will cancel the active request in Supabase and notify contacted donors that blood is no longer needed.',
-        style: BrandTypography.body(color: BrandColors.textSecondary),
-      ),
-      actions: [
-        Row(
-          children: [
-            Expanded(
-              child: AppPillButton(
-                text: 'Keep Searching',
-                variant: AppPillButtonVariant.secondary,
-                height: 44,
-                onPressed: () => Navigator.pop(ctx),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: AppPillButton(
-                text: 'Stop',
-                variant: AppPillButtonVariant.destructive,
-                height: 44,
-                onPressed: () async {
-                  Navigator.pop(ctx);
-                  await SupabaseService().closeRequest(
-                    reqId,
-                    outcome: 'cancelled_by_requester',
-                    status: 'cancelled',
-                  );
-                  globalRequestFlow.clearActiveRequestId();
-                  onSearchStopped();
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Active blood request cancelled.'),
-                        backgroundColor: BrandColors.statusError,
-                      ),
-                    );
-                  }
-                },
-              ),
-            ),
-          ],
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setDialogState) => AlertDialog(
+        backgroundColor: BrandColors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(BrandColors.radiusDialog),
+          side: const BorderSide(color: BrandColors.borderSubtle, width: 1.0),
         ),
-      ],
+        title: Text(
+          'Stop Search?',
+          style: BrandTypography.title2(color: BrandColors.statusError),
+        ),
+        content: Text(
+          'This will cancel the active request in BloodNorms and notify contacted donors that blood is no longer needed.',
+          style: BrandTypography.body(color: BrandColors.textSecondary),
+        ),
+        actions: [
+          Row(
+            children: [
+              Expanded(
+                child: AppPillButton(
+                  text: 'Keep Searching',
+                  variant: AppPillButtonVariant.secondary,
+                  height: 44,
+                  onPressed: isClosing ? null : () => Navigator.pop(ctx),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: AppPillButton(
+                  text: 'Stop',
+                  isLoading: isClosing,
+                  variant: AppPillButtonVariant.destructive,
+                  height: 44,
+                  onPressed: isClosing
+                      ? null
+                      : () async {
+                          setDialogState(() => isClosing = true);
+                          final ok = await SupabaseService().closeRequest(
+                            reqId,
+                            outcome: 'cancelled_by_requester',
+                            status: 'cancelled',
+                          );
+                          if (!ok) {
+                            if (ctx.mounted) {
+                              setDialogState(() => isClosing = false);
+                            }
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Failed to cancel request. Check your connection and try again.'),
+                                  backgroundColor: BrandColors.statusError,
+                                ),
+                              );
+                            }
+                            return;
+                          }
+                          globalRequestFlow.clearActiveRequestId();
+                          onSearchStopped();
+                          if (ctx.mounted) Navigator.pop(ctx);
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Active blood request cancelled.'),
+                                backgroundColor: BrandColors.primaryAction,
+                              ),
+                            );
+                          }
+                        },
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     ),
   );
 }

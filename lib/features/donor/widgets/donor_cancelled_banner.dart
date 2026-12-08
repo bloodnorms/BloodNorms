@@ -3,6 +3,7 @@
 // Alert banner displayed when an emergency blood request was cancelled
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
@@ -35,7 +36,7 @@ class DonorCancelledBanner extends StatelessWidget {
               color: BrandColors.red,
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.close_rounded, color: Colors.white, size: 20),
+            child: const Icon(CupertinoIcons.xmark, color: Colors.white, size: 20),
           ),
           const SizedBox(width: 14),
           Expanded(

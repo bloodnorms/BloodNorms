@@ -3,6 +3,7 @@
 // Modern Minimal Expandable Category Accordion Tile for Admin Sidebar
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
@@ -112,8 +113,8 @@ class AdminSidebarCategoryTile extends StatelessWidget {
                     ),
                   Icon(
                     isExpanded
-                        ? Icons.keyboard_arrow_up_rounded
-                        : Icons.keyboard_arrow_down_rounded,
+                        ? CupertinoIcons.chevron_up
+                        : CupertinoIcons.chevron_down,
                     size: 18,
                     color: BrandColors.textSecondary,
                   ),

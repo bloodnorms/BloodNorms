@@ -3,25 +3,31 @@
 // Live tracking screen matching pure reference with Map & Accepted Donors
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../shared/constants/app_constants.dart';
+import '../../../shared/i18n/app_localizations.dart';
 import '../../../shared/models/blood_bank_model.dart';
 import '../../../shared/services/location_service.dart';
 import '../../../shared/services/supabase_service.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
+import '../../../shared/widgets/donor_radar_card.dart';
 import '../../../shared/widgets/screen_header.dart';
 import '../controllers/live_tracking_controller.dart';
 import '../providers/request_flow_provider.dart';
 import '../widgets/bank_inventory_card.dart';
+import '../widgets/live_tracking_bottom_bar.dart';
 import '../widgets/live_tracking_contact_dialogs.dart';
 import '../widgets/live_tracking_donors_section.dart';
 import '../widgets/live_tracking_fulfillment_dialogs.dart';
 import '../widgets/live_tracking_map_view.dart';
+import '../widgets/live_tracking_metrics_row.dart';
+import '../widgets/live_tracking_status_header.dart';
 
 class LiveTrackingScreen extends StatefulWidget {
   final String requestId;
@@ -40,6 +46,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
   List<BloodBankModel> _nearbyBanks = [];
   bool _banksLoading = false;
   bool _attemptedGeocode = false;
+  bool _showMap = true;
   double? _lastCenteredLat;
   double? _lastCenteredLng;
   double? _loadedBanksLat;
@@ -71,6 +78,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
     _controller = LiveTrackingController(
       requestId: widget.requestId,
       data: _data,
+      initialRequesterPhone: f.requesterPhone,
       onDataChanged: _handleDataChanged,
     )..start();
   }
@@ -113,6 +121,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
       _lastCenteredLat = lat;
       _lastCenteredLng = lng;
       WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_showMap) return;
         try {
           _mapController.move(LatLng(lat, lng), 13.2);
         } catch (_) {}
@@ -162,6 +171,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
   @override
   void dispose() {
     _controller.dispose();
+    _mapController.dispose();
     super.dispose();
   }
 
@@ -182,80 +192,188 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
   }
 
   Future<void> _confirmDonation(String code) async {
-    try {
-      await SupabaseService().confirmBankDonation(code: code);
-    } catch (e) {
-      debugPrint('Confirm donation error: $e');
+    final result = await SupabaseService().confirmBankDonation(code: code);
+    if (!mounted) return;
+    if (result['ok'] == true) {
+      globalRequestFlow.clearActiveRequestId();
+      showDonationConfirmedDialog(context, code);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(result['error']?.toString() ?? 'Invalid or expired donor pass code.'),
+          backgroundColor: BrandColors.statusError,
+        ),
+      );
     }
-    globalRequestFlow.clearActiveRequestId();
-    if (mounted) showDonationConfirmedDialog(context, code);
+  }
+
+  Future<void> _handleGotBlood(String reason) async {
+    final ok = await SupabaseService().closeRequest(
+      widget.requestId,
+      outcome: reason,
+      status: 'fulfilled',
+    );
+    if (!mounted) return;
+    if (ok) {
+      globalRequestFlow.clearActiveRequestId();
+      showRequestCompletedDialog(context, reason);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not update request outcome. Check your connection and try again.'),
+          backgroundColor: BrandColors.statusError,
+        ),
+      );
+    }
+  }
+
+  Future<void> _handleStopSearch() async {
+    final ok = await SupabaseService().closeRequest(
+      widget.requestId,
+      outcome: 'cancelled_by_requester',
+      status: 'cancelled',
+    );
+    if (!mounted) return;
+    if (ok) {
+      globalRequestFlow.clearActiveRequestId();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Search cancelled and contacted donors notified.'),
+          backgroundColor: BrandColors.primaryAction,
+        ),
+      );
+      context.go('/');
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Failed to cancel request. Check your connection and try again.'),
+          backgroundColor: BrandColors.statusError,
+        ),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final centerPoint = LatLng(_data.hospitalLat, _data.hospitalLng);
+    final loc = AppLocalizations.of(context);
+    final langCode = loc.locale.languageCode.toUpperCase();
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: BrandColors.surfaceSoft,
       appBar: ScreenHeader(
-        title: 'Request sent',
+        title: 'Live Emergency Search',
         showBackButton: true,
         onBackOverride: () => context.go('/'),
         trailing: [
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
+              color: BrandColors.background,
               border: Border.all(color: BrandColors.borderSubtle),
               borderRadius: BorderRadius.circular(BrandColors.radiusPill),
             ),
-            child: const Text('EN', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12)),
+            child: Text(
+              langCode,
+              style: const TextStyle(
+                fontFamily: BrandTypography.fontFamily,
+                fontWeight: FontWeight.w600,
+                fontSize: 12,
+                color: BrandColors.textPrimary,
+              ),
+            ),
           ),
           IconButton(
             onPressed: () => context.go('/'),
-            icon: const Icon(Icons.close_rounded, size: 24, color: BrandColors.textSecondary),
+            icon: const Icon(CupertinoIcons.xmark, size: 20, color: BrandColors.textSecondary),
           ),
         ],
+      ),
+      bottomNavigationBar: LiveTrackingBottomBar(
+        isClosed: _data.isClosed,
+        gotBloodLabel: loc.t('live.got'),
+        stopLabel: loc.t('live.stop'),
+        onReturnHome: () => context.go('/'),
+        onGotBlood: () => showGotBloodSheet(
+          context: context,
+          onSelectedReason: _handleGotBlood,
+        ),
+        onStopSearch: () => showStopSearchDialog(
+          context: context,
+          onConfirmStop: _handleStopSearch,
+        ),
       ),
       body: SafeArea(
         child: ListView(
           padding: EdgeInsets.zero,
           children: [
-            if (_data.isLoading && _isCentroid(_data.hospitalLat, _data.hospitalLng))
-              Container(
-                height: 260,
-                color: BrandColors.surfaceSoft,
-                child: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const CircularProgressIndicator(color: BrandColors.primaryAction),
-                      const SizedBox(height: 12),
-                      Text(
-                        'Locating hospital & nearby blood banks...',
-                        style: BrandTypography.caption(color: BrandColors.textSecondary),
-                      ),
-                    ],
+            if (_showMap) ...[
+              if (_data.isLoading && _isCentroid(_data.hospitalLat, _data.hospitalLng))
+                Container(
+                  height: 260,
+                  color: BrandColors.surfaceSoft,
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const CircularProgressIndicator(color: BrandColors.primaryAction),
+                        const SizedBox(height: 12),
+                        Text(
+                          'Locating hospital & nearby blood banks...',
+                          style: BrandTypography.caption(color: BrandColors.textSecondary),
+                        ),
+                      ],
+                    ),
                   ),
+                )
+              else
+                LiveTrackingMapView(
+                  mapController: _mapController,
+                  centerPoint: centerPoint,
+                  currentRingKm: _data.currentRingKm,
+                  donors: _data.donors,
+                  nearbyBanks: _nearbyBanks,
+                  onCallDonor: _callDonor,
+                  onTapBank: (b) {
+                    setState(() => _selectedBankId = b.id);
+                    if (b.latitude != null && b.longitude != null) {
+                      _mapController.move(LatLng(b.lat, b.lng), 14.0);
+                    }
+                  },
+                  needUnits: _data.need,
                 ),
-              )
-            else
-              LiveTrackingMapView(
-                mapController: _mapController,
-                centerPoint: centerPoint,
-                currentRingKm: _data.currentRingKm,
-                donors: _data.donors,
-                nearbyBanks: _nearbyBanks,
-                onCallDonor: _callDonor,
-                onTapBank: (b) {
-                  setState(() => _selectedBankId = b.id);
-                  if (b.latitude != null && b.longitude != null) {
-                    _mapController.move(LatLng(b.lat, b.lng), 14.0);
-                  }
-                },
-                needUnits: _data.need,
+            ] else
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                child: DonorRadarCard(
+                  currentRingKm: _data.currentRingKm,
+                  contactedCount: _data.contacted,
+                  acceptedCount: _data.accepted,
+                  needUnits: _data.need,
+                ),
               ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+              child: LiveTrackingStatusHeader(
+                isClosed: _data.isClosed,
+                closedStatus: _data.closedStatus,
+                closedOutcome: _data.closedOutcome,
+                bloodGroup: _data.bloodGroup,
+                hospitalName: _data.hospitalName,
+                showMap: _showMap,
+                onToggleView: () => setState(() => _showMap = !_showMap),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+              child: LiveTrackingMetricsRow(
+                contactedCount: _data.contacted,
+                acceptedCount: _data.accepted,
+                needUnits: _data.need,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
               child: LiveTrackingDonorsSection(
                 isLoading: _data.isLoading,
                 bloodGroup: _data.bloodGroup,

@@ -3,6 +3,7 @@
 // Review & Send screen — Thin Screen Composing Summary Card & Send CTA
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../shared/i18n/app_localizations.dart';
@@ -73,7 +74,7 @@ class _ReviewSendScreenState extends State<ReviewSendScreen> {
         actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
         title: Row(
           children: [
-            const Icon(Icons.warning_amber_rounded, color: BrandColors.statusError, size: 28),
+            const Icon(CupertinoIcons.exclamationmark_triangle_fill, color: BrandColors.statusError, size: 28),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -155,7 +156,7 @@ class _ReviewSendScreenState extends State<ReviewSendScreen> {
             children: [
               AppPillButton(
                 label: 'Stop — Only Testing',
-                icon: Icons.pan_tool_rounded,
+                icon: CupertinoIcons.hand_raised_fill,
                 variant: AppPillButtonVariant.secondary,
                 isFullWidth: true,
                 height: 44,
@@ -164,7 +165,7 @@ class _ReviewSendScreenState extends State<ReviewSendScreen> {
               const SizedBox(height: 10),
               AppPillButton(
                 label: 'Yes, Genuine Emergency — Send',
-                icon: Icons.bolt_rounded,
+                icon: CupertinoIcons.bolt_fill,
                 variant: AppPillButtonVariant.primary,
                 isFullWidth: true,
                 height: 46,
@@ -213,7 +214,7 @@ class _ReviewSendScreenState extends State<ReviewSendScreen> {
             ),
             title: Row(
               children: [
-                const Icon(Icons.error_outline_rounded, color: BrandColors.statusError, size: 24),
+                const Icon(CupertinoIcons.exclamationmark_circle_fill, color: BrandColors.statusError, size: 24),
                 const SizedBox(width: 8),
                 Text('Broadcast Error', style: BrandTypography.title3(color: BrandColors.statusError)),
               ],
@@ -262,7 +263,7 @@ class _ReviewSendScreenState extends State<ReviewSendScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const SpeechBubble(
-                      emoji: '🚀',
+                      icon: CupertinoIcons.paperplane_fill,
                       text: "Almost ready! Verify the details below and tap Send Alert to notify nearby donors instantly.",
                     ),
                     const SizedBox(height: 20),
@@ -289,7 +290,7 @@ class _ReviewSendScreenState extends State<ReviewSendScreen> {
                 top: false,
                 child: AppPillButton(
                   label: loc.t('cta.send'),
-                  icon: Icons.bolt_rounded,
+                  icon: CupertinoIcons.bolt_fill,
                   isLoading: _isSending,
                   variant: AppPillButtonVariant.primary,
                   isFullWidth: true,

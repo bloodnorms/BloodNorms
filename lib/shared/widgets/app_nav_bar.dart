@@ -1,6 +1,7 @@
 // ============================================================================
 // BloodNorms | app_nav_bar.dart
-// Clean, minimal modern bottom navigation bar
+// Apple iOS-style bottom navigation bar with outlined/filled active icon pairs
+// and Crimson active pill indicator.
 // ============================================================================
 
 import 'package:flutter/material.dart';
@@ -10,10 +11,12 @@ import '../theme/brand_typography.dart';
 
 class DuoNavItem {
   final IconData icon;
+  final IconData? activeIcon;
   final String label;
 
   const DuoNavItem({
     required this.icon,
+    this.activeIcon,
     required this.label,
   });
 }
@@ -34,7 +37,7 @@ class AppNavBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: const BoxDecoration(
-        color: Colors.white,
+        color: BrandColors.background,
         border: Border(
           top: BorderSide(
             color: BrandColors.borderSubtle,
@@ -45,50 +48,52 @@ class AppNavBar extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: 64,
+          height: 62,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: List.generate(items.length, (index) {
               final item = items[index];
               final isSelected = currentIndex == index;
+              final displayIcon =
+                  isSelected ? (item.activeIcon ?? item.icon) : item.icon;
 
               return Expanded(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    onTap(index);
-                  },
-                  child: Center(
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 150),
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                      decoration: isSelected
-                          ? BoxDecoration(
-                              color: BrandColors.surfaceSoft,
-                              borderRadius: BorderRadius.circular(BrandColors.radiusPill),
-                            )
-                          : null,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            item.icon,
-                            size: 22,
-                            color: isSelected ? BrandColors.primaryAction : BrandColors.textSecondary,
+                child: Semantics(
+                  button: true,
+                  selected: isSelected,
+                  label: item.label,
+                  child: InkWell(
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      onTap(index);
+                    },
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          displayIcon,
+                          size: 22,
+                          color: isSelected
+                              ? BrandColors.primaryAction
+                              : BrandColors.textMuted,
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          item.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: BrandTypography.fontFamily,
+                            fontFamilyFallback: BrandTypography.fontFallbacks,
+                            fontSize: 11.5,
+                            fontWeight:
+                                isSelected ? FontWeight.w700 : FontWeight.w500,
+                            color: isSelected
+                                ? BrandColors.textPrimary
+                                : BrandColors.textMuted,
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            item.label,
-                            style: TextStyle(
-                              fontFamily: BrandTypography.fontFamily,
-                              fontSize: 11,
-                              fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                              color: isSelected ? BrandColors.primaryAction : BrandColors.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
                 ),

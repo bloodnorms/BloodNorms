@@ -3,6 +3,7 @@
 // Interactive navigation tile to update donor registration & health details
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -15,7 +16,7 @@ class DonorRegistrationNavTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: BrandColors.surface,
+        color: BrandColors.background,
         borderRadius: BorderRadius.circular(BrandColors.radiusCard),
         border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
         boxShadow: BrandColors.shadowSubtle,
@@ -24,7 +25,7 @@ class DonorRegistrationNavTile extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(BrandColors.radiusCard),
-          onTap: () => context.push('/donor/onboarding'),
+          onTap: () => context.push('/donor/edit'),
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Row(
@@ -33,13 +34,14 @@ class DonorRegistrationNavTile extends StatelessWidget {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: BrandColors.surfaceSoft,
-                    borderRadius: BorderRadius.circular(BrandColors.radiusSmall),
+                    color: BrandColors.primaryTint,
+                    borderRadius: BorderRadius.circular(BrandColors.radiusInput),
+                    border: Border.all(color: BrandColors.primaryBorderTint),
                   ),
                   child: const Icon(
-                    Icons.badge_rounded,
-                    color: BrandColors.primaryDark,
-                    size: 22,
+                    CupertinoIcons.person_badge_plus_fill,
+                    color: BrandColors.primaryAction,
+                    size: 21,
                   ),
                 ),
                 const SizedBox(width: 14),
@@ -48,14 +50,14 @@ class DonorRegistrationNavTile extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Update Registration Details',
+                        'Edit Verified Profile',
                         style: BrandTypography.title3(
                           color: BrandColors.textPrimary,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Update health info and travel radius',
+                        'Verify WhatsApp OTP to update blood group, bio & radius',
                         style: BrandTypography.caption(
                           color: BrandColors.textSecondary,
                         ),
@@ -64,9 +66,9 @@ class DonorRegistrationNavTile extends StatelessWidget {
                   ),
                 ),
                 const Icon(
-                  Icons.chevron_right_rounded,
-                  size: 20,
-                  color: BrandColors.textSecondary,
+                  CupertinoIcons.chevron_forward,
+                  size: 18,
+                  color: BrandColors.textMuted,
                 ),
               ],
             ),

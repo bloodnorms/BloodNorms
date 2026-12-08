@@ -3,16 +3,19 @@
 // Privacy & Data Rights section card (JSON data export & health quick-check indicator)
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
 
 class DonorPrivacyCard extends StatelessWidget {
   final VoidCallback onExportData;
+  final bool healthClear;
 
   const DonorPrivacyCard({
     super.key,
     required this.onExportData,
+    this.healthClear = true,
   });
 
   @override
@@ -20,13 +23,17 @@ class DonorPrivacyCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Privacy & Data Rights', style: BrandTypography.title3(color: BrandColors.textPrimary)),
-        const SizedBox(height: 12),
+        Text(
+          'PRIVACY & DATA RIGHTS',
+          style: BrandTypography.sectionHeader(),
+        ),
+        const SizedBox(height: 10),
         Container(
           decoration: BoxDecoration(
             color: BrandColors.background,
             borderRadius: BorderRadius.circular(BrandColors.radiusCard),
             border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+            boxShadow: BrandColors.shadowSubtle,
           ),
           child: Column(
             children: [
@@ -43,10 +50,14 @@ class DonorPrivacyCard extends StatelessWidget {
                           width: 40,
                           height: 40,
                           decoration: BoxDecoration(
-                            color: BrandColors.statusErrorTint,
-                            borderRadius: BorderRadius.circular(BrandColors.radiusPill),
+                            color: BrandColors.primaryTint,
+                            borderRadius: BorderRadius.circular(BrandColors.radiusInput),
                           ),
-                          child: const Icon(Icons.description_outlined, color: BrandColors.statusError, size: 20),
+                          child: const Icon(
+                            CupertinoIcons.doc_text_fill,
+                            color: BrandColors.primaryAction,
+                            size: 20,
+                          ),
                         ),
                         const SizedBox(width: 14),
                         Expanded(
@@ -55,17 +66,20 @@ class DonorPrivacyCard extends StatelessWidget {
                             children: [
                               Text('Export My Data (JSON)', style: BrandTypography.title3(color: BrandColors.textPrimary)),
                               const SizedBox(height: 2),
-                              Text('Download copy of personal records (DPDP Act)', style: BrandTypography.caption(color: BrandColors.textSecondary)),
+                              Text(
+                                'Copy verified personal records (DPDP Act 2023)',
+                                style: BrandTypography.caption(color: BrandColors.textSecondary),
+                              ),
                             ],
                           ),
                         ),
-                        const Icon(Icons.chevron_right_rounded, size: 18, color: BrandColors.textMuted),
+                        const Icon(CupertinoIcons.chevron_forward, size: 18, color: BrandColors.textMuted),
                       ],
                     ),
                   ),
                 ),
               ),
-              const Divider(height: 1, color: BrandColors.borderSubtle),
+              const Divider(height: 1, indent: 70, color: BrandColors.borderSubtle),
               Padding(
                 padding: const EdgeInsets.all(16),
                 child: Row(
@@ -74,10 +88,16 @@ class DonorPrivacyCard extends StatelessWidget {
                       width: 40,
                       height: 40,
                       decoration: BoxDecoration(
-                        color: BrandColors.statusSuccessTint,
-                        borderRadius: BorderRadius.circular(BrandColors.radiusPill),
+                        color: healthClear ? BrandColors.statusSuccessTint : BrandColors.statusWarningTint,
+                        borderRadius: BorderRadius.circular(BrandColors.radiusInput),
                       ),
-                      child: const Icon(Icons.favorite_outline_rounded, color: BrandColors.statusSuccess, size: 20),
+                      child: Icon(
+                        healthClear
+                            ? CupertinoIcons.heart_fill
+                            : CupertinoIcons.exclamationmark_triangle_fill,
+                        color: healthClear ? BrandColors.statusSuccess : BrandColors.statusWarning,
+                        size: 20,
+                      ),
                     ),
                     const SizedBox(width: 14),
                     Expanded(
@@ -86,7 +106,14 @@ class DonorPrivacyCard extends StatelessWidget {
                         children: [
                           Text('Health Quick-Check', style: BrandTypography.title3(color: BrandColors.textPrimary)),
                           const SizedBox(height: 2),
-                          Text('Verified · Due in 5 months', style: BrandTypography.caption(color: BrandColors.textSecondary)),
+                          Text(
+                            healthClear
+                                ? 'Clear · Ready for emergency alerts'
+                                : 'Flagged condition · Update via Verified Edit',
+                            style: BrandTypography.caption(
+                              color: healthClear ? BrandColors.statusSuccess : BrandColors.statusWarning,
+                            ),
+                          ),
                         ],
                       ),
                     ),

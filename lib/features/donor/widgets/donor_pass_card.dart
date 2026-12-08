@@ -3,6 +3,7 @@
 // Clean digital pass card displaying donation verification code and hospital info
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../../../shared/constants/blood_groups.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -54,7 +55,7 @@ class DonorPassCard extends StatelessWidget {
                 Row(
                   children: [
                     Icon(
-                      isCancelled ? Icons.block_rounded : Icons.verified_rounded,
+                      isCancelled ? CupertinoIcons.nosign : CupertinoIcons.checkmark_seal_fill,
                       color: isCancelled ? BrandColors.textDisabled : Colors.white,
                       size: 18,
                     ),
@@ -158,7 +159,7 @@ class DonorPassCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Row(
                   children: [
-                    const Icon(Icons.location_on_outlined, size: 15, color: BrandColors.statusError),
+                    const Icon(CupertinoIcons.location, size: 15, color: BrandColors.statusError),
                     const SizedBox(width: 4),
                     Expanded(
                       child: Text(hospitalArea, style: BrandTypography.body(color: BrandColors.textSecondary)),

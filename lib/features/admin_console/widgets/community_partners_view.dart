@@ -3,6 +3,7 @@
 // Modern Minimal Community Partners & NGO Collaborators Registry View
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
@@ -66,7 +67,7 @@ class CommunityPartnersView extends StatelessWidget {
                             shape: BoxShape.circle,
                           ),
                           child: const Icon(
-                            Icons.handshake_outlined,
+                            CupertinoIcons.heart_fill,
                             size: 16,
                             color: BrandColors.accent,
                           ),

@@ -3,6 +3,7 @@
 // Clean, accessible numerical keypad for PIN verification
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/brand_colors.dart';
@@ -79,35 +80,39 @@ class _PinKeyButtonState extends State<_PinKeyButton> {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTapDown: (_) {
-        setState(() => _pressed = true);
-        HapticFeedback.selectionClick();
-      },
-      onTapUp: (_) {
-        setState(() => _pressed = false);
-        widget.onTap();
-      },
-      onTapCancel: () => setState(() => _pressed = false),
-      child: AnimatedOpacity(
-        duration: const Duration(milliseconds: 100),
-        opacity: _pressed ? 0.6 : 1.0,
-        child: Container(
-          width: 64,
-          height: 64,
-          decoration: BoxDecoration(
-            color: BrandColors.surfaceSoft,
-            shape: BoxShape.circle,
-            border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
-          ),
-          child: Center(
-            child: Text(
-              widget.digit,
-              style: const TextStyle(
-                fontFamily: BrandTypography.fontFamily,
-                fontSize: 24,
-                fontWeight: FontWeight.w600,
-                color: BrandColors.textPrimary,
+    return Semantics(
+      button: true,
+      label: widget.digit,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: () {
+            HapticFeedback.selectionClick();
+            widget.onTap();
+          },
+          onHighlightChanged: (p) {
+            if (mounted) setState(() => _pressed = p);
+          },
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 90),
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(
+              color: _pressed ? BrandColors.primaryTint : BrandColors.surfaceSoft,
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: _pressed ? BrandColors.primaryBorderTint : BrandColors.borderSubtle,
+                width: 1.0,
+              ),
+            ),
+            child: Center(
+              child: Text(
+                widget.digit,
+                style: BrandTypography.metric(
+                  color: BrandColors.textPrimary,
+                  fontSize: 24,
+                ),
               ),
             ),
           ),
@@ -131,32 +136,35 @@ class _PinDeleteButtonState extends State<_PinDeleteButton> {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTapDown: (_) {
-        setState(() => _pressed = true);
-        HapticFeedback.selectionClick();
-      },
-      onTapUp: (_) {
-        setState(() => _pressed = false);
-        widget.onTap();
-      },
-      onTapCancel: () => setState(() => _pressed = false),
-      child: AnimatedOpacity(
-        duration: const Duration(milliseconds: 100),
-        opacity: _pressed ? 0.6 : 1.0,
-        child: Container(
-          width: 64,
-          height: 64,
-          decoration: BoxDecoration(
-            color: BrandColors.surfaceSoft,
-            shape: BoxShape.circle,
-            border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
-          ),
-          child: const Center(
-            child: Icon(
-              Icons.backspace_outlined,
-              size: 22,
-              color: BrandColors.textPrimary,
+    return Semantics(
+      button: true,
+      label: 'Backspace',
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: () {
+            HapticFeedback.selectionClick();
+            widget.onTap();
+          },
+          onHighlightChanged: (p) {
+            if (mounted) setState(() => _pressed = p);
+          },
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 90),
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(
+              color: _pressed ? BrandColors.primaryTint : BrandColors.surfaceSoft,
+              shape: BoxShape.circle,
+              border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+            ),
+            child: const Center(
+              child: Icon(
+                CupertinoIcons.delete_left,
+                size: 22,
+                color: BrandColors.textPrimary,
+              ),
             ),
           ),
         ),

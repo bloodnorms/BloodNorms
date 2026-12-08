@@ -6,7 +6,6 @@
 import 'package:flutter/foundation.dart';
 import '../../../shared/services/supabase_service.dart';
 import 'admin_step_up_service.dart';
-import 'approval_cache_store.dart';
 
 export 'admin_step_up_service.dart';
 
@@ -26,105 +25,71 @@ class AdminGovernanceService {
     String? makerId,
   }) async {
     final client = SupabaseService().client;
-    final isInitialized = SupabaseService().isInitialized;
-    final effectiveMakerId = makerId ??
-        client?.auth.currentUser?.id ??
-        '00000000-0000-0000-0000-000000000001';
-
-    final newEntry = {
-      'id': 'appr-${DateTime.now().millisecondsSinceEpoch}',
-      'action_type': actionType,
-      'maker_id': effectiveMakerId,
-      'maker_role': 'admin',
-      'target_entity': targetEntity ?? 'general',
-      'target_id': targetId ?? 'system',
-      'diff_payload': diffPayload,
-      'reason': reason,
-      'status': 'pending',
-      'created_at': DateTime.now().toIso8601String(),
-      'expires_at':
-          DateTime.now().add(const Duration(hours: 24)).toIso8601String(),
-    };
-
-    if (isInitialized && client != null) {
-      try {
-        final res = await client.rpc('submit_approval_request', params: {
-          'p_action_type': actionType,
-          'p_target_entity': targetEntity,
-          'p_target_id': targetId,
-          'p_diff_payload': diffPayload,
-          'p_reason': reason,
-        });
-        if (res != null) {
-          newEntry['id'] = res.toString();
-        }
-      } catch (e) {
-        debugPrint('submit_approval_request RPC error: $e');
-      }
+    if (!SupabaseService().isInitialized || client == null) {
+      return {
+        'ok': false,
+        'error': 'Database unavailable. Cannot submit governance approval.',
+      };
     }
 
-    await ApprovalCacheStore.cacheApproval(newEntry);
-    return newEntry;
+    try {
+      final res = await client.rpc('submit_approval_request', params: {
+        'p_action_type': actionType,
+        'p_target_entity': targetEntity,
+        'p_target_id': targetId,
+        'p_diff_payload': diffPayload,
+        'p_reason': reason,
+      });
+      if (res != null) {
+        return {
+          'ok': true,
+          'id': res.toString(),
+          'action_type': actionType,
+          'target_entity': targetEntity ?? 'general',
+          'target_id': targetId ?? 'system',
+          'diff_payload': diffPayload,
+          'reason': reason,
+          'status': 'pending',
+        };
+      }
+    } catch (e) {
+      debugPrint('submit_approval_request RPC error: $e');
+    }
+
+    return {'ok': false, 'error': 'Approval submission failed.'};
   }
 
-  /// Get list of approval requests
+  /// Get list of approval requests from Supabase (no fake demo items)
   Future<List<Map<String, dynamic>>> getApprovalRequests({
     String status = 'pending',
   }) async {
     final List<Map<String, dynamic>> results = [];
     final client = SupabaseService().client;
-    final isInitialized = SupabaseService().isInitialized;
-
-    if (isInitialized && client != null) {
-      try {
-        final res = await client
-            .from('approval_requests')
-            .select()
-            .order('created_at', ascending: false);
-        final list = res as List;
-        for (final item in list) {
-          if (item is Map<String, dynamic>) {
-            if (status == 'all' || item['status'] == status) {
-              results.add(item);
-            }
-          }
-        }
-      } catch (e) {
-        debugPrint('getApprovalRequests error: $e');
-      }
+    if (!SupabaseService().isInitialized || client == null) {
+      return results;
     }
 
-    if (results.isNotEmpty) return results;
+    try {
+      final res = await client
+          .from('approval_requests')
+          .select()
+          .order('created_at', ascending: false);
+      final list = res as List;
+      for (final item in list) {
+        if (item is Map<String, dynamic>) {
+          if (status == 'all' || item['status'] == status) {
+            results.add(item);
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint('getApprovalRequests error: $e');
+    }
 
-    final cachedResults = await ApprovalCacheStore.getCachedApprovals(status);
-    if (cachedResults.isNotEmpty) return cachedResults;
-
-    return [
-      {
-        'id': 'appr-demo-1',
-        'action_type': 'broadcast.mass',
-        'maker_id': '00000000-0000-0000-0000-000000000001',
-        'maker_role': 'admin',
-        'target_entity': 'broadcast',
-        'target_id': 'camp-rotary-01',
-        'diff_payload': {
-          'recipients_count': 350,
-          'channel': 'whatsapp',
-          'cost_estimate_inr': 420.0
-        },
-        'reason':
-            'Emergency regional notification for Sunday Blood Drive at Rotary Hall',
-        'status': 'pending',
-        'created_at': DateTime.now()
-            .subtract(const Duration(hours: 2))
-            .toIso8601String(),
-        'expires_at':
-            DateTime.now().add(const Duration(hours: 22)).toIso8601String(),
-      },
-    ];
+    return results;
   }
 
-  /// Decide on an approval request (Four-eyes rule: maker cannot approve own request!)
+  /// Decide on an approval request via server RPC (enforces maker <> checker in Postgres)
   Future<Map<String, dynamic>> decideApprovalRequest({
     required String requestId,
     required bool approve,
@@ -133,35 +98,31 @@ class AdminGovernanceService {
   }) async {
     final decision = approve ? 'approved' : 'rejected';
     final client = SupabaseService().client;
-    final isInitialized = SupabaseService().isInitialized;
-    final effectiveCheckerId = currentUserId ??
-        client?.auth.currentUser?.id ??
-        '00000000-0000-0000-0000-000000000002';
-
-    final cachedDecision = await ApprovalCacheStore.decideCachedApproval(
-      requestId: requestId,
-      decision: decision,
-      effectiveCheckerId: effectiveCheckerId,
-      note: note,
-    );
-    if (cachedDecision != null) return cachedDecision;
-
-    if (isInitialized && client != null) {
-      try {
-        final res = await client.rpc('decide_approval_request', params: {
-          'p_request_id': requestId,
-          'p_decision': decision,
-          'p_note': note,
-        });
-        if (res is Map) {
-          return Map<String, dynamic>.from(res);
-        }
-      } catch (e) {
-        debugPrint('decide_approval_request RPC error: $e');
-      }
+    if (!SupabaseService().isInitialized || client == null) {
+      return {
+        'ok': false,
+        'error': 'Database connection required to decide approvals.',
+      };
     }
 
-    return {'ok': true, 'status': decision};
+    try {
+      final res = await client.rpc('decide_approval_request', params: {
+        'p_request_id': requestId,
+        'p_decision': decision,
+        'p_note': note,
+      });
+      if (res is Map) {
+        return Map<String, dynamic>.from(res);
+      }
+    } catch (e) {
+      debugPrint('decide_approval_request RPC error: $e');
+      return {
+        'ok': false,
+        'error': 'Decision failed or blocked by four-eyes / permission check.',
+      };
+    }
+
+    return {'ok': false, 'error': 'Unexpected approval RPC response.'};
   }
 
   /// Step-Up Re-Authentication verification (TOTP valid for 5 mins)

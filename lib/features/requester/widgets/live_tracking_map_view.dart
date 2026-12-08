@@ -3,6 +3,7 @@
 // Interactive Map matching pure reference with Hospital beacon & donor pins
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -75,13 +76,6 @@ class LiveTrackingMapView extends StatelessWidget {
                             color: const Color(0xFFEF4444),
                             shape: BoxShape.circle,
                             border: Border.all(color: Colors.white, width: 2.0),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withOpacity(0.12),
-                                blurRadius: 4,
-                                offset: const Offset(0, 1),
-                              ),
-                            ],
                           ),
                         ),
                       ),
@@ -104,18 +98,11 @@ class LiveTrackingMapView extends StatelessWidget {
                               color: Colors.white,
                               shape: BoxShape.circle,
                               border: Border.all(color: BrandColors.statusError, width: 1.5),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withOpacity(0.14),
-                                  blurRadius: 4,
-                                  offset: const Offset(0, 1),
-                                ),
-                              ],
                             ),
                             child: const Center(
                               child: Icon(
-                                Icons.local_hospital_rounded,
-                                size: 17,
+                                CupertinoIcons.building_2_fill,
+                                size: 16,
                                 color: BrandColors.statusError,
                               ),
                             ),
@@ -143,16 +130,9 @@ class LiveTrackingMapView extends StatelessWidget {
                           color: isAcc ? Colors.white : const Color(0xFFE5E7EB),
                           width: isAcc ? 2.5 : 1.5,
                         ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(isAcc ? 0.20 : 0.10),
-                            blurRadius: isAcc ? 6 : 3,
-                            offset: const Offset(0, 1),
-                          ),
-                        ],
                       ),
                       child: Icon(
-                        Icons.person_rounded,
+                        CupertinoIcons.person_fill,
                         size: isAcc ? 18 : 15,
                         color: Colors.white,
                       ),
@@ -190,13 +170,7 @@ class LiveTrackingMapView extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(BrandColors.radiusPill),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.08),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
+                    border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
                   ),
                   child: Text(
                     agreed.isNotEmpty
@@ -220,7 +194,7 @@ class LiveTrackingMapView extends StatelessWidget {
             left: 10,
             child: Row(
               children: [
-                Icon(Icons.public_rounded, size: 13, color: Colors.black.withOpacity(0.45)),
+                Icon(CupertinoIcons.globe, size: 13, color: Colors.black.withOpacity(0.45)),
                 const SizedBox(width: 4),
                 Text(
                   '© OpenStreetMap',

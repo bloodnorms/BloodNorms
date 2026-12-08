@@ -3,6 +3,7 @@
 // Interactive map layer for pinning location and triggering GPS auto-locate
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -51,7 +52,7 @@ class LocationMapView extends StatelessWidget {
                   width: 50,
                   height: 50,
                   child: const Icon(
-                    Icons.location_on_rounded,
+                    CupertinoIcons.location_solid,
                     size: 44,
                     color: BrandColors.red,
                   ),
@@ -90,7 +91,7 @@ class LocationMapView extends StatelessWidget {
                         )
                       else
                         const Icon(
-                          Icons.my_location_rounded,
+                          CupertinoIcons.location_fill,
                           size: 18,
                           color: BrandColors.statusError,
                         ),

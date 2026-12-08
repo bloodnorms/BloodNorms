@@ -3,6 +3,7 @@
 // Blood Bank Console: Confirm Donation Tab with 6-digit PIN Keypad
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/services/supabase_service.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -30,16 +31,14 @@ class _ConfirmDonationTabViewState extends State<ConfirmDonationTabView> {
   bool _isConfirming = false;
 
   Future<void> _submitConfirmCode() async {
-    if (_enteredCode.length != 6) return;
+    if (_enteredCode.length != 6 || _isConfirming) return;
     setState(() => _isConfirming = true);
 
-    final res = await SupabaseService().confirmBankDonation(code: _enteredCode);
-    setState(() {
-      _isConfirming = false;
-      _enteredCode = '';
-    });
+    try {
+      final res = await SupabaseService().confirmBankDonation(code: _enteredCode);
+      if (!mounted) return;
+      setState(() => _enteredCode = '');
 
-    if (mounted) {
       if (res['ok'] == true) {
         showDonationVerifiedSuccessDialog(
           context: context,
@@ -50,6 +49,13 @@ class _ConfirmDonationTabViewState extends State<ConfirmDonationTabView> {
       } else {
         _showToast(res['error']?.toString() ?? 'Invalid or expired pass code');
       }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _enteredCode = '');
+        _showToast('Unable to verify code right now. Check connection.');
+      }
+    } finally {
+      if (mounted) setState(() => _isConfirming = false);
     }
   }
 
@@ -86,7 +92,7 @@ class _ConfirmDonationTabViewState extends State<ConfirmDonationTabView> {
           child: Column(
             children: [
               const SpeechBubble(
-                emoji: '🎯',
+                icon: CupertinoIcons.checkmark_seal_fill,
                 text: 'Ask the donor for the 6-digit confirmation code shown on their BloodNorms ticket.',
               ),
               const SizedBox(height: 20),
@@ -106,7 +112,7 @@ class _ConfirmDonationTabViewState extends State<ConfirmDonationTabView> {
                 ),
               PinKeypad(
                 onDigitPressed: (digit) {
-                  if (_enteredCode.length < 6) {
+                  if (_enteredCode.length < 6 && !_isConfirming) {
                     setState(() => _enteredCode += digit);
                     if (_enteredCode.length == 6) {
                       _submitConfirmCode();
@@ -114,7 +120,7 @@ class _ConfirmDonationTabViewState extends State<ConfirmDonationTabView> {
                   }
                 },
                 onDeletePressed: () {
-                  if (_enteredCode.isNotEmpty) {
+                  if (_enteredCode.isNotEmpty && !_isConfirming) {
                     setState(() => _enteredCode = _enteredCode.substring(0, _enteredCode.length - 1));
                   }
                 },

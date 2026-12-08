@@ -110,6 +110,44 @@ class CampService {
     return false;
   }
 
+  /// Cancel donor RSVP for a camp
+  Future<bool> leaveCamp({required String campId, String? donorId}) async {
+    final client = _client;
+    if (client != null && donorId != null && donorId.isNotEmpty) {
+      try {
+        await client
+            .from('camp_signups')
+            .delete()
+            .eq('camp_id', campId)
+            .eq('donor_id', donorId);
+        return true;
+      } catch (e) {
+        debugPrint('leaveCamp error: $e');
+      }
+    }
+    return false;
+  }
+
+  /// Fetch real signup counts per camp ID from camp_signups
+  Future<Map<String, int>> getCampSignupCounts() async {
+    final client = _client;
+    if (client == null) return {};
+    try {
+      final res = await client.from('camp_signups').select('camp_id');
+      final counts = <String, int>{};
+      for (final row in res) {
+        final id = row['camp_id']?.toString();
+        if (id != null && id.isNotEmpty) {
+          counts[id] = (counts[id] ?? 0) + 1;
+        }
+      }
+      return counts;
+    } catch (e) {
+      debugPrint('getCampSignupCounts error: $e');
+      return {};
+    }
+  }
+
   /// Create a new blood camp drive
   Future<bool> createCamp({
     String? bankId,
@@ -142,6 +180,15 @@ class CampService {
       }
     }
 
+    // Never persist national centroid coordinates when geocoding fails (AGENTS.md Invariant #5)
+    if (effectiveLat == null ||
+        effectiveLng == null ||
+        ((effectiveLat - AppConstants.defaultLat).abs() < 0.01 &&
+            (effectiveLng - AppConstants.defaultLng).abs() < 0.01)) {
+      debugPrint('createCamp aborted: unable to geocode $area, $city');
+      return false;
+    }
+
     final client = _client;
     String effectiveBankId = bankId?.trim() ?? '';
     if (effectiveBankId.isEmpty && client != null) {
@@ -168,8 +215,8 @@ class CampService {
       endsAt: endsAt,
       capacity: capacity,
       status: 'published',
-      lat: effectiveLat ?? AppConstants.defaultLat,
-      lng: effectiveLng ?? AppConstants.defaultLng,
+      lat: effectiveLat,
+      lng: effectiveLng,
       targetRadiusKm: targetRadiusKm,
       directionsUrl: directionsUrl,
       coordinatorName: coordinatorName,

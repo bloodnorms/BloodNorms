@@ -3,6 +3,7 @@
 // Modal sheet allowing donor to choose active viewing city or all regions
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
@@ -29,7 +30,7 @@ void showDonorCampsCitySheet({
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text('Select Viewing City / Region', style: BrandTypography.title2(color: BrandColors.textPrimary)),
-              IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => Navigator.pop(ctx)),
+              IconButton(icon: const Icon(CupertinoIcons.xmark), onPressed: () => Navigator.pop(ctx)),
             ],
           ),
           const SizedBox(height: 8),

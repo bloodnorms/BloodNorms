@@ -3,6 +3,7 @@
 // Modern Minimal Master Platform Killswitch & Emergency Circuit Breaker Desk
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
@@ -20,19 +21,24 @@ class KillswitchSettingsView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: BrandColors.background,
         borderRadius: BorderRadius.circular(BrandColors.radiusCard),
         border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+        boxShadow: BrandColors.shadowSubtle,
       ),
       child: Container(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          color: killSwitchActive ? BrandColors.statusErrorTint : BrandColors.surfaceSoft,
+          color: killSwitchActive
+              ? BrandColors.statusErrorTint
+              : BrandColors.surfaceSoft,
           borderRadius: BorderRadius.circular(BrandColors.radiusCard),
           border: Border.all(
-            color: killSwitchActive ? BrandColors.statusError : BrandColors.borderSubtle,
+            color: killSwitchActive
+                ? BrandColors.statusError
+                : BrandColors.borderSubtle,
             width: 1.0,
           ),
         ),
@@ -46,18 +52,24 @@ class KillswitchSettingsView extends StatelessWidget {
                   Row(
                     children: [
                       Icon(
-                        Icons.power_settings_new_rounded,
-                        color: killSwitchActive ? BrandColors.statusError : BrandColors.textPrimary,
+                        CupertinoIcons.power,
+                        color: killSwitchActive
+                            ? BrandColors.statusError
+                            : BrandColors.textPrimary,
                         size: 20,
                       ),
                       const SizedBox(width: 8),
-                      Text(
-                        'Master platform killswitch',
-                        style: TextStyle(
-                          fontFamily: BrandTypography.fontFamily,
-                          fontWeight: FontWeight.w600,
-                          color: killSwitchActive ? BrandColors.statusError : BrandColors.textPrimary,
-                          fontSize: 15,
+                      Expanded(
+                        child: Text(
+                          'Master platform killswitch',
+                          style: TextStyle(
+                            fontFamily: BrandTypography.fontFamily,
+                            fontWeight: FontWeight.w600,
+                            color: killSwitchActive
+                                ? BrandColors.statusError
+                                : BrandColors.textPrimary,
+                            fontSize: 15,
+                          ),
                         ),
                       ),
                     ],
@@ -76,9 +88,10 @@ class KillswitchSettingsView extends StatelessWidget {
                 ],
               ),
             ),
-            Switch(
+            const SizedBox(width: 10),
+            Switch.adaptive(
               value: killSwitchActive,
-              activeColor: BrandColors.statusError,
+              activeTrackColor: BrandColors.statusError,
               onChanged: onToggleKillSwitch,
             ),
           ],

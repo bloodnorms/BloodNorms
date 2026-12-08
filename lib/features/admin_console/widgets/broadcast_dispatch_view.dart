@@ -3,6 +3,7 @@
 // Modern Minimal Regional Broadcast Dispatch Workspace View
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
@@ -194,7 +195,7 @@ class BroadcastDispatchView extends StatelessWidget {
             alignment: Alignment.centerRight,
             child: AppPillButton(
               label: 'Dispatch broadcast',
-              icon: Icons.send_rounded,
+              icon: CupertinoIcons.paperplane_fill,
               variant: AppPillButtonVariant.primary,
               isLoading: isBroadcasting,
               onPressed: isBroadcasting ? null : onDispatch,

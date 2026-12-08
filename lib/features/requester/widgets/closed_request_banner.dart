@@ -3,7 +3,9 @@
 // Status banner showing a recently closed or fulfilled request
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
 
 class ClosedRequestBanner extends StatelessWidget {
@@ -22,27 +24,29 @@ class ClosedRequestBanner extends StatelessWidget {
     final hospital = activeRequest['hospital_name']?.toString() ?? 'Hospital';
     final outcome = activeRequest['outcome']?.toString() ??
         (isCancelled ? 'Cancelled' : 'Completed');
+    final accentColor =
+        isCancelled ? BrandColors.statusError : BrandColors.statusSuccess;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: isCancelled ? const Color(0xFFFEF2F2) : const Color(0xFFF0FDF4),
-        borderRadius: BorderRadius.circular(16),
+        color: isCancelled
+            ? BrandColors.statusErrorTint
+            : BrandColors.statusSuccessTint,
+        borderRadius: BorderRadius.circular(BrandColors.radiusCard),
         border: Border.all(
-          color: isCancelled ? const Color(0xFFE52E2E) : const Color(0xFF10B981),
-          width: 1.5,
+          color: accentColor.withValues(alpha: 0.35),
+          width: 1.2,
         ),
       ),
       child: Row(
         children: [
           Icon(
             isCancelled
-                ? Icons.cancel_outlined
-                : Icons.check_circle_outline_rounded,
-            color: isCancelled
-                ? const Color(0xFFE52E2E)
-                : const Color(0xFF10B981),
+                ? CupertinoIcons.xmark_circle_fill
+                : CupertinoIcons.checkmark_circle_fill,
+            color: accentColor,
             size: 22,
           ),
           const SizedBox(width: 10),
@@ -57,18 +61,18 @@ class ClosedRequestBanner extends StatelessWidget {
                   style: TextStyle(
                     fontFamily: BrandTypography.fontFamily,
                     fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    color: isCancelled
-                        ? const Color(0xFFE52E2E)
-                        : const Color(0xFF10B981),
+                    fontWeight: FontWeight.w700,
+                    color: accentColor,
                   ),
                 ),
                 Text(
                   '$hospital ($outcome)',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontFamily: BrandTypography.fontFamily,
                     fontSize: 11.5,
-                    color: Color(0xFF4B5563),
+                    color: BrandColors.textSecondary,
                   ),
                 ),
               ],
@@ -80,9 +84,9 @@ class ClosedRequestBanner extends StatelessWidget {
               'DISMISS',
               style: TextStyle(
                 fontFamily: BrandTypography.fontFamily,
-                fontWeight: FontWeight.bold,
+                fontWeight: FontWeight.w700,
                 fontSize: 12,
-                color: Color(0xFF4B5563),
+                color: BrandColors.textSecondary,
               ),
             ),
           ),

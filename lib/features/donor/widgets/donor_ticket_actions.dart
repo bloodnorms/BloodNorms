@@ -3,6 +3,7 @@
 // Action buttons for donor ticket (Call, Navigate, Certificate, or Back)
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -70,7 +71,7 @@ class DonorTicketActions extends StatelessWidget {
     if (isCancelled) {
       return AppPillButton(
         label: 'Back to Emergency Alerts',
-        icon: Icons.arrow_back_rounded,
+        icon: CupertinoIcons.arrow_left,
         variant: AppPillButtonVariant.primary,
         isFullWidth: true,
         onPressed: () => context.go('/donor/alerts'),
@@ -81,7 +82,7 @@ class DonorTicketActions extends StatelessWidget {
       children: [
         AppPillButton(
           label: 'Call Requester',
-          icon: Icons.phone_outlined,
+          icon: CupertinoIcons.phone,
           variant: AppPillButtonVariant.primary,
           isFullWidth: true,
           onPressed: () => _callRequester(context),
@@ -89,7 +90,7 @@ class DonorTicketActions extends StatelessWidget {
         const SizedBox(height: 12),
         AppPillButton(
           label: 'Navigate in Maps',
-          icon: Icons.navigation_outlined,
+          icon: CupertinoIcons.location,
           variant: AppPillButtonVariant.secondary,
           isFullWidth: true,
           onPressed: () async {

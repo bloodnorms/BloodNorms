@@ -3,6 +3,7 @@
 // Pan-India Public Blood Banks Directory (/b) with Live Search & OSM Discovery
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
@@ -43,6 +44,7 @@ class PublicBanksScreen extends StatefulWidget {
 class _PublicBanksScreenState extends State<PublicBanksScreen> {
   List<BloodBankModel> _banks = [];
   bool _isLoading = true;
+  String? _loadError;
   late final MapController _mapController;
   final TextEditingController _searchController = TextEditingController();
   int? _selectedBankIndex;
@@ -73,63 +75,93 @@ class _PublicBanksScreenState extends State<PublicBanksScreen> {
   @override
   void dispose() {
     _searchController.dispose();
+    _mapController.dispose();
     super.dispose();
   }
 
   Future<void> _initLocationAndFetch() async {
-    final pos = await LocationService.getCurrentPosition();
-    if (pos != null && mounted) {
-      _centerLat = pos.latitude;
-      _centerLng = pos.longitude;
-      final label = await LocationService.reverseGeocode(pos.latitude, pos.longitude);
-      if (mounted && label != null) {
-        _activeCityLabel = label;
+    try {
+      final pos = await LocationService.getCurrentPosition();
+      if (pos != null && mounted) {
+        _centerLat = pos.latitude;
+        _centerLng = pos.longitude;
+        final label =
+            await LocationService.reverseGeocode(pos.latitude, pos.longitude);
+        if (mounted && label != null) {
+          _activeCityLabel = label;
+        }
       }
-    }
+    } catch (_) {}
     await _fetchBanks();
   }
 
   Future<void> _fetchBanks() async {
-    setState(() => _isLoading = true);
-    final results = _isCentroid
-        ? <BloodBankModel>[]
-        : await SupabaseService().getNearestBanks(
-            lat: _centerLat,
-            lng: _centerLng,
-            bloodGroup: widget.initialBloodGroup,
-          );
-    if (mounted) {
-      setState(() {
-        _banks = results;
-        _isLoading = false;
-      });
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        try {
-          _mapController.move(
-            LatLng(_centerLat, _centerLng),
-            _isCentroid ? 4.8 : 12.5,
-          );
-        } catch (_) {}
-      });
+    setState(() {
+      _isLoading = true;
+      _loadError = null;
+    });
+    try {
+      final results = _isCentroid
+          ? <BloodBankModel>[]
+          : await SupabaseService().getNearestBanks(
+              lat: _centerLat,
+              lng: _centerLng,
+              bloodGroup: widget.initialBloodGroup,
+            );
+      if (mounted) {
+        setState(() {
+          _banks = results;
+          _isLoading = false;
+        });
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          try {
+            _mapController.move(
+              LatLng(_centerLat, _centerLng),
+              _isCentroid ? 4.8 : 12.5,
+            );
+          } catch (_) {}
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _loadError = 'Unable to load blood banks directory right now.';
+        });
+      }
     }
   }
 
   Future<void> _searchCityOrPincode(String query) async {
     final q = query.trim();
     if (q.length < 2) return;
-    setState(() => _isLoading = true);
-    final hits = await LocationService.searchPlace(q);
-    if (!mounted) return;
-    if (hits.isNotEmpty) {
-      _centerLat = hits.first.lat;
-      _centerLng = hits.first.lng;
-      _activeCityLabel = hits.first.city ?? hits.first.displayName;
-      await _fetchBanks();
-    } else {
-      setState(() => _isLoading = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not locate "$q" in India. Try city name or pincode.')),
-      );
+    setState(() {
+      _isLoading = true;
+      _loadError = null;
+    });
+    try {
+      final hits = await LocationService.searchPlace(q);
+      if (!mounted) return;
+      if (hits.isNotEmpty) {
+        _centerLat = hits.first.lat;
+        _centerLng = hits.first.lng;
+        _activeCityLabel = hits.first.city ?? hits.first.displayName;
+        await _fetchBanks();
+      } else {
+        setState(() => _isLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+              content: Text(
+                  'Could not locate "$q" in India. Try city name or pincode.')),
+        );
+      }
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _loadError = 'Location search failed. Please check your connection.';
+      });
     }
   }
 
@@ -167,9 +199,9 @@ class _PublicBanksScreenState extends State<PublicBanksScreen> {
               child: AppTextField(
                 controller: _searchController,
                 hintText: 'Search city, hospital, or 6-digit pincode...',
-                prefixIcon: Icons.search_rounded,
+                prefixIcon: CupertinoIcons.search,
                 suffix: IconButton(
-                  icon: const Icon(Icons.my_location_rounded, color: BrandColors.primaryAction),
+                  icon: const Icon(CupertinoIcons.location_fill, color: BrandColors.primaryAction),
                   onPressed: _initLocationAndFetch,
                 ),
                 onSubmitted: _searchCityOrPincode,
@@ -182,7 +214,7 @@ class _PublicBanksScreenState extends State<PublicBanksScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                       children: [
                         const SpeechBubble(
-                          emoji: '🏥',
+                          icon: CupertinoIcons.building_2_fill,
                           text: 'Live pan-India blood bank directory. Call before you travel to confirm real-time stock.',
                         ),
                         const SizedBox(height: 16),
@@ -205,7 +237,41 @@ class _PublicBanksScreenState extends State<PublicBanksScreen> {
                           style: BrandTypography.subhead(color: BrandColors.textSecondary),
                         ),
                         const SizedBox(height: 16),
-                        if (_banks.isEmpty)
+                        if (_loadError != null)
+                          Container(
+                            padding: const EdgeInsets.all(20),
+                            decoration: BoxDecoration(
+                              color: BrandColors.background,
+                              borderRadius:
+                                  BorderRadius.circular(BrandColors.radiusCard),
+                              border:
+                                  Border.all(color: BrandColors.borderSubtle),
+                            ),
+                            child: Column(
+                              children: [
+                                const Icon(CupertinoIcons.wifi_slash,
+                                    size: 32, color: BrandColors.statusError),
+                                const SizedBox(height: 10),
+                                Text(
+                                  _loadError!,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    fontFamily: BrandTypography.fontFamily,
+                                    fontSize: 13,
+                                    color: BrandColors.textSecondary,
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                AppPillButton(
+                                  label: 'Retry',
+                                  icon: CupertinoIcons.refresh,
+                                  variant: AppPillButtonVariant.secondary,
+                                  onPressed: _fetchBanks,
+                                ),
+                              ],
+                            ),
+                          )
+                        else if (_banks.isEmpty)
                           Container(
                             padding: const EdgeInsets.all(20),
                             decoration: BoxDecoration(
@@ -251,7 +317,7 @@ class _PublicBanksScreenState extends State<PublicBanksScreen> {
                       flex: 3,
                       child: AppPillButton(
                         label: 'Need Blood',
-                        icon: Icons.water_drop_outlined,
+                        icon: CupertinoIcons.drop,
                         variant: AppPillButtonVariant.primary,
                         isFullWidth: true,
                         onPressed: () => context.push('/group'),
@@ -262,7 +328,7 @@ class _PublicBanksScreenState extends State<PublicBanksScreen> {
                       flex: 2,
                       child: AppPillButton(
                         label: 'WhatsApp',
-                        icon: Icons.chat_bubble_outline_rounded,
+                        icon: CupertinoIcons.chat_bubble,
                         variant: AppPillButtonVariant.secondary,
                         isFullWidth: true,
                         onPressed: _launchWhatsApp,

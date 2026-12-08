@@ -6,13 +6,14 @@
 // 3. Save to Supabase & auto-dispatch updated summary card back to WhatsApp
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/widgets/app_pill_button.dart';
 import '../../../shared/widgets/screen_header.dart';
+import '../services/donor_auth_service.dart';
 import '../services/donor_profile_api_client.dart';
 
 enum _EditPortalStage { enterPhone, enterOtp, editForm, savedSuccess }
@@ -176,6 +177,11 @@ class _DonorEditVerifiedScreenState extends State<DonorEditVerifiedScreen> {
       setState(() => _errorMsg = 'Weight must be between 45 and 220 kg.');
       return;
     }
+    final email = _emailCtrl.text.trim();
+    if (email.isNotEmpty && !DonorAuthService.emailRegex.hasMatch(email)) {
+      setState(() => _errorMsg = 'Please enter a valid email address or leave it blank.');
+      return;
+    }
     final token = _editToken;
     if (token == null || token.isEmpty) {
       setState(() {
@@ -224,22 +230,24 @@ class _DonorEditVerifiedScreenState extends State<DonorEditVerifiedScreen> {
     final savedDonor = (res.data['donor'] as Map?)?.cast<String, dynamic>() ?? {};
     _populateFormFromDonor(savedDonor);
 
-    // Sync local browser Preferences so /donor Dashboard shows updated details immediately
+    // Sync verified session & local preferences so /donor Dashboard shows updated details immediately
     final donorId = savedDonor['id']?.toString() ?? '';
     if (donorId.isNotEmpty) {
       try {
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString('current_donor_id', donorId);
-        await prefs.setString('current_donor_name', _nameCtrl.text.trim());
-        await prefs.setString('current_donor_blood_group', _bloodGroup);
-        if (savedDonor['phone'] != null) {
-          await prefs.setString('current_donor_phone', savedDonor['phone'].toString());
-        }
-        await prefs.setString('donor_city_$donorId', _cityCtrl.text.trim());
-        await prefs.setString('donor_area_$donorId', _areaCtrl.text.trim());
-        await prefs.setDouble('donor_travel_radius_$donorId', _travelRadiusKm.toDouble());
-        await prefs.setBool('donor_is_away_$donorId', !_alertsActive);
-      } catch (_) {}
+        await DonorAuthService.saveVerifiedSession(
+          donorId: donorId,
+          fullName: _nameCtrl.text.trim(),
+          phone: savedDonor['phone']?.toString() ?? _phoneCtrl.text.trim(),
+          bloodGroup: _bloodGroup,
+          editToken: token,
+          city: _cityCtrl.text.trim(),
+          area: _areaCtrl.text.trim(),
+          travelRadiusKm: _travelRadiusKm.toDouble(),
+          isAway: !_alertsActive,
+        );
+      } catch (e) {
+        debugPrint('Error saving verified donor session cache: $e');
+      }
     }
 
     final changed = (res.data['changedFields'] as List?)
@@ -275,7 +283,7 @@ class _DonorEditVerifiedScreenState extends State<DonorEditVerifiedScreen> {
                     bgColor: BrandColors.statusErrorTint,
                     borderColor: BrandColors.statusError,
                     textColor: BrandColors.statusError,
-                    icon: Icons.error_outline_rounded,
+                    icon: CupertinoIcons.exclamationmark_circle_fill,
                     message: _errorMsg!,
                   ),
                   const SizedBox(height: 16),
@@ -285,7 +293,7 @@ class _DonorEditVerifiedScreenState extends State<DonorEditVerifiedScreen> {
                     bgColor: BrandColors.accentTint,
                     borderColor: BrandColors.accent,
                     textColor: BrandColors.primaryAction,
-                    icon: Icons.verified_user_outlined,
+                    icon: CupertinoIcons.checkmark_shield_fill,
                     message: _infoMsg!,
                   ),
                   const SizedBox(height: 16),
@@ -337,7 +345,7 @@ class _DonorEditVerifiedScreenState extends State<DonorEditVerifiedScreen> {
           const SizedBox(height: 20),
           AppPillButton(
             label: 'Send WhatsApp OTP',
-            icon: Icons.lock_outline_rounded,
+            icon: CupertinoIcons.lock,
             isFullWidth: true,
             isLoading: _busy,
             onPressed: _busy ? null : _sendOtp,
@@ -381,7 +389,7 @@ class _DonorEditVerifiedScreenState extends State<DonorEditVerifiedScreen> {
           const SizedBox(height: 20),
           AppPillButton(
             label: 'Verify & Load My Details',
-            icon: Icons.check_circle_outline_rounded,
+            icon: CupertinoIcons.checkmark_circle,
             isFullWidth: true,
             isLoading: _busy,
             onPressed: _busy ? null : _verifyOtp,
@@ -419,7 +427,7 @@ class _DonorEditVerifiedScreenState extends State<DonorEditVerifiedScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.verified_rounded, color: BrandColors.statusSuccess, size: 20),
+              const Icon(CupertinoIcons.checkmark_seal_fill, color: BrandColors.statusSuccess, size: 20),
               const SizedBox(width: 8),
               Text(
                 'Verified: ${_maskedPhone ?? ''}',
@@ -589,7 +597,7 @@ class _DonorEditVerifiedScreenState extends State<DonorEditVerifiedScreen> {
           const SizedBox(height: 20),
           AppPillButton(
             label: 'Save Changes & Sync to WhatsApp',
-            icon: Icons.save_rounded,
+            icon: CupertinoIcons.arrow_down_doc_fill,
             isFullWidth: true,
             isLoading: _busy,
             onPressed: _busy ? null : _saveProfile,
@@ -611,7 +619,7 @@ class _DonorEditVerifiedScreenState extends State<DonorEditVerifiedScreen> {
             bgColor: BrandColors.statusSuccessTint,
             borderColor: BrandColors.statusSuccess,
             textColor: BrandColors.statusSuccess,
-            icon: Icons.check_circle_rounded,
+            icon: CupertinoIcons.checkmark_circle_fill,
             message: _whatsappNotified
                 ? 'Saved! Your updated profile card has been sent to your WhatsApp.'
                 : 'Your updated profile has been saved in BloodNorms!',
@@ -646,7 +654,7 @@ class _DonorEditVerifiedScreenState extends State<DonorEditVerifiedScreen> {
           const SizedBox(height: 10),
           AppPillButton(
             label: 'Open Donor Dashboard',
-            icon: Icons.dashboard_outlined,
+            icon: CupertinoIcons.square_grid_2x2,
             isFullWidth: true,
             onPressed: () => context.go('/donor'),
           ),

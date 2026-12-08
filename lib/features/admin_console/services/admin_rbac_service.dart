@@ -27,7 +27,7 @@ class AdminRbacService {
         debugPrint('has_permission RPC error: $e');
       }
     }
-    return permissionCode.endsWith('.view');
+    return false;
   }
 
   /// Get master list of 10 built-in admin roles

@@ -3,6 +3,7 @@
 // Blood Bank Console: Stock Management Tab with 8-group steppers
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/constants/blood_groups.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -19,6 +20,7 @@ class StockTabView extends StatelessWidget {
   final BloodComponentType selectedComponent;
   final Map<BloodGroup, int> stock;
   final bool isSavingStock;
+  final DateTime? lastUpdatedAt;
   final VoidCallback onRefreshUnchanged;
   final VoidCallback onShowBankSelector;
   final ValueChanged<BloodComponentType> onComponentChanged;
@@ -32,6 +34,7 @@ class StockTabView extends StatelessWidget {
     required this.selectedComponent,
     required this.stock,
     required this.isSavingStock,
+    this.lastUpdatedAt,
     required this.onRefreshUnchanged,
     required this.onShowBankSelector,
     required this.onComponentChanged,
@@ -40,8 +43,18 @@ class StockTabView extends StatelessWidget {
     required this.onSaveStock,
   });
 
+  String _formatSyncStatus() {
+    if (lastUpdatedAt == null) return 'Not synced';
+    final diff = DateTime.now().difference(lastUpdatedAt!);
+    if (diff.inMinutes < 1) return 'Synced just now';
+    if (diff.inHours < 1) return 'Updated ${diff.inMinutes}m ago';
+    return 'Updated ${diff.inHours}h ago';
+  }
+
   @override
   Widget build(BuildContext context) {
+    final isSynced = lastUpdatedAt != null;
+
     return Scaffold(
       backgroundColor: BrandColors.surfaceSoft,
       appBar: ScreenHeader(
@@ -54,7 +67,7 @@ class StockTabView extends StatelessWidget {
               onTap: onRefreshUnchanged,
               borderRadius: BorderRadius.circular(BrandColors.radiusPill),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
                   color: BrandColors.surfaceSoft,
                   borderRadius: BorderRadius.circular(BrandColors.radiusPill),
@@ -84,7 +97,7 @@ class StockTabView extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
                 children: [
                   const SpeechBubble(
-                    emoji: '🩸',
+                    icon: CupertinoIcons.drop_fill,
                     text: "Keep units accurate. When blood bank stock is truthful, families don't waste hours on the road.",
                   ),
                   const SizedBox(height: 16),
@@ -105,28 +118,39 @@ class StockTabView extends StatelessWidget {
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),
-                              const SizedBox(width: 4),
-                              const Icon(Icons.arrow_drop_down_rounded, color: BrandColors.textPrimary, size: 24),
+                              const SizedBox(width: 6),
+                              const Icon(CupertinoIcons.chevron_down, color: BrandColors.textPrimary, size: 16),
                             ],
                           ),
                         ),
                       ),
+                      const SizedBox(width: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
-                          color: BrandColors.statusSuccessTint,
+                          color: isSynced ? BrandColors.statusSuccessTint : BrandColors.surfaceSoft,
                           borderRadius: BorderRadius.circular(BrandColors.radiusPill),
-                          border: Border.all(color: BrandColors.statusSuccess.withValues(alpha: 0.3), width: 1.0),
+                          border: Border.all(
+                            color: isSynced
+                                ? BrandColors.statusSuccess.withValues(alpha: 0.3)
+                                : BrandColors.borderSubtle,
+                            width: 1.0,
+                          ),
                         ),
                         child: Row(
-                          children: const [
-                            Icon(Icons.check_circle_outline_rounded, size: 14, color: BrandColors.statusSuccess),
-                            SizedBox(width: 4),
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              isSynced ? CupertinoIcons.checkmark_circle_fill : CupertinoIcons.clock,
+                              size: 13,
+                              color: isSynced ? BrandColors.statusSuccess : BrandColors.textSecondary,
+                            ),
+                            const SizedBox(width: 4),
                             Text(
-                              'Updated 25m ago',
+                              _formatSyncStatus(),
                               style: TextStyle(
                                 fontFamily: BrandTypography.fontFamily,
-                                color: BrandColors.statusSuccess,
+                                color: isSynced ? BrandColors.statusSuccess : BrandColors.textSecondary,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
                               ),

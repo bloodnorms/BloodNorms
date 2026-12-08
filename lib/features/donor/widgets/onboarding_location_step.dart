@@ -1,9 +1,12 @@
 // ============================================================================
 // BloodNorms | onboarding_location_step.dart
-// Clean, minimalist Location & Travel Radius Step matching the reference UI
+// iOS Crimson Location & Travel Radius Step
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import '../../../shared/theme/brand_colors.dart';
+import '../../../shared/theme/brand_typography.dart';
 import 'onboarding_assist_card.dart';
 
 class OnboardingLocationStep extends StatelessWidget {
@@ -45,7 +48,7 @@ class OnboardingLocationStep extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Md3AssistCard(
-          icon: Icons.explore_outlined,
+          icon: CupertinoIcons.compass_fill,
           title: 'Emergency Travel Range',
           description:
               'BloodNorms works across all of India. Alerts are geo-filtered within your chosen radius.',
@@ -55,13 +58,9 @@ class OnboardingLocationStep extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
+            Text(
               'City / Town',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF1E232A),
-              ),
+              style: BrandTypography.fieldLabel(color: BrandColors.textPrimary),
             ),
             TextButton.icon(
               onPressed: isDetectingGps ? null : onDetectGps,
@@ -69,15 +68,23 @@ class OnboardingLocationStep extends StatelessWidget {
                   ? const SizedBox(
                       width: 14,
                       height: 14,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFE53935)),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: BrandColors.primaryAction,
+                      ),
                     )
-                  : const Icon(Icons.my_location_rounded, size: 16, color: Color(0xFFE53935)),
+                  : const Icon(
+                      CupertinoIcons.location_fill,
+                      size: 15,
+                      color: BrandColors.primaryAction,
+                    ),
               label: Text(
                 isDetectingGps ? 'Locating...' : 'Use GPS',
                 style: const TextStyle(
-                  fontSize: 12,
+                  fontFamily: BrandTypography.fontFamily,
+                  fontSize: 12.5,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFFE53935),
+                  color: BrandColors.primaryAction,
                 ),
               ),
             ),
@@ -86,33 +93,28 @@ class OnboardingLocationStep extends StatelessWidget {
         const SizedBox(height: 6),
         Container(
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFE9ECEF), width: 1.0),
+            color: BrandColors.background,
+            borderRadius: BorderRadius.circular(BrandColors.radiusButton),
+            border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
           ),
           child: TextFormField(
             controller: cityController,
             textCapitalization: TextCapitalization.words,
             onChanged: onCityChanged,
-            style: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-              color: Color(0xFF181C2E),
-            ),
-            decoration: const InputDecoration(
+            style: BrandTypography.body(color: BrandColors.textPrimary)
+                .copyWith(fontWeight: FontWeight.w600),
+            decoration: InputDecoration(
               hintText: 'Enter any city or town (e.g. Tirupati, Pune, Vizag)',
-              hintStyle: TextStyle(
-                fontSize: 14,
-                color: Color(0xFFADB5BD),
-                fontWeight: FontWeight.normal,
-              ),
-              prefixIcon: Icon(
-                Icons.location_city_rounded,
-                size: 20,
-                color: Color(0xFF757575),
+              hintStyle: BrandTypography.body(color: BrandColors.textMuted),
+              prefixIcon: const Icon(
+                CupertinoIcons.building_2_fill,
+                size: 19,
+                color: BrandColors.textSecondary,
               ),
               border: InputBorder.none,
-              contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
             ),
           ),
         ),
@@ -131,15 +133,19 @@ class OnboardingLocationStep extends StatelessWidget {
                 duration: const Duration(milliseconds: 150),
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 decoration: BoxDecoration(
-                  color: isSel ? const Color(0xFF181C2E) : const Color(0xFFF1F3F5),
-                  borderRadius: BorderRadius.circular(999),
+                  color: isSel ? BrandColors.primaryAction : BrandColors.background,
+                  borderRadius: BorderRadius.circular(BrandColors.radiusPill),
+                  border: Border.all(
+                    color: isSel ? BrandColors.primaryAction : BrandColors.borderSubtle,
+                  ),
                 ),
                 child: Text(
                   c,
                   style: TextStyle(
+                    fontFamily: BrandTypography.fontFamily,
                     fontSize: 12,
-                    fontWeight: isSel ? FontWeight.bold : FontWeight.w500,
-                    color: isSel ? Colors.white : const Color(0xFF495057),
+                    fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
+                    color: isSel ? Colors.white : BrandColors.textPrimary,
                   ),
                 ),
               ),
@@ -147,43 +153,34 @@ class OnboardingLocationStep extends StatelessWidget {
           }).toList(),
         ),
         const SizedBox(height: 20),
-        const Text(
+        Text(
           'Area / Locality / Pincode',
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: Color(0xFF1E232A),
-          ),
+          style: BrandTypography.fieldLabel(color: BrandColors.textPrimary),
         ),
         const SizedBox(height: 8),
         Container(
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFE9ECEF), width: 1.0),
+            color: BrandColors.background,
+            borderRadius: BorderRadius.circular(BrandColors.radiusButton),
+            border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
           ),
           child: TextFormField(
             controller: areaController,
             textCapitalization: TextCapitalization.words,
-            style: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-              color: Color(0xFF181C2E),
-            ),
-            decoration: const InputDecoration(
+            style: BrandTypography.body(color: BrandColors.textPrimary)
+                .copyWith(fontWeight: FontWeight.w600),
+            decoration: InputDecoration(
               hintText: 'e.g. MVP Colony, Danavaipeta, or 530017',
-              hintStyle: TextStyle(
-                fontSize: 14,
-                color: Color(0xFFADB5BD),
-                fontWeight: FontWeight.normal,
-              ),
-              prefixIcon: Icon(
-                Icons.location_on_outlined,
-                size: 20,
-                color: Color(0xFF757575),
+              hintStyle: BrandTypography.body(color: BrandColors.textMuted),
+              prefixIcon: const Icon(
+                CupertinoIcons.placemark,
+                size: 19,
+                color: BrandColors.textSecondary,
               ),
               border: InputBorder.none,
-              contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
             ),
           ),
         ),
@@ -192,25 +189,26 @@ class OnboardingLocationStep extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: BoxDecoration(
-              color: const Color(0xFFF1F3F5),
-              borderRadius: BorderRadius.circular(999),
+              color: BrandColors.primaryTint,
+              borderRadius: BorderRadius.circular(BrandColors.radiusPill),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 const Icon(
-                  Icons.my_location_rounded,
-                  size: 15,
-                  color: Color(0xFF181C2E),
+                  CupertinoIcons.location_solid,
+                  size: 14,
+                  color: BrandColors.primaryAction,
                 ),
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(
-                    'Live Radar: Auto-mapped to $currentCity coordinates',
+                    'Live Radar: Will geocode $currentCity on save',
                     style: const TextStyle(
+                      fontFamily: BrandTypography.fontFamily,
                       fontSize: 12,
-                      color: Color(0xFF495057),
-                      fontWeight: FontWeight.w500,
+                      color: BrandColors.primaryAction,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
@@ -218,24 +216,16 @@ class OnboardingLocationStep extends StatelessWidget {
             ),
           ),
         const SizedBox(height: 24),
-        const Text(
+        Text(
           'Maximum Travel Radius',
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: Color(0xFF1E232A),
-          ),
+          style: BrandTypography.fieldLabel(color: BrandColors.textPrimary),
         ),
         const SizedBox(height: 4),
-        const Text(
+        Text(
           'Emergency requests outside this radius will not disturb you.',
-          style: TextStyle(
-            fontSize: 12,
-            color: Color(0xFF757575),
-          ),
+          style: BrandTypography.caption(color: BrandColors.textSecondary),
         ),
         const SizedBox(height: 12),
-        // Pill chips matching Bathrooms: 1+ Bath, 2+ Bath from Screenshot 2
         Wrap(
           spacing: 10,
           runSpacing: 10,
@@ -247,15 +237,19 @@ class OnboardingLocationStep extends StatelessWidget {
                 duration: const Duration(milliseconds: 150),
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 11),
                 decoration: BoxDecoration(
-                  color: isSel ? const Color(0xFF181C2E) : const Color(0xFFF1F3F5),
-                  borderRadius: BorderRadius.circular(999),
+                  color: isSel ? BrandColors.primaryAction : BrandColors.background,
+                  borderRadius: BorderRadius.circular(BrandColors.radiusPill),
+                  border: Border.all(
+                    color: isSel ? BrandColors.primaryAction : BrandColors.borderSubtle,
+                  ),
                 ),
                 child: Text(
                   '$km KM',
                   style: TextStyle(
+                    fontFamily: BrandTypography.fontFamily,
                     fontSize: 13,
-                    fontWeight: isSel ? FontWeight.bold : FontWeight.w500,
-                    color: isSel ? Colors.white : const Color(0xFF495057),
+                    fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
+                    color: isSel ? Colors.white : BrandColors.textPrimary,
                   ),
                 ),
               ),

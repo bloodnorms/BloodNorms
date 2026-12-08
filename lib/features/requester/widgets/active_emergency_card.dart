@@ -3,6 +3,7 @@
 // Clean, minimal active emergency search card with live tracking CTA
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -116,7 +117,7 @@ class ActiveEmergencyCard extends StatelessWidget {
                 flex: 2,
                 child: AppPillButton(
                   label: 'View Live Map',
-                  icon: Icons.radar_rounded,
+                  icon: CupertinoIcons.dot_radiowaves_left_right,
                   variant: AppPillButtonVariant.primary,
                   onPressed: () => context.push('/live/$id'),
                 ),

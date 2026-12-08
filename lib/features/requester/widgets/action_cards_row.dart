@@ -3,11 +3,12 @@
 // Side-by-side cards: "Become a Donor" & "Find Blood Camps"
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
+import '../../donor/services/donor_auth_service.dart';
 
 class ActionCardsRow extends StatelessWidget {
   const ActionCardsRow({super.key});
@@ -16,21 +17,19 @@ class ActionCardsRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        // Left Card: Become a Donor
+        // Left Card: Donor Portal / Become a Donor
         Expanded(
           child: Material(
             color: Colors.transparent,
             child: InkWell(
               borderRadius: BorderRadius.circular(BrandColors.radiusCard),
               onTap: () async {
-                final prefs = await SharedPreferences.getInstance();
-                final dId = prefs.getString('current_donor_id');
-                if (context.mounted) {
-                  if (dId != null && dId.isNotEmpty) {
-                    context.push('/donor');
-                  } else {
-                    context.push('/donor/onboarding');
-                  }
+                final isAuthed = await DonorAuthService.isAuthenticated();
+                if (!context.mounted) return;
+                if (isAuthed) {
+                  context.push('/donor');
+                } else {
+                  context.push('/donor/login');
                 }
               },
               child: Container(
@@ -39,6 +38,7 @@ class ActionCardsRow extends StatelessWidget {
                   color: BrandColors.background,
                   borderRadius: BorderRadius.circular(BrandColors.radiusCard),
                   border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+                  boxShadow: BrandColors.shadowSubtle,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -47,18 +47,19 @@ class ActionCardsRow extends StatelessWidget {
                       width: 40,
                       height: 40,
                       decoration: BoxDecoration(
-                        color: BrandColors.statusErrorTint,
+                        color: BrandColors.primaryTint,
                         borderRadius: BorderRadius.circular(BrandColors.radiusPill),
+                        border: Border.all(color: BrandColors.primaryBorderTint),
                       ),
                       child: const Icon(
-                        Icons.favorite_outline_rounded,
-                        color: BrandColors.statusError,
+                        CupertinoIcons.heart_fill,
+                        color: BrandColors.primaryAction,
                         size: 20,
                       ),
                     ),
                     const SizedBox(height: 12),
                     const Text(
-                      'Become a\nDonor',
+                      'Donor\nPortal',
                       style: TextStyle(
                         fontFamily: BrandTypography.fontFamily,
                         fontSize: 16,
@@ -69,7 +70,7 @@ class ActionCardsRow extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                     const Text(
-                      'Get matched to nearby requests',
+                      'Sign in with OTP or register',
                       style: TextStyle(
                         fontFamily: BrandTypography.fontFamily,
                         fontSize: 11.5,
@@ -98,6 +99,7 @@ class ActionCardsRow extends StatelessWidget {
                   color: BrandColors.background,
                   borderRadius: BorderRadius.circular(BrandColors.radiusCard),
                   border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+                  boxShadow: BrandColors.shadowSubtle,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -106,12 +108,15 @@ class ActionCardsRow extends StatelessWidget {
                       width: 40,
                       height: 40,
                       decoration: BoxDecoration(
-                        color: BrandColors.accentTint,
+                        color: BrandColors.iosBlueTint,
                         borderRadius: BorderRadius.circular(BrandColors.radiusPill),
+                        border: Border.all(
+                          color: BrandColors.iosBlue.withValues(alpha: 0.2),
+                        ),
                       ),
                       child: const Icon(
-                        Icons.location_on_outlined,
-                        color: BrandColors.accent,
+                        CupertinoIcons.location_solid,
+                        color: BrandColors.iosBlue,
                         size: 20,
                       ),
                     ),

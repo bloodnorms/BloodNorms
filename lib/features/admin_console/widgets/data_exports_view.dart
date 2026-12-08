@@ -3,10 +3,12 @@
 // Modern Minimal Privacy-Governed DPDP Data Exports Desk
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/services/supabase_service.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
+import '../../../shared/widgets/app_empty_state.dart';
 import '../../../shared/widgets/app_pill_button.dart';
 import 'data_export_result_dialog.dart';
 
@@ -30,11 +32,12 @@ class DataExportsView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: BrandColors.background,
         borderRadius: BorderRadius.circular(BrandColors.radiusCard),
         border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+        boxShadow: BrandColors.shadowSubtle,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -60,7 +63,7 @@ class DataExportsView extends StatelessWidget {
           const SizedBox(height: 16),
           AppPillButton(
             label: 'Generate masked donors CSV export',
-            icon: Icons.file_download_outlined,
+            icon: CupertinoIcons.arrow_down_doc_fill,
             variant: AppPillButtonVariant.primary,
             onPressed: () => _handleGenerateExport(context),
           ),
@@ -77,68 +80,102 @@ class DataExportsView extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          ...dataExports.map((e) => Container(
+          if (dataExports.isEmpty)
+            const AppEmptyState(
+              icon: CupertinoIcons.doc_text,
+              title: 'No exports generated yet',
+              description:
+                  'Audited CSV exports with SHA-256 watermarks will appear here once generated.',
+            )
+          else
+            ...dataExports.map((e) {
+              final rawHash =
+                  (e['watermark_hash'] ?? e['watermark_token'] ?? '')
+                      .toString();
+              final shortHash = rawHash.length > 10
+                  ? '${rawHash.substring(0, 10)}...'
+                  : (rawHash.isEmpty ? 'pending' : rawHash);
+              final statusRaw = (e['status'] ?? 'ready').toString().toLowerCase();
+              final isReady = statusRaw == 'ready' ||
+                  statusRaw == 'completed' ||
+                  statusRaw == 'generated';
+              final statusLabel = isReady
+                  ? 'Ready'
+                  : (statusRaw.isEmpty
+                      ? 'Pending'
+                      : '${statusRaw[0].toUpperCase()}${statusRaw.substring(1)}');
+
+              return Container(
                 margin: const EdgeInsets.only(bottom: 8),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 decoration: BoxDecoration(
                   color: BrandColors.surfaceSoft,
                   borderRadius: BorderRadius.circular(BrandColors.radiusCard),
                   border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
                 ),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: const BoxDecoration(
-                            color: BrandColors.accentTint,
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.table_chart_outlined,
-                            size: 16,
-                            color: BrandColors.accent,
-                          ),
-                        ),
-                        const SizedBox(width: 14),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              e['filename']?.toString() ?? 'export.csv',
-                              style: const TextStyle(
-                                fontFamily: BrandTypography.fontFamily,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 13,
-                                color: BrandColors.textPrimary,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'SHA-256: ${e['watermark_hash']?.toString().substring(0, 10)}...',
-                              style: const TextStyle(
-                                fontFamily: BrandTypography.fontFamily,
-                                fontSize: 11,
-                                color: BrandColors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: BrandColors.statusSuccessTint,
-                        borderRadius: BorderRadius.circular(BrandColors.radiusPill),
+                      padding: const EdgeInsets.all(8),
+                      decoration: const BoxDecoration(
+                        color: BrandColors.accentTint,
+                        shape: BoxShape.circle,
                       ),
-                      child: const Text(
-                        'Ready',
+                      child: const Icon(
+                        CupertinoIcons.table_fill,
+                        size: 16,
+                        color: BrandColors.accent,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            e['filename']?.toString() ?? 'export.csv',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontFamily: BrandTypography.fontFamily,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 13,
+                              color: BrandColors.textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'SHA-256: $shortHash',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontFamily: BrandTypography.fontFamily,
+                              fontSize: 11,
+                              color: BrandColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: isReady
+                            ? BrandColors.statusSuccessTint
+                            : BrandColors.statusWarningTint,
+                        borderRadius:
+                            BorderRadius.circular(BrandColors.radiusPill),
+                      ),
+                      child: Text(
+                        statusLabel,
                         style: TextStyle(
                           fontFamily: BrandTypography.fontFamily,
-                          color: BrandColors.statusSuccess,
+                          color: isReady
+                              ? BrandColors.statusSuccess
+                              : BrandColors.statusWarning,
                           fontWeight: FontWeight.w600,
                           fontSize: 11,
                         ),
@@ -146,7 +183,8 @@ class DataExportsView extends StatelessWidget {
                     ),
                   ],
                 ),
-              )),
+              );
+            }),
         ],
       ),
     );
@@ -155,7 +193,7 @@ class DataExportsView extends StatelessWidget {
   Future<void> _handleGenerateExport(BuildContext context) async {
     final res = await SupabaseService().createDataExport(
       entityType: 'donors',
-      tier: '2',
+      tier: 'tier_2_masked',
       format: 'csv',
       reason: 'Routine quarterly audit export for health authorities',
     );
@@ -186,6 +224,8 @@ class DataExportsView extends StatelessWidget {
           }
         } catch (e) {
           debugPrint('export live query error: $e');
+          onShowToast('Failed to query donors for export CSV.');
+          return;
         }
       }
       final csvContent = _buildSanitizedCsv(exportRows);
@@ -194,9 +234,14 @@ class DataExportsView extends StatelessWidget {
       showDataExportResultDialog(
         context: context,
         filename: res['filename']?.toString() ?? 'export.csv',
-        watermarkHash: res['watermark_hash']?.toString() ?? '',
+        watermarkHash: (res['watermark_hash'] ?? res['watermark_token'] ?? '')
+            .toString(),
         csvContent: csvContent,
         onShowToast: onShowToast,
+      );
+    } else {
+      onShowToast(
+        res['reason']?.toString() ?? 'Unable to generate audited CSV export.',
       );
     }
   }

@@ -3,6 +3,7 @@
 // Modern Minimal Four-Eyes Governance Approvals Queue View
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
@@ -22,11 +23,12 @@ class ApprovalsQueueView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: BrandColors.background,
         borderRadius: BorderRadius.circular(BrandColors.radiusCard),
         border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+        boxShadow: BrandColors.shadowSubtle,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -52,16 +54,18 @@ class ApprovalsQueueView extends StatelessWidget {
           const SizedBox(height: 16),
           if (approvalRequests.isEmpty)
             const AppEmptyState(
-              icon: Icons.verified_user_outlined,
+              icon: CupertinoIcons.checkmark_shield_fill,
               title: 'Queue is clear',
-              description: 'Zero pending approval requests. All governed operations are up to date.',
+              description:
+                  'Zero pending approval requests. All governed operations are up to date.',
             )
           else
             ...approvalRequests.map((a) {
               final id = a['id']?.toString() ?? '';
               final action = a['action_type'] ?? 'broadcast.mass';
               final reason = a['reason'] ?? 'Emergency mobilization';
-              final maker = a['maker_id'] ?? 'admin-01';
+              final maker = a['maker_id'] ?? 'admin';
+              final shortId = id.substring(0, id.length > 8 ? 8 : id.length);
 
               return Container(
                 margin: const EdgeInsets.only(bottom: 12),
@@ -71,14 +75,13 @@ class ApprovalsQueueView extends StatelessWidget {
                   borderRadius: BorderRadius.circular(BrandColors.radiusCard),
                   border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
                 ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final details = Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '$action (#${id.substring(0, id.length > 8 ? 8 : id.length)})',
+                          '$action (#$shortId)',
                           style: const TextStyle(
                             fontFamily: BrandTypography.fontFamily,
                             fontWeight: FontWeight.w600,
@@ -86,7 +89,7 @@ class ApprovalsQueueView extends StatelessWidget {
                             color: BrandColors.textPrimary,
                           ),
                         ),
-                        const SizedBox(height: 2),
+                        const SizedBox(height: 3),
                         Text(
                           'Requested by: $maker · Reason: $reason',
                           style: const TextStyle(
@@ -96,24 +99,43 @@ class ApprovalsQueueView extends StatelessWidget {
                           ),
                         ),
                       ],
-                    ),
-                    Row(
+                    );
+                    final actions = Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
                       children: [
                         AppPillButton(
-                          label: 'Approve request',
-                          icon: Icons.check_circle_outline_rounded,
+                          label: 'Approve',
+                          icon: CupertinoIcons.checkmark_circle_fill,
                           variant: AppPillButtonVariant.primary,
                           onPressed: () => onDecideApproval(id, true),
                         ),
-                        const SizedBox(width: 8),
                         AppPillButton(
                           label: 'Reject',
                           variant: AppPillButtonVariant.secondary,
                           onPressed: () => onDecideApproval(id, false),
                         ),
                       ],
-                    ),
-                  ],
+                    );
+
+                    if (constraints.maxWidth < 560) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          details,
+                          const SizedBox(height: 12),
+                          actions,
+                        ],
+                      );
+                    }
+                    return Row(
+                      children: [
+                        Expanded(child: details),
+                        const SizedBox(width: 12),
+                        actions,
+                      ],
+                    );
+                  },
                 ),
               );
             }),

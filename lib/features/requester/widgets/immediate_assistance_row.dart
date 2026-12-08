@@ -3,6 +3,7 @@
 // Immediate Assistance Channels: WhatsApp Assistant & Emergency Helpline Call
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
@@ -44,7 +45,7 @@ class ImmediateAssistanceRow extends StatelessWidget {
                         borderRadius: BorderRadius.circular(BrandColors.radiusPill),
                       ),
                       child: const Icon(
-                        Icons.chat_bubble_outline_rounded,
+                        CupertinoIcons.chat_bubble_2_fill,
                         color: BrandColors.statusSuccess,
                         size: 18,
                       ),
@@ -101,7 +102,7 @@ class ImmediateAssistanceRow extends StatelessWidget {
                         borderRadius: BorderRadius.circular(BrandColors.radiusPill),
                       ),
                       child: const Icon(
-                        Icons.phone_in_talk_outlined,
+                        CupertinoIcons.phone_fill,
                         color: BrandColors.statusError,
                         size: 18,
                       ),

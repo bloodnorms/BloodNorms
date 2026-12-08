@@ -3,10 +3,12 @@
 // Schedule Blood Drive Dialog for Blood Bank Console
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/services/supabase_service.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
+import '../../../shared/widgets/app_pill_button.dart';
 
 void showScheduleCampDialog({
   required BuildContext context,
@@ -14,32 +16,38 @@ void showScheduleCampDialog({
   required VoidCallback onCampUpdated,
   required void Function(String message) onShowToast,
 }) {
-  final titleCtrl = TextEditingController(text: 'Community Voluntary Blood Drive');
-  final venueCtrl = TextEditingController(text: 'Community Hall, Main Road');
-  final areaCtrl = TextEditingController(text: '');
+  final titleCtrl = TextEditingController();
+  final venueCtrl = TextEditingController();
+  final areaCtrl = TextEditingController();
   String selectedCity = 'Hyderabad';
   int capacity = 100;
   double radiusKm = 10.0;
+  bool isSaving = false;
+  String? errorMsg;
 
-  showDialog(
+  showDialog<void>(
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setDialogState) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        backgroundColor: BrandColors.background,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(BrandColors.radiusDialog)),
         title: Row(
           children: [
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: BrandColors.redTint,
+                color: BrandColors.primaryTint,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Icon(Icons.add_location_alt_rounded,
-                  color: BrandColors.red, size: 22),
+              child: const Icon(CupertinoIcons.location_fill,
+                  color: BrandColors.primaryAction, size: 20),
             ),
             const SizedBox(width: 10),
-            Text('Schedule Blood Drive',
-                style: BrandTypography.title3(color: BrandColors.textPrimary)),
+            Expanded(
+              child: Text('Schedule Blood Drive',
+                  style: BrandTypography.title3(color: BrandColors.textPrimary)),
+            ),
           ],
         ),
         content: SingleChildScrollView(
@@ -49,7 +57,10 @@ void showScheduleCampDialog({
               TextField(
                 controller: titleCtrl,
                 decoration: const InputDecoration(
-                    labelText: 'Camp Title', border: OutlineInputBorder()),
+                  labelText: 'Camp Title',
+                  hintText: 'e.g. Community Voluntary Blood Drive',
+                  border: OutlineInputBorder(),
+                ),
                 style: const TextStyle(
                     fontFamily: BrandTypography.fontFamily, fontSize: 13),
               ),
@@ -57,7 +68,10 @@ void showScheduleCampDialog({
               TextField(
                 controller: venueCtrl,
                 decoration: const InputDecoration(
-                    labelText: 'Venue / Hall Name', border: OutlineInputBorder()),
+                  labelText: 'Venue / Hall Name',
+                  hintText: 'e.g. Town Hall / College Auditorium',
+                  border: OutlineInputBorder(),
+                ),
                 style: const TextStyle(
                     fontFamily: BrandTypography.fontFamily, fontSize: 13),
               ),
@@ -93,7 +107,10 @@ void showScheduleCampDialog({
                     child: TextField(
                       controller: areaCtrl,
                       decoration: const InputDecoration(
-                          labelText: 'Locality / Area', border: OutlineInputBorder()),
+                        labelText: 'Locality / Area',
+                        hintText: 'e.g. Madhapur',
+                        border: OutlineInputBorder(),
+                      ),
                       style: const TextStyle(
                           fontFamily: BrandTypography.fontFamily, fontSize: 13),
                     ),
@@ -129,48 +146,84 @@ void showScheduleCampDialog({
                   ),
                 ],
               ),
+              if (errorMsg != null) ...[
+                const SizedBox(height: 10),
+                Text(
+                  errorMsg!,
+                  style: const TextStyle(
+                    fontFamily: BrandTypography.fontFamily,
+                    fontSize: 12,
+                    color: BrandColors.statusError,
+                  ),
+                ),
+              ],
             ],
           ),
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('CANCEL',
+            onPressed: isSaving ? null : () => Navigator.pop(ctx),
+            child: const Text('Cancel',
                 style: TextStyle(
                     fontFamily: BrandTypography.fontFamily,
                     color: BrandColors.textSecondary)),
           ),
-          ElevatedButton(
-            onPressed: () async {
-              Navigator.pop(ctx);
-              final startsAt =
-                  DateTime.now().add(const Duration(days: 3, hours: 9));
-              final endsAt = startsAt.add(const Duration(hours: 6));
+          AppPillButton(
+            label: 'Schedule Drive',
+            height: 40,
+            isLoading: isSaving,
+            variant: AppPillButtonVariant.primary,
+            onPressed: isSaving
+                ? null
+                : () async {
+                    final title = titleCtrl.text.trim();
+                    final venue = venueCtrl.text.trim();
+                    final area = areaCtrl.text.trim();
+                    if (title.length < 3 || venue.length < 2 || area.length < 2) {
+                      setDialogState(() {
+                        errorMsg = 'Enter valid title, venue, and locality.';
+                      });
+                      return;
+                    }
+                    setDialogState(() {
+                      isSaving = true;
+                      errorMsg = null;
+                    });
+                    final startsAt =
+                        DateTime.now().add(const Duration(days: 3, hours: 9));
+                    final endsAt = startsAt.add(const Duration(hours: 6));
 
-              await SupabaseService().createCamp(
-                bankId: selectedBankId,
-                title: titleCtrl.text.trim(),
-                venue: venueCtrl.text.trim(),
-                area: areaCtrl.text.trim(),
-                city: selectedCity,
-                startsAt: startsAt,
-                endsAt: endsAt,
-                capacity: capacity,
-                targetRadiusKm: radiusKm,
-              );
-
-              onCampUpdated();
-              onShowToast('Blood drive scheduled in $selectedCity!');
-            },
-            style: ElevatedButton.styleFrom(backgroundColor: BrandColors.red),
-            child: const Text('SCHEDULE DRIVE',
-                style: TextStyle(
-                    fontFamily: BrandTypography.fontFamily,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white)),
+                    final ok = await SupabaseService().createCamp(
+                      bankId: selectedBankId.isEmpty ? null : selectedBankId,
+                      title: title,
+                      venue: venue,
+                      area: area,
+                      city: selectedCity,
+                      startsAt: startsAt,
+                      endsAt: endsAt,
+                      capacity: capacity,
+                      targetRadiusKm: radiusKm,
+                    );
+                    if (!ctx.mounted) return;
+                    if (ok) {
+                      Navigator.pop(ctx);
+                      onCampUpdated();
+                      onShowToast('Blood drive scheduled in $selectedCity!');
+                    } else {
+                      setDialogState(() {
+                        isSaving = false;
+                        errorMsg =
+                            'Could not geocode "$area, $selectedCity" or save camp.';
+                      });
+                    }
+                  },
           ),
         ],
       ),
     ),
-  );
+  ).whenComplete(() {
+    titleCtrl.dispose();
+    venueCtrl.dispose();
+    areaCtrl.dispose();
+  });
 }

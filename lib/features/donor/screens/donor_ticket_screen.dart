@@ -5,13 +5,18 @@
 // ============================================================================
 
 import 'dart:async';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../../shared/constants/blood_groups.dart';
 import '../../../shared/services/supabase_service.dart';
 import '../../../shared/theme/brand_colors.dart';
+import '../../../shared/theme/brand_typography.dart';
+import '../../../shared/widgets/app_pill_button.dart';
 import '../../../shared/widgets/screen_header.dart';
 import '../../../shared/widgets/speech_bubble.dart';
+import '../services/donor_auth_service.dart';
 import '../widgets/donor_cancelled_banner.dart';
 import '../widgets/donor_pass_card.dart';
 import '../widgets/donor_ticket_actions.dart';
@@ -52,6 +57,7 @@ class _DonorTicketScreenState extends State<DonorTicketScreen> {
   late BloodGroup _bloodGroup;
   bool _isLoading = false;
   bool _isCancelled = false;
+  bool _unauthorizedOrMissing = false;
   String _cancelOutcome = '';
   StreamSubscription? _requestSub;
 
@@ -97,31 +103,52 @@ class _DonorTicketScreenState extends State<DonorTicketScreen> {
 
     setState(() => _isLoading = true);
     try {
+      final isAuthed = await DonorAuthService.isAuthenticated();
+      final prefs = await SharedPreferences.getInstance();
+      final currentDonorId = prefs.getString(DonorAuthService.kDonorIdKey)?.trim() ?? '';
+
+      if (!isAuthed || currentDonorId.isEmpty) {
+        if (mounted) {
+          setState(() {
+            _unauthorizedOrMissing = true;
+            _isLoading = false;
+          });
+        }
+        return;
+      }
+
+      // Security: Never fall back to .limit(1) across other donors' request_contacts (prevents IDOR).
+      final contact = await client
+          .from('request_contacts')
+          .select()
+          .eq('request_id', reqId)
+          .eq('donor_id', currentDonorId)
+          .maybeSingle();
+
+      if (contact == null) {
+        if (mounted) {
+          setState(() {
+            _unauthorizedOrMissing = true;
+            _isLoading = false;
+          });
+        }
+        return;
+      }
+
       final req = await client.from('requests').select().eq('id', reqId).maybeSingle();
       if (req != null) {
-        final prefs = await SharedPreferences.getInstance();
-        final currentDonorId = prefs.getString('current_donor_id');
-
-        var contact = currentDonorId != null
-            ? await client.from('request_contacts').select().eq('request_id', reqId).eq('donor_id', currentDonorId).maybeSingle()
-            : null;
-
-        contact ??= await client.from('request_contacts').select().eq('request_id', reqId).limit(1).maybeSingle();
-
-        String code = _donationCode;
-        if (contact != null && contact['donation_code'] != null) {
-          code = contact['donation_code'].toString();
-        }
-
-        final bgStr = req['blood_group']?.toString() ?? 'B+';
-        final parsedBg = BloodGroup.fromString(bgStr) ?? BloodGroup.bPositive;
+        final code = contact['donation_code']?.toString() ?? _donationCode;
+        final bgStr = req['blood_group']?.toString() ?? _bloodGroup.label;
+        final parsedBg = BloodGroup.fromString(bgStr) ?? _bloodGroup;
         final status = req['status']?.toString();
 
         if (mounted) {
           setState(() {
+            _unauthorizedOrMissing = false;
             _donationCode = code;
             _hospitalName = req['hospital_name']?.toString() ?? _hospitalName;
             _hospitalArea = req['hospital_area']?.toString() ?? _hospitalArea;
+            _wardDetail = (req['ward'] ?? req['notes'] ?? _wardDetail).toString();
             _requesterName = req['requester_name']?.toString() ?? _requesterName;
             _requesterPhone = req['requester_phone']?.toString() ?? _requesterPhone;
             _bloodGroup = parsedBg;
@@ -150,40 +177,83 @@ class _DonorTicketScreenState extends State<DonorTicketScreen> {
       body: SafeArea(
         child: _isLoading
             ? const Center(child: CircularProgressIndicator(color: BrandColors.primaryAction))
-            : ListView(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-                children: [
-                  if (_isCancelled)
-                    DonorCancelledBanner(outcomeReason: _cancelOutcome)
-                  else ...[
-                    const SpeechBubble(
-                      emoji: '🎫',
-                      text: 'Show this 6-digit code at the hospital blood bank counter. The staff will verify and accept your donation.',
+            : _unauthorizedOrMissing
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Container(
+                        padding: const EdgeInsets.all(22),
+                        decoration: BoxDecoration(
+                          color: BrandColors.background,
+                          borderRadius: BorderRadius.circular(BrandColors.radiusCard),
+                          border: Border.all(color: BrandColors.borderSubtle),
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              CupertinoIcons.lock_shield,
+                              size: 44,
+                              color: BrandColors.primaryAction,
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              'Donation Pass Unavailable',
+                              style: BrandTypography.title(color: BrandColors.textPrimary),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              'Sign in with your donor OTP or accept an emergency alert first to view your personal pass code.',
+                              style: BrandTypography.body(color: BrandColors.textSecondary),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 18),
+                            AppPillButton(
+                              label: 'Sign In to Donor Portal',
+                              icon: CupertinoIcons.lock_open,
+                              isFullWidth: true,
+                              onPressed: () => context.go('/donor/login'),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                    const SizedBox(height: 20),
-                  ],
-                  DonorPassCard(
-                    donationCode: _donationCode,
-                    hospitalName: _hospitalName,
-                    hospitalArea: _hospitalArea,
-                    wardDetail: _wardDetail,
-                    requesterName: _requesterName,
-                    requesterPhone: _requesterPhone,
-                    bloodGroup: _bloodGroup,
-                    isCancelled: _isCancelled,
+                  )
+                : ListView(
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                    children: [
+                      if (_isCancelled)
+                        DonorCancelledBanner(outcomeReason: _cancelOutcome)
+                      else ...[
+                        const SpeechBubble(
+                          icon: CupertinoIcons.ticket_fill,
+                          text: 'Show this 6-digit code at the hospital blood bank counter. The staff will verify and accept your donation.',
+                        ),
+                        const SizedBox(height: 20),
+                      ],
+                      DonorPassCard(
+                        donationCode: _donationCode,
+                        hospitalName: _hospitalName,
+                        hospitalArea: _hospitalArea,
+                        wardDetail: _wardDetail,
+                        requesterName: _requesterName,
+                        requesterPhone: _requesterPhone,
+                        bloodGroup: _bloodGroup,
+                        isCancelled: _isCancelled,
+                      ),
+                      const SizedBox(height: 20),
+                      DonorTicketActions(
+                        isCancelled: _isCancelled,
+                        hospitalName: _hospitalName,
+                        hospitalArea: _hospitalArea,
+                        requesterPhone: _requesterPhone,
+                        donationCode: _donationCode,
+                        bloodGroup: _bloodGroup,
+                      ),
+                      const SizedBox(height: 24),
+                    ],
                   ),
-                  const SizedBox(height: 20),
-                  DonorTicketActions(
-                    isCancelled: _isCancelled,
-                    hospitalName: _hospitalName,
-                    hospitalArea: _hospitalArea,
-                    requesterPhone: _requesterPhone,
-                    donationCode: _donationCode,
-                    bloodGroup: _bloodGroup,
-                  ),
-                  const SizedBox(height: 24),
-                ],
-              ),
       ),
     );
   }

@@ -3,6 +3,7 @@
 // Card component displaying blood bank stock, distance, trust score, and call CTA
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/models/blood_bank_model.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -79,7 +80,7 @@ class BankInventoryCard extends StatelessWidget {
                     border: Border.all(color: BrandColors.borderSubtle),
                   ),
                   child: const Icon(
-                    Icons.local_hospital_outlined,
+                    CupertinoIcons.plus_circle,
                     color: BrandColors.statusError,
                     size: 26,
                   ),
@@ -123,7 +124,7 @@ class BankInventoryCard extends StatelessWidget {
             const SizedBox(height: 12),
             AppPillButton(
               label: 'Call Blood Bank (${bank.phone})',
-              icon: Icons.phone_outlined,
+              icon: CupertinoIcons.phone,
               height: 40,
               variant: AppPillButtonVariant.secondary,
               isFullWidth: true,

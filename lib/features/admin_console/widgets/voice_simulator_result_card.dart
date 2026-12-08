@@ -3,6 +3,7 @@
 // Result card for voice simulator extraction evaluation and star rating
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
@@ -85,7 +86,7 @@ class VoiceSimulatorResultCard extends StatelessWidget {
                     child: Padding(
                       padding: const EdgeInsets.all(4),
                       child: Icon(
-                        Icons.star_rounded,
+                        CupertinoIcons.star_fill,
                         color: star <= humanRating
                             ? BrandColors.statusWarning
                             : BrandColors.borderStrong,

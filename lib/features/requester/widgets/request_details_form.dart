@@ -3,7 +3,9 @@
 // Form inputs for hospital, patient name, contact number, and note
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
 import '../../../shared/widgets/app_text_field.dart';
@@ -39,7 +41,8 @@ class RequestDetailsForm extends StatelessWidget {
           label: 'Hospital Name',
           controller: hospitalController,
           hintText: 'e.g., Apollo Hospital or City General Hospital',
-          prefixIcon: Icons.local_hospital_outlined,
+          prefixIcon: CupertinoIcons.plus_circle,
+          inputFormatters: [LengthLimitingTextInputFormatter(120)],
         ),
         if (nearbyHospitals.isNotEmpty) ...[
           const SizedBox(height: 8),
@@ -79,16 +82,18 @@ class RequestDetailsForm extends StatelessWidget {
         AppTextField(
           label: 'Patient First Name',
           controller: patientController,
-          hintText: 'e.g., Suresh',
-          prefixIcon: Icons.person_outline_rounded,
+          hintText: 'Patient name',
+          prefixIcon: CupertinoIcons.person,
+          inputFormatters: [LengthLimitingTextInputFormatter(80)],
         ),
         const SizedBox(height: 20),
         AppTextField(
           label: 'Your Mobile Number',
           controller: phoneController,
           keyboardType: TextInputType.phone,
-          hintText: '+91 98480 12345',
-          prefixIcon: Icons.phone_outlined,
+          hintText: '10-digit mobile number',
+          prefixIcon: CupertinoIcons.phone,
+          inputFormatters: [LengthLimitingTextInputFormatter(16)],
         ),
         const SizedBox(height: 24),
         Container(
@@ -125,9 +130,9 @@ class RequestDetailsForm extends StatelessWidget {
                   ],
                 ),
               ),
-              Switch(
+              Switch.adaptive(
                 value: allowCompatible,
-                activeThumbColor: BrandColors.primaryAction,
+                activeTrackColor: BrandColors.primaryAction,
                 onChanged: onToggleCompatible,
               ),
             ],
@@ -137,8 +142,9 @@ class RequestDetailsForm extends StatelessWidget {
         AppTextField(
           label: 'Optional Note for Donors',
           controller: noteController,
-          hintText: 'e.g., Surgery scheduled for tomorrow 9 AM',
+          hintText: 'e.g., Ward number or surgery schedule',
           maxLines: 2,
+          inputFormatters: [LengthLimitingTextInputFormatter(240)],
         ),
       ],
     );

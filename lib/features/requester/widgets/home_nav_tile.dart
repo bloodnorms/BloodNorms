@@ -3,8 +3,10 @@
 // Interactive navigation list item for drawer with icon, title, subtitle & arrow
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
 
 class HomeNavTile extends StatelessWidget {
@@ -37,10 +39,11 @@ class HomeNavTile extends StatelessWidget {
               width: 36,
               height: 36,
               decoration: BoxDecoration(
-                color: const Color(0xFFF4F5F7),
+                color: BrandColors.primaryTint,
                 borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: BrandColors.primaryBorderTint),
               ),
-              child: Icon(icon, color: const Color(0xFFE52E2E), size: 18),
+              child: Icon(icon, color: BrandColors.primaryAction, size: 18),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -52,8 +55,8 @@ class HomeNavTile extends StatelessWidget {
                     style: const TextStyle(
                       fontFamily: BrandTypography.fontFamily,
                       fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF111827),
+                      fontWeight: FontWeight.w600,
+                      color: BrandColors.textPrimary,
                     ),
                   ),
                   Text(
@@ -62,16 +65,16 @@ class HomeNavTile extends StatelessWidget {
                       fontFamily: BrandTypography.fontFamily,
                       fontSize: 11.5,
                       fontWeight: FontWeight.normal,
-                      color: Color(0xFF6B7280),
+                      color: BrandColors.textSecondary,
                     ),
                   ),
                 ],
               ),
             ),
             const Icon(
-              Icons.arrow_forward_ios_rounded,
-              size: 12,
-              color: Color(0xFF9CA3AF),
+              CupertinoIcons.chevron_right,
+              size: 14,
+              color: BrandColors.textMuted,
             ),
           ],
         ),

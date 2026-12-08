@@ -3,6 +3,7 @@
 // Scrollable Navigation Tree Composed of Direct Items and Category Tiles
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'admin_sidebar_category_tile.dart';
 import 'admin_sidebar_direct_group.dart';
@@ -39,7 +40,7 @@ class AdminSidebarNavigationTree extends StatelessWidget {
         AdminSidebarCategoryTile(
           categoryId: 'broadcast',
           categoryTitle: 'Broadcast Center',
-          categoryIcon: Icons.campaign_rounded,
+          categoryIcon: CupertinoIcons.speaker_2_fill,
           activePage: activePage,
           isExpanded: expandedCategories.contains('broadcast'),
           isCompact: isSidebarCompact,
@@ -55,7 +56,7 @@ class AdminSidebarNavigationTree extends StatelessWidget {
         AdminSidebarCategoryTile(
           categoryId: 'voice',
           categoryTitle: 'AI Voice Studio',
-          categoryIcon: Icons.record_voice_over_rounded,
+          categoryIcon: CupertinoIcons.mic_fill,
           badge: 'AI',
           badgeColor: const Color(0xFF9333EA),
           activePage: activePage,
@@ -73,7 +74,7 @@ class AdminSidebarNavigationTree extends StatelessWidget {
         AdminSidebarCategoryTile(
           categoryId: 'whatsapp',
           categoryTitle: 'WhatsApp Comms Hub',
-          categoryIcon: Icons.chat_bubble_rounded,
+          categoryIcon: CupertinoIcons.chat_bubble_fill,
           badge: 'INR',
           badgeColor: const Color(0xFF16A34A),
           activePage: activePage,
@@ -91,7 +92,7 @@ class AdminSidebarNavigationTree extends StatelessWidget {
         AdminSidebarCategoryTile(
           categoryId: 'camps',
           categoryTitle: 'Blood Camps & Drives',
-          categoryIcon: Icons.event_available_rounded,
+          categoryIcon: CupertinoIcons.calendar_today,
           badge: 'DRIVES',
           badgeColor: const Color(0xFF2563EB),
           activePage: activePage,
@@ -108,7 +109,7 @@ class AdminSidebarNavigationTree extends StatelessWidget {
         AdminSidebarCategoryTile(
           categoryId: 'banks',
           categoryTitle: 'Blood Centers & Stock',
-          categoryIcon: Icons.local_hospital_rounded,
+          categoryIcon: CupertinoIcons.plus_circle_fill,
           activePage: activePage,
           isExpanded: expandedCategories.contains('banks'),
           isCompact: isSidebarCompact,
@@ -123,7 +124,7 @@ class AdminSidebarNavigationTree extends StatelessWidget {
         AdminSidebarCategoryTile(
           categoryId: 'donors',
           categoryTitle: 'Donors Registry',
-          categoryIcon: Icons.people_rounded,
+          categoryIcon: CupertinoIcons.person_2_fill,
           badge: '450',
           badgeColor: const Color(0xFF7C3AED),
           activePage: activePage,
@@ -140,7 +141,7 @@ class AdminSidebarNavigationTree extends StatelessWidget {
         AdminSidebarCategoryTile(
           categoryId: 'shield',
           categoryTitle: 'Hospitals & Shield',
-          categoryIcon: Icons.shield_rounded,
+          categoryIcon: CupertinoIcons.shield_lefthalf_fill,
           badge: 'FRAUD',
           badgeColor: const Color(0xFFE11D48),
           activePage: activePage,
@@ -158,7 +159,7 @@ class AdminSidebarNavigationTree extends StatelessWidget {
         AdminSidebarCategoryTile(
           categoryId: 'governance',
           categoryTitle: 'Governance & Desk',
-          categoryIcon: Icons.rule_folder_rounded,
+          categoryIcon: CupertinoIcons.folder_fill,
           badge: '2-EYE',
           badgeColor: const Color(0xFFD97706),
           activePage: activePage,
@@ -176,7 +177,7 @@ class AdminSidebarNavigationTree extends StatelessWidget {
         AdminSidebarCategoryTile(
           categoryId: 'settings',
           categoryTitle: 'Platform Settings',
-          categoryIcon: Icons.settings_rounded,
+          categoryIcon: CupertinoIcons.gear_alt_fill,
           activePage: activePage,
           isExpanded: expandedCategories.contains('settings'),
           isCompact: isSidebarCompact,

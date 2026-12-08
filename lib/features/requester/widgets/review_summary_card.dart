@@ -3,6 +3,7 @@
 // Summary card presenting emergency request parameters and clinical safety notice
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
@@ -122,7 +123,7 @@ class ReviewSummaryCard extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.shield_outlined, size: 20, color: BrandColors.statusError),
+              const Icon(CupertinoIcons.shield_lefthalf_fill, size: 20, color: BrandColors.statusError),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(

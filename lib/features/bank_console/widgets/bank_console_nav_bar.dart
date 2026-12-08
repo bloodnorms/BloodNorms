@@ -3,7 +3,7 @@
 // Bottom navigation bar for the Bank Staff Console
 // ============================================================================
 
-import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import '../../../shared/widgets/app_nav_bar.dart';
 
 class BankConsoleNavBar extends StatelessWidget {
@@ -22,11 +22,31 @@ class BankConsoleNavBar extends StatelessWidget {
       currentIndex: currentTab,
       onTap: onTabSelected,
       items: const [
-        NavItem(icon: Icons.water_drop_rounded, label: 'Stock'),
-        NavItem(icon: Icons.check_circle_rounded, label: 'Confirm'),
-        NavItem(icon: Icons.people_rounded, label: 'Expected'),
-        NavItem(icon: Icons.calendar_month_rounded, label: 'Camps'),
-        NavItem(icon: Icons.more_horiz_rounded, label: 'More'),
+        NavItem(
+          icon: CupertinoIcons.drop,
+          activeIcon: CupertinoIcons.drop_fill,
+          label: 'Stock',
+        ),
+        NavItem(
+          icon: CupertinoIcons.checkmark_seal,
+          activeIcon: CupertinoIcons.checkmark_seal_fill,
+          label: 'Confirm',
+        ),
+        NavItem(
+          icon: CupertinoIcons.person_2,
+          activeIcon: CupertinoIcons.person_2_fill,
+          label: 'Expected',
+        ),
+        NavItem(
+          icon: CupertinoIcons.calendar,
+          activeIcon: CupertinoIcons.calendar_today,
+          label: 'Camps',
+        ),
+        NavItem(
+          icon: CupertinoIcons.ellipsis_circle,
+          activeIcon: CupertinoIcons.ellipsis_circle_fill,
+          label: 'More',
+        ),
       ],
     );
   }

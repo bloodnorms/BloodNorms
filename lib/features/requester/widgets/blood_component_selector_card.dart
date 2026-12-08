@@ -3,6 +3,7 @@
 // Interactive card triggering blood component bottom sheet picker
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../../../shared/constants/blood_groups.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -45,7 +46,7 @@ class BloodComponentSelectorCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(BrandColors.radiusPill),
                     ),
                     child: const Icon(
-                      Icons.water_drop_outlined,
+                      CupertinoIcons.drop,
                       size: 20,
                       color: BrandColors.statusError,
                     ),
@@ -63,7 +64,7 @@ class BloodComponentSelectorCard extends StatelessWidget {
                 ],
               ),
               const Icon(
-                Icons.keyboard_arrow_down_rounded,
+                CupertinoIcons.chevron_down,
                 size: 24,
                 color: BrandColors.textSecondary,
               ),

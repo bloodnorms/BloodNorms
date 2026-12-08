@@ -3,11 +3,13 @@
 // Modern Minimal Live Dispatch Test Bench Card for Meta WhatsApp Cloud API
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/services/messaging_service.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
 import '../../../shared/widgets/app_pill_button.dart';
+import '../../donor/services/donor_auth_service.dart';
 import 'whatsapp_dispatch_feedback.dart';
 
 export 'whatsapp_dispatch_feedback.dart';
@@ -35,6 +37,15 @@ class _WhatsAppDispatcherCardState extends State<WhatsAppDispatcherCard> {
   String? _waLastMessageId;
   String? _waLastErrorDetails;
 
+  String? _validatedPhone() {
+    final normalized =
+        DonorAuthService.normalizeIndianPhone(widget.testPhoneController.text);
+    if (normalized == null) {
+      widget.onShowToast('Enter a valid 10-digit Indian WhatsApp number.');
+    }
+    return normalized;
+  }
+
   void _startSending() {
     setState(() {
       _isWaSending = true;
@@ -44,6 +55,7 @@ class _WhatsAppDispatcherCardState extends State<WhatsAppDispatcherCard> {
   }
 
   void _finishSending(WhatsAppDispatchResult res) {
+    if (!mounted) return;
     setState(() {
       _isWaSending = false;
       _waLastDispatchSuccess = res.success;
@@ -56,11 +68,12 @@ class _WhatsAppDispatcherCardState extends State<WhatsAppDispatcherCard> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: BrandColors.background,
         borderRadius: BorderRadius.circular(BrandColors.radiusCard),
         border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+        boxShadow: BrandColors.shadowSubtle,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -84,30 +97,41 @@ class _WhatsAppDispatcherCardState extends State<WhatsAppDispatcherCard> {
             ),
           ),
           const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                flex: 2,
-                child: TextField(
-                  controller: widget.testPhoneController,
-                  decoration: const InputDecoration(
-                    labelText: 'Recipient phone',
-                    hintText: '+91 90524 93747',
-                    prefixIcon: Icon(Icons.phone_iphone_rounded, size: 18),
-                  ),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final phoneField = TextField(
+                controller: widget.testPhoneController,
+                keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(
+                  labelText: 'Recipient phone',
+                  hintText: '+91 98XXXXXXXX',
+                  prefixIcon:
+                      Icon(CupertinoIcons.device_phone_portrait, size: 18),
                 ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                flex: 3,
-                child: TextField(
-                  controller: widget.customTextController,
-                  decoration: const InputDecoration(
-                    labelText: 'Custom alert message',
-                  ),
+              );
+              final textField = TextField(
+                controller: widget.customTextController,
+                decoration: const InputDecoration(
+                  labelText: 'Custom alert message',
                 ),
-              ),
-            ],
+              );
+              if (constraints.maxWidth < 520) {
+                return Column(
+                  children: [
+                    phoneField,
+                    const SizedBox(height: 12),
+                    textField,
+                  ],
+                );
+              }
+              return Row(
+                children: [
+                  Expanded(flex: 2, child: phoneField),
+                  const SizedBox(width: 14),
+                  Expanded(flex: 3, child: textField),
+                ],
+              );
+            },
           ),
           const SizedBox(height: 16),
           Wrap(
@@ -116,20 +140,20 @@ class _WhatsAppDispatcherCardState extends State<WhatsAppDispatcherCard> {
             children: [
               AppPillButton(
                 label: 'Send "hello_world" template',
-                icon: Icons.send_rounded,
+                icon: CupertinoIcons.paperplane_fill,
                 variant: AppPillButtonVariant.primary,
                 isLoading: _isWaSending,
                 onPressed: _isWaSending ? null : _sendHelloWorldTemplate,
               ),
               AppPillButton(
                 label: 'Send urgent blood alert',
-                icon: Icons.emergency_outlined,
+                icon: CupertinoIcons.exclamationmark_triangle_fill,
                 variant: AppPillButtonVariant.secondary,
                 onPressed: _isWaSending ? null : _sendUrgentAlert,
               ),
               AppPillButton(
                 label: 'Send custom message',
-                icon: Icons.chat_bubble_outline_rounded,
+                icon: CupertinoIcons.chat_bubble_text_fill,
                 variant: AppPillButtonVariant.tonal,
                 onPressed: _isWaSending ? null : _sendCustomMessage,
               ),
@@ -148,9 +172,11 @@ class _WhatsAppDispatcherCardState extends State<WhatsAppDispatcherCard> {
   }
 
   Future<void> _sendHelloWorldTemplate() async {
+    final phone = _validatedPhone();
+    if (phone == null) return;
     _startSending();
     final res = await WhatsAppService().sendTemplateMessage(
-      toPhone: widget.testPhoneController.text,
+      toPhone: phone,
       templateName: 'hello_world',
       languageCode: 'en_US',
     );
@@ -163,20 +189,29 @@ class _WhatsAppDispatcherCardState extends State<WhatsAppDispatcherCard> {
   }
 
   Future<void> _sendUrgentAlert() async {
+    final phone = _validatedPhone();
+    if (phone == null) return;
     _startSending();
     final res = await WhatsAppService().sendTextMessage(
-      toPhone: widget.testPhoneController.text,
+      toPhone: phone,
       bodyText:
-          '🚨 URGENT BLOOD ALERT: 2 Units of O+ required at City General Hospital. Can you donate today to save a life? Reply YES to confirm.',
+          'URGENT BLOOD ALERT: 2 Units required at Partner Hospital. Can you donate today to save a life? Reply YES to confirm.',
     );
     _finishSending(res);
   }
 
   Future<void> _sendCustomMessage() async {
+    final phone = _validatedPhone();
+    if (phone == null) return;
+    final text = widget.customTextController.text.trim();
+    if (text.isEmpty) {
+      widget.onShowToast('Enter a custom message first.');
+      return;
+    }
     _startSending();
     final res = await WhatsAppService().sendTextMessage(
-      toPhone: widget.testPhoneController.text,
-      bodyText: widget.customTextController.text,
+      toPhone: phone,
+      bodyText: text,
     );
     _finishSending(res);
   }

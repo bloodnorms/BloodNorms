@@ -42,7 +42,7 @@ class _AppStatCardState extends State<AppStatCard> {
   @override
   Widget build(BuildContext context) {
     final effectiveIconColor = widget.iconColor ?? BrandColors.primaryAction;
-    final effectiveIconBg = widget.iconBgColor ?? BrandColors.surfaceMuted;
+    final effectiveIconBg = widget.iconBgColor ?? BrandColors.primaryTint;
     final displaySubtitle = widget.subtitle ?? widget.trendText;
 
     return MouseRegion(
@@ -54,7 +54,7 @@ class _AppStatCardState extends State<AppStatCard> {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),
           transform: Matrix4.translationValues(0, _isHovered && widget.onTap != null ? -2 : 0, 0),
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
             color: BrandColors.background,
             borderRadius: BorderRadius.circular(BrandColors.radiusCard),
@@ -62,7 +62,9 @@ class _AppStatCardState extends State<AppStatCard> {
               color: _isHovered ? BrandColors.borderStrong : BrandColors.borderSubtle,
               width: 1.0,
             ),
-            boxShadow: _isHovered && widget.onTap != null ? BrandColors.shadowCardHover : null,
+            boxShadow: _isHovered && widget.onTap != null
+                ? BrandColors.shadowFloating
+                : BrandColors.shadowSubtle,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -81,25 +83,22 @@ class _AppStatCardState extends State<AppStatCard> {
                   ),
                   if (widget.icon != null)
                     Container(
-                      width: 32,
-                      height: 32,
+                      width: 34,
+                      height: 34,
                       decoration: BoxDecoration(
                         color: effectiveIconBg,
                         shape: BoxShape.circle,
                       ),
-                      child: Icon(widget.icon, size: 16, color: effectiveIconColor),
+                      child: Icon(widget.icon, size: 17, color: effectiveIconColor),
                     ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               Text(
                 widget.value,
-                style: const TextStyle(
-                  fontFamily: BrandTypography.fontFamily,
-                  fontSize: 28,
-                  fontWeight: FontWeight.w600,
+                style: BrandTypography.metric(
                   color: BrandColors.textPrimary,
-                  height: 1.2,
+                  fontSize: 26,
                 ),
               ),
               if (displaySubtitle != null) ...[

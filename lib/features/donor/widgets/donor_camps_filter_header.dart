@@ -3,6 +3,7 @@
 // Region filter, radius stepper, and travel status banner for donation camps
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
@@ -40,7 +41,7 @@ class DonorCampsFilterHeader extends StatelessWidget {
             ),
             child: const Row(
               children: [
-                Icon(Icons.flight_takeoff_rounded, color: Color(0xFFB45309), size: 20),
+                Icon(CupertinoIcons.airplane, color: Color(0xFFB45309), size: 20),
                 SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -74,7 +75,7 @@ class DonorCampsFilterHeader extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const Icon(Icons.location_on_rounded, color: BrandColors.primaryDark, size: 20),
+                  const Icon(CupertinoIcons.location_solid, color: BrandColors.primaryDark, size: 20),
                   const SizedBox(width: 10),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -114,7 +115,7 @@ class DonorCampsFilterHeader extends StatelessWidget {
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.swap_horiz_rounded, size: 16, color: BrandColors.textPrimary),
+                      Icon(CupertinoIcons.arrow_right_arrow_left, size: 16, color: BrandColors.textPrimary),
                       SizedBox(width: 4),
                       Text(
                         'Change City',

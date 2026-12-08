@@ -3,11 +3,15 @@
 // Agreed donors list matching reference with counter pill & waiting dots
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/services/supabase_service.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
+import '../../../shared/widgets/app_pill_button.dart';
+import 'live_tracking_code_sheet.dart';
 import 'live_tracking_donor_card.dart';
+import 'live_tracking_empty_card.dart';
 
 class LiveTrackingDonorsSection extends StatelessWidget {
   final bool isLoading;
@@ -44,22 +48,21 @@ class LiveTrackingDonorsSection extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
-              "Donors who've accepted",
-              style: TextStyle(
-                fontFamily: BrandTypography.fontFamily,
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF111827),
+            Expanded(
+              child: Text(
+                "Donors who've accepted",
+                style: BrandTypography.title2(color: BrandColors.textPrimary),
               ),
             ),
+            const SizedBox(width: 8),
             Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
                 if (totalMatched > 0) ...[
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFEF2F2),
+                      color: BrandColors.primaryTint,
                       borderRadius: BorderRadius.circular(BrandColors.radiusPill),
                     ),
                     child: Text(
@@ -68,7 +71,7 @@ class LiveTrackingDonorsSection extends StatelessWidget {
                         fontFamily: BrandTypography.fontFamily,
                         fontWeight: FontWeight.w600,
                         fontSize: 12,
-                        color: Color(0xFFB91C1C),
+                        color: BrandColors.primaryAction,
                       ),
                     ),
                   ),
@@ -77,16 +80,15 @@ class LiveTrackingDonorsSection extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF3F4F6),
+                    color: BrandColors.surfaceSoft,
                     borderRadius: BorderRadius.circular(BrandColors.radiusPill),
+                    border: Border.all(color: BrandColors.borderSubtle),
                   ),
                   child: Text(
                     '${agreedDonors.length}/$needUnits',
-                    style: const TextStyle(
-                      fontFamily: BrandTypography.fontFamily,
-                      fontWeight: FontWeight.bold,
+                    style: BrandTypography.metric(
                       fontSize: 13,
-                      color: Color(0xFF374151),
+                      color: BrandColors.textPrimary,
                     ),
                   ),
                 ),
@@ -99,35 +101,45 @@ class LiveTrackingDonorsSection extends StatelessWidget {
           totalMatched > 0
               ? '$bloodGroup and compatible · ${agreedDonors.length} confirmed, ${waitingDonors.length} awaiting response'
               : '$bloodGroup and compatible types',
-          style: const TextStyle(
-            fontFamily: BrandTypography.fontFamily,
-            fontSize: 14,
-            color: Color(0xFF6B7280),
-          ),
+          style: BrandTypography.subhead(color: BrandColors.textSecondary),
         ),
         const SizedBox(height: 16),
         if (isLoading)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 24),
-            child: Center(child: CircularProgressIndicator(color: BrandColors.primaryDark)),
+            child: Center(child: CircularProgressIndicator(color: BrandColors.primaryAction)),
           )
         else ...[
-          if (agreedDonors.isNotEmpty)
+          if (agreedDonors.isNotEmpty) ...[
             ...agreedDonors.map((d) => LiveTrackingDonorCard(donor: d, onCallDonor: () => onCallDonor(d))),
+            const SizedBox(height: 4),
+            AppPillButton(
+              label: 'Verify 6-Digit Donor Pass Code',
+              icon: CupertinoIcons.checkmark_shield_fill,
+              variant: AppPillButtonVariant.tonal,
+              isFullWidth: true,
+              height: 44,
+              onPressed: () => showLiveTrackingCodeSheet(
+                context: context,
+                onCodeSubmitted: onConfirmDonation,
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
           if (waitingDonors.isNotEmpty) ...[
-            if (agreedDonors.isNotEmpty) const SizedBox(height: 10),
+            if (agreedDonors.isNotEmpty) const SizedBox(height: 6),
             Row(
               children: [
-                const Icon(Icons.radar_rounded, size: 16, color: Color(0xFF6B7280)),
+                const Icon(CupertinoIcons.dot_radiowaves_left_right, size: 16, color: BrandColors.primaryAction),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    'Matching donors nearby (${waitingDonors.length}) — shown faded until accepted',
+                    'Matching donors nearby (${waitingDonors.length}) — shown dimmed until confirmed',
                     style: const TextStyle(
                       fontFamily: BrandTypography.fontFamily,
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF6B7280),
+                      color: BrandColors.textSecondary,
                     ),
                   ),
                 ),
@@ -137,36 +149,17 @@ class LiveTrackingDonorsSection extends StatelessWidget {
             ...waitingDonors.map((d) => LiveTrackingDonorCard(donor: d, onCallDonor: () => onCallDonor(d))),
           ],
           if (totalMatched == 0)
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF9FAFB),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFE5E7EB)),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.person_search_rounded, color: Color(0xFF9CA3AF)),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Searching registered $bloodGroup donors near $hospitalName...',
-                      style: const TextStyle(
-                        fontFamily: BrandTypography.fontFamily,
-                        fontSize: 13,
-                        color: Color(0xFF6B7280),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+            LiveTrackingEmptyCard(
+              bloodGroup: bloodGroup,
+              currentRingKm: currentRingKm,
+              hospitalName: hospitalName,
             ),
           const SizedBox(height: 14),
           if (agreedDonors.length >= 3 || agreedDonors.length >= needUnits) ...[
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.check_circle_rounded, size: 16, color: Color(0xFF10B981)),
+                const Icon(CupertinoIcons.checkmark_circle_fill, size: 16, color: Color(0xFF10B981)),
                 const SizedBox(width: 6),
                 Text(
                   '${agreedDonors.length} Donors Confirmed · Search Complete',

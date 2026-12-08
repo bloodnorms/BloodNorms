@@ -3,6 +3,7 @@
 // Modern Minimal Admin Sidebar User Profile & Action Menu Footer
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
@@ -68,12 +69,12 @@ class AdminSidebarFooter extends StatelessWidget {
             ),
             PopupMenuButton<String>(
               icon: const Icon(
-                Icons.more_vert_rounded,
+                CupertinoIcons.ellipsis_circle,
                 color: BrandColors.textSecondary,
                 size: 18,
               ),
               color: BrandColors.background,
-              elevation: 4,
+              elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(BrandColors.radiusInput),
                 side: const BorderSide(color: BrandColors.borderSubtle, width: 1.0),

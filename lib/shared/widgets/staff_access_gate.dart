@@ -4,6 +4,7 @@
 // server-verified via WhatsApp OTP (/staff-access).
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -17,6 +18,17 @@ import 'screen_header.dart';
 
 const String _kStaffTokenKey = 'bn_staff_session_token';
 const String _kStaffRoleKey = 'bn_staff_session_role';
+const String _kStaffPhoneKey = 'bn_staff_session_phone';
+
+/// Helper for clearing the persisted staff session.
+class StaffAccessService {
+  static Future<void> clearStaffSession() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_kStaffTokenKey);
+    await prefs.remove(_kStaffRoleKey);
+    await prefs.remove(_kStaffPhoneKey);
+  }
+}
 
 /// Route wrapper protecting `/admin` and `/bank`.
 /// Normal visitors with no verified staff token see `NotFoundScreen` (404),
@@ -67,6 +79,7 @@ class _StaffConsoleGuardState extends State<StaffConsoleGuard> {
       if (!ok && res.statusCode == 401) {
         await prefs.remove(_kStaffTokenKey);
         await prefs.remove(_kStaffRoleKey);
+        await prefs.remove(_kStaffPhoneKey);
       }
       if (mounted) {
         setState(() {
@@ -133,19 +146,23 @@ class _StaffAccessPortalScreenState extends State<StaffAccessPortalScreen> {
   }
 
   Future<void> _checkExisting() async {
-    final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString(_kStaffTokenKey) ?? '';
-    if (token.isEmpty) return;
-    final res = await DonorProfileApiClient.staffCheckSession(
-      token: token,
-      requiredRole: 'bank_staff',
-    );
-    if (res.ok && res.data['authorized'] == true && mounted) {
-      setState(() => _unlockedRole = res.data['role']?.toString());
-    } else {
-      await prefs.remove(_kStaffTokenKey);
-      await prefs.remove(_kStaffRoleKey);
-    }
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString(_kStaffTokenKey) ?? '';
+      if (token.isEmpty) return;
+      final res = await DonorProfileApiClient.staffCheckSession(
+        token: token,
+        requiredRole: 'bank_staff',
+      );
+      if (!mounted) return;
+      if (res.ok && res.data['authorized'] == true) {
+        setState(() => _unlockedRole = res.data['role']?.toString());
+      } else {
+        await prefs.remove(_kStaffTokenKey);
+        await prefs.remove(_kStaffRoleKey);
+        await prefs.remove(_kStaffPhoneKey);
+      }
+    } catch (_) {}
   }
 
   Future<void> _sendStaffOtp() async {
@@ -186,6 +203,7 @@ class _StaffAccessPortalScreenState extends State<StaffAccessPortalScreen> {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_kStaffTokenKey, token);
       await prefs.setString(_kStaffRoleKey, role);
+      await prefs.setString(_kStaffPhoneKey, _phoneCtrl.text.trim());
       if (mounted) {
         setState(() {
           _busy = false;
@@ -205,6 +223,7 @@ class _StaffAccessPortalScreenState extends State<StaffAccessPortalScreen> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_kStaffTokenKey);
     await prefs.remove(_kStaffRoleKey);
+    await prefs.remove(_kStaffPhoneKey);
     if (mounted) {
       setState(() {
         _unlockedRole = null;
@@ -270,7 +289,7 @@ class _StaffAccessPortalScreenState extends State<StaffAccessPortalScreen> {
                       if (_unlockedRole == 'admin') ...[
                         AppPillButton(
                           label: 'Open Super Admin Console',
-                          icon: Icons.shield_rounded,
+                          icon: CupertinoIcons.shield_lefthalf_fill,
                           isFullWidth: true,
                           onPressed: () => context.push('/admin'),
                         ),
@@ -278,7 +297,7 @@ class _StaffAccessPortalScreenState extends State<StaffAccessPortalScreen> {
                       ],
                       AppPillButton(
                         label: 'Open Blood Bank Console',
-                        icon: Icons.business_rounded,
+                        icon: CupertinoIcons.building_2_fill,
                         variant: AppPillButtonVariant.secondary,
                         isFullWidth: true,
                         onPressed: () => context.push('/bank'),
@@ -286,7 +305,7 @@ class _StaffAccessPortalScreenState extends State<StaffAccessPortalScreen> {
                       const SizedBox(height: 14),
                       AppPillButton(
                         label: 'Lock & Sign Out',
-                        icon: Icons.lock_rounded,
+                        icon: CupertinoIcons.lock_fill,
                         variant: AppPillButtonVariant.destructive,
                         isFullWidth: true,
                         onPressed: _lockConsole,

@@ -1,9 +1,10 @@
 // ============================================================================
 // BloodNorms | quantity_stepper.dart
-// Clean, minimal stepper component with accessible touch targets
-// Physical +/- circular buttons and clear units counter
+// Clean, iOS-inspired stepper component with accessible touch targets
+// Physical +/- crimson circular buttons and tabular units counter
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/brand_colors.dart';
@@ -32,60 +33,58 @@ class QuantityStepper extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         _StepperCircleButton(
-          icon: Icons.remove_rounded,
+          icon: CupertinoIcons.minus,
+          semanticLabel: 'Decrease units',
           isEnabled: canDecrement,
           onTap: () {
             if (canDecrement) onChanged(value - 1);
           },
         ),
-        Container(
-          margin: const EdgeInsets.symmetric(horizontal: 20),
-          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
-          decoration: BoxDecoration(
-            color: BrandColors.surfaceSoft,
-            borderRadius: BorderRadius.circular(BrandColors.radiusCard),
-            border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
-          ),
-          child: Column(
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                children: [
-                  Text(
-                    '$value',
-                    style: const TextStyle(
-                      fontFamily: BrandTypography.fontFamily,
-                      fontSize: 44,
-                      fontWeight: FontWeight.w700,
-                      color: BrandColors.textPrimary,
+        Flexible(
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 16),
+            decoration: BoxDecoration(
+              color: BrandColors.background,
+              borderRadius: BorderRadius.circular(BrandColors.radiusCard),
+              border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+              boxShadow: BrandColors.shadowSubtle,
+            ),
+            child: Column(
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Text(
+                      '$value',
+                      style: BrandTypography.metric(
+                        color: BrandColors.textPrimary,
+                        fontSize: 42,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 6),
-                  const Icon(
-                    Icons.water_drop_rounded,
-                    color: BrandColors.statusError,
-                    size: 24,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 2),
-              Text(
-                value == 1 ? 'UNIT NEEDED' : 'UNITS NEEDED',
-                style: const TextStyle(
-                  fontFamily: BrandTypography.fontFamily,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.8,
-                  color: BrandColors.textSecondary,
+                    const SizedBox(width: 8),
+                    const Icon(
+                      CupertinoIcons.drop_fill,
+                      color: BrandColors.primaryAction,
+                      size: 26,
+                    ),
+                  ],
                 ),
-              ),
-            ],
+                const SizedBox(height: 4),
+                Text(
+                  value == 1 ? 'UNIT NEEDED' : 'UNITS NEEDED',
+                  style: BrandTypography.sectionHeader(
+                    color: BrandColors.textSecondary,
+                  ).copyWith(fontSize: 11),
+                ),
+              ],
+            ),
           ),
         ),
         _StepperCircleButton(
-          icon: Icons.add_rounded,
+          icon: CupertinoIcons.plus,
+          semanticLabel: 'Increase units',
           isEnabled: canIncrement,
           onTap: () {
             if (canIncrement) onChanged(value + 1);
@@ -98,11 +97,13 @@ class QuantityStepper extends StatelessWidget {
 
 class _StepperCircleButton extends StatefulWidget {
   final IconData icon;
+  final String semanticLabel;
   final bool isEnabled;
   final VoidCallback onTap;
 
   const _StepperCircleButton({
     required this.icon,
+    required this.semanticLabel,
     required this.isEnabled,
     required this.onTap,
   });
@@ -116,43 +117,47 @@ class _StepperCircleButtonState extends State<_StepperCircleButton> {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTapDown: widget.isEnabled
-          ? (_) {
-              setState(() => _pressed = true);
-              HapticFeedback.selectionClick();
-            }
-          : null,
-      onTapUp: widget.isEnabled
-          ? (_) {
-              setState(() => _pressed = false);
-              widget.onTap();
-            }
-          : null,
-      onTapCancel: widget.isEnabled ? () => setState(() => _pressed = false) : null,
-      child: AnimatedOpacity(
+    return Semantics(
+      button: true,
+      enabled: widget.isEnabled,
+      label: widget.semanticLabel,
+      child: AnimatedScale(
         duration: const Duration(milliseconds: 100),
-        opacity: !widget.isEnabled
-            ? 0.35
-            : _pressed
-                ? 0.7
-                : 1.0,
-        child: Container(
-          width: 52,
-          height: 52,
-          decoration: BoxDecoration(
-            color: widget.isEnabled ? BrandColors.primaryAction : BrandColors.surfaceDisabled,
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: widget.isEnabled ? BrandColors.primaryAction : BrandColors.borderSubtle,
-              width: 1.0,
-            ),
-          ),
-          child: Center(
-            child: Icon(
-              widget.icon,
-              size: 24,
-              color: widget.isEnabled ? Colors.white : BrandColors.textDisabled,
+        scale: _pressed ? 0.92 : 1.0,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: widget.isEnabled
+                ? () {
+                    HapticFeedback.selectionClick();
+                    widget.onTap();
+                  }
+                : null,
+            onHighlightChanged: (p) {
+              if (mounted) setState(() => _pressed = p);
+            },
+            child: AnimatedOpacity(
+              duration: const Duration(milliseconds: 100),
+              opacity: !widget.isEnabled ? 0.35 : 1.0,
+              child: Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: widget.isEnabled
+                      ? BrandColors.primaryAction
+                      : BrandColors.surfaceDisabled,
+                  shape: BoxShape.circle,
+                  boxShadow: widget.isEnabled ? BrandColors.shadowCrimson : null,
+                ),
+                child: Center(
+                  child: Icon(
+                    widget.icon,
+                    size: 22,
+                    color: widget.isEnabled ? Colors.white : BrandColors.textDisabled,
+                  ),
+                ),
+              ),
             ),
           ),
         ),

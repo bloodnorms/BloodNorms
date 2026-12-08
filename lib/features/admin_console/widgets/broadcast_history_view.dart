@@ -3,6 +3,7 @@
 // Modern Minimal Regional Broadcast Campaign History View
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
@@ -27,7 +28,7 @@ class BroadcastHistoryView extends StatelessWidget {
       ),
       child: broadcastHistory.isEmpty
           ? const AppEmptyState(
-              icon: Icons.history_rounded,
+              icon: CupertinoIcons.clock,
               title: 'No broadcast history recorded',
               description: 'Past campaign dispatches and delivery reports will appear here.',
             )
@@ -57,7 +58,7 @@ class BroadcastHistoryView extends StatelessWidget {
                               shape: BoxShape.circle,
                             ),
                             child: const Icon(
-                              Icons.send_rounded,
+                              CupertinoIcons.paperplane_fill,
                               size: 16,
                               color: BrandColors.statusSuccess,
                             ),

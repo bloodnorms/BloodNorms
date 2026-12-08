@@ -1,8 +1,9 @@
 // ============================================================================
 // BloodNorms | notification_bell.dart
-// Realtime in-app notification bell with live unread badge and announcements sheet
+// Realtime in-app notification bell with accessible 44x44 tap target
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../models/notification_model.dart';
 import '../services/supabase_service.dart';
@@ -60,54 +61,66 @@ class _NotificationBellState extends State<NotificationBell> {
   Widget build(BuildContext context) {
     final unread = _unreadCount;
 
-    return InkWell(
-      onTap: () => _openSheet(context),
-      borderRadius: BorderRadius.circular(BrandColors.radiusPill),
-      child: Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          color: BrandColors.surface,
-          shape: BoxShape.circle,
-          border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
-          boxShadow: BrandColors.shadowSubtle,
-        ),
-        child: Stack(
+    return Semantics(
+      button: true,
+      label: unread > 0 ? 'Notifications, $unread unread' : 'Notifications',
+      child: InkWell(
+        onTap: () => _openSheet(context),
+        borderRadius: BorderRadius.circular(BrandColors.radiusPill),
+        child: Container(
+          width: 44,
+          height: 44,
           alignment: Alignment.center,
-          children: [
-            const Icon(
-              Icons.notifications_outlined,
-              size: 20,
-              color: BrandColors.textPrimary,
+          child: Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: BrandColors.surfaceSoft,
+              shape: BoxShape.circle,
+              border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
             ),
-            if (unread > 0)
-              Positioned(
-                top: 6,
-                right: 6,
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: BrandColors.statusError,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 1.0),
-                  ),
-                  constraints:
-                      const BoxConstraints(minWidth: 14, minHeight: 14),
-                  child: Center(
-                    child: Text(
-                      unread > 9 ? '9+' : '$unread',
-                      style: const TextStyle(
-                        fontFamily: BrandTypography.fontFamily,
-                        color: Colors.white,
-                        fontSize: 8.5,
-                        fontWeight: FontWeight.bold,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Icon(
+                  unread > 0
+                      ? CupertinoIcons.bell_fill
+                      : CupertinoIcons.bell,
+                  size: 19,
+                  color: unread > 0
+                      ? BrandColors.primaryAction
+                      : BrandColors.textPrimary,
+                ),
+                if (unread > 0)
+                  Positioned(
+                    top: 5,
+                    right: 5,
+                    child: Container(
+                      padding:
+                          const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                      decoration: BoxDecoration(
+                        color: BrandColors.primaryAction,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 1.5),
+                      ),
+                      constraints:
+                          const BoxConstraints(minWidth: 15, minHeight: 15),
+                      child: Center(
+                        child: Text(
+                          unread > 9 ? '9+' : '$unread',
+                          style: const TextStyle(
+                            fontFamily: BrandTypography.fontFamily,
+                            color: Colors.white,
+                            fontSize: 8.5,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ),
-          ],
+              ],
+            ),
+          ),
         ),
       ),
     );

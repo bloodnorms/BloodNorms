@@ -3,6 +3,7 @@
 // Voluntary & Free Healthcare Advisory Notice + The BloodNorms Pledge Dialog
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
@@ -35,7 +36,7 @@ class AdvisoryNoticeCard extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
-                  Icons.info_outline_rounded,
+                  CupertinoIcons.info_circle_fill,
                   color: BrandColors.statusError,
                   size: 16,
                 ),
@@ -75,7 +76,7 @@ class AdvisoryNoticeCard extends StatelessWidget {
                 ),
               ),
               const Icon(
-                Icons.chevron_right_rounded,
+                CupertinoIcons.chevron_right,
                 color: BrandColors.textMuted,
                 size: 20,
               ),
@@ -104,7 +105,7 @@ class AdvisoryNoticeCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(BrandColors.radiusPill),
               ),
               child: const Icon(
-                Icons.verified_user_outlined,
+                CupertinoIcons.checkmark_shield_fill,
                 color: BrandColors.statusError,
                 size: 20,
               ),

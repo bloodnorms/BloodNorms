@@ -3,11 +3,14 @@
 // Location & alert preference configuration sheet for donor profile
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/services/supabase_service.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
-import '../../../shared/widgets/action_button.dart';
+import '../../../shared/widgets/app_pill_button.dart';
+import '../services/donor_auth_service.dart';
+import '../services/donor_profile_api_client.dart';
 import 'out_of_station_switch_card.dart';
 
 void showDonorProfileLocationSheet({
@@ -30,8 +33,9 @@ void showDonorProfileLocationSheet({
   final areaController = TextEditingController(text: currentArea);
   double tempRadius = currentRadiusKm;
   bool tempAway = currentIsAway;
+  bool isSaving = false;
 
-  final quickCities = [
+  const quickCities = [
     'Hyderabad',
     'Bengaluru',
     'Chennai',
@@ -47,7 +51,8 @@ void showDonorProfileLocationSheet({
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
-    backgroundColor: Colors.white,
+    showDragHandle: true,
+    backgroundColor: BrandColors.surface,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
@@ -56,8 +61,8 @@ void showDonorProfileLocationSheet({
         padding: EdgeInsets.only(
           left: 20,
           right: 20,
-          top: 20,
-          bottom: MediaQuery.of(ctx).viewInsets.bottom + 20,
+          top: 4,
+          bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
         ),
         child: SingleChildScrollView(
           child: Column(
@@ -67,41 +72,56 @@ void showDonorProfileLocationSheet({
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(color: BrandColors.redTint, borderRadius: BorderRadius.circular(10)),
-                        child: const Icon(Icons.location_on_rounded, color: BrandColors.red, size: 22),
-                      ),
-                      const SizedBox(width: 10),
-                      Text('Location & Alert Preferences', style: BrandTypography.title2(color: BrandColors.textPrimary)),
-                    ],
+                  Expanded(
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: BrandColors.primaryTint,
+                            borderRadius: BorderRadius.circular(BrandColors.radiusInput),
+                          ),
+                          child: const Icon(
+                            CupertinoIcons.location_solid,
+                            color: BrandColors.primaryAction,
+                            size: 20,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'Location & Alert Preferences',
+                            style: BrandTypography.title3(color: BrandColors.textPrimary),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => Navigator.pop(ctx)),
+                  IconButton(
+                    icon: const Icon(CupertinoIcons.xmark_circle_fill, color: BrandColors.textMuted),
+                    onPressed: isSaving ? null : () => Navigator.pop(ctx),
+                  ),
                 ],
               ),
-              const SizedBox(height: 8),
-              const Text(
+              const SizedBox(height: 6),
+              Text(
                 'Set your city, neighborhood, and travel radius anywhere across India.',
-                style: TextStyle(fontFamily: BrandTypography.fontFamily, fontSize: 12, color: BrandColors.textSecondary),
+                style: BrandTypography.caption(color: BrandColors.textSecondary),
               ),
               const SizedBox(height: 16),
 
-              // Free-text City / Town + Quick Chips
               Text('City / Town', style: BrandTypography.fieldLabel(color: BrandColors.textPrimary)),
               const SizedBox(height: 6),
               TextField(
                 controller: cityController,
                 onChanged: (_) => setSheetState(() {}),
-                decoration: InputDecoration(
+                decoration: const InputDecoration(
                   hintText: 'Type any city in India (e.g. Visakhapatnam, Guntur, Pune)',
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 ),
-                style: const TextStyle(fontFamily: BrandTypography.fontFamily, fontSize: 13),
+                style: BrandTypography.body(color: BrandColors.textPrimary),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               Wrap(
                 spacing: 8,
                 runSpacing: 6,
@@ -112,101 +132,163 @@ void showDonorProfileLocationSheet({
                       city,
                       style: TextStyle(
                         fontFamily: BrandTypography.fontFamily,
-                        fontWeight: isSel ? FontWeight.bold : FontWeight.normal,
+                        fontSize: 12,
+                        fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
                         color: isSel ? Colors.white : BrandColors.textPrimary,
                       ),
                     ),
                     selected: isSel,
-                    selectedColor: BrandColors.red,
-                    backgroundColor: BrandColors.bgGrouped,
+                    selectedColor: BrandColors.primaryAction,
+                    backgroundColor: BrandColors.surfaceSoft,
+                    checkmarkColor: Colors.white,
                     onSelected: (_) => setSheetState(() => cityController.text = city),
                   );
                 }).toList(),
               ),
               const SizedBox(height: 16),
 
-              // Area / Locality
               Text('Area / Neighborhood', style: BrandTypography.fieldLabel(color: BrandColors.textPrimary)),
               const SizedBox(height: 6),
               TextField(
                 controller: areaController,
-                decoration: InputDecoration(
+                decoration: const InputDecoration(
                   hintText: 'e.g. MVP Colony, Banjara Hills, Danavaipeta',
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 ),
-                style: const TextStyle(fontFamily: BrandTypography.fontFamily, fontSize: 13),
+                style: BrandTypography.body(color: BrandColors.textPrimary),
               ),
               const SizedBox(height: 16),
 
-              // Max Willing Travel Radius
               Text('Maximum Travel Radius', style: BrandTypography.fieldLabel(color: BrandColors.textPrimary)),
               const SizedBox(height: 4),
-              const Text(
+              Text(
                 'You will NOT receive alerts for drives beyond this distance.',
-                style: TextStyle(fontFamily: BrandTypography.fontFamily, fontSize: 11, color: BrandColors.textSecondary),
+                style: BrandTypography.caption(color: BrandColors.textSecondary),
               ),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
+                runSpacing: 6,
                 children: [3.0, 5.0, 10.0, 15.0, 25.0, 50.0].map((r) {
                   final isSel = tempRadius == r;
                   return ChoiceChip(
-                    label: Text('${r.toInt()} km', style: TextStyle(fontFamily: BrandTypography.fontFamily, fontWeight: isSel ? FontWeight.bold : FontWeight.normal)),
+                    label: Text(
+                      '${r.toInt()} km',
+                      style: TextStyle(
+                        fontFamily: BrandTypography.fontFamily,
+                        fontSize: 12,
+                        fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
+                        color: isSel ? BrandColors.primaryAction : BrandColors.textPrimary,
+                      ),
+                    ),
                     selected: isSel,
-                    selectedColor: BrandColors.redTint,
+                    selectedColor: BrandColors.primaryTint,
+                    backgroundColor: BrandColors.surfaceSoft,
+                    side: BorderSide(
+                      color: isSel ? BrandColors.primaryAction : BrandColors.borderSubtle,
+                    ),
                     onSelected: (_) => setSheetState(() => tempRadius = r),
                   );
                 }).toList(),
               ),
               const SizedBox(height: 16),
 
-              // Out of station switch
               OutOfStationSwitchCard(
                 isAway: tempAway,
                 onChanged: (v) => setSheetState(() => tempAway = v),
               ),
               const SizedBox(height: 20),
 
-              ActionButton(
-                label: 'SAVE PREFERENCES',
-                variant: ActionButtonVariant.success,
-                height: 44,
-                onPressed: () async {
-                  final finalCity = cityController.text.trim().isEmpty ? currentCity : cityController.text.trim();
-                  final finalArea = areaController.text.trim().isEmpty ? finalCity : areaController.text.trim();
-                  await SupabaseService().updateDonorLocationPreferences(
-                    donorId: donorId,
-                    city: finalCity,
-                    area: finalArea,
-                    travelRadiusKm: tempRadius,
-                    isAway: tempAway,
-                  );
-                  onSaved(
-                    city: finalCity,
-                    area: finalArea,
-                    travelRadiusKm: tempRadius,
-                    isAway: tempAway,
-                  );
-                  if (ctx.mounted && Navigator.canPop(ctx)) {
-                    Navigator.pop(ctx);
-                  }
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Location & regional alert preferences updated!'),
-                        duration: Duration(seconds: 2),
-                        behavior: SnackBarBehavior.floating,
-                      ),
-                    );
-                  }
-                },
+              AppPillButton(
+                label: 'Save Preferences',
+                icon: CupertinoIcons.checkmark_alt,
+                isFullWidth: true,
+                isLoading: isSaving,
+                onPressed: isSaving
+                    ? null
+                    : () async {
+                        final rawCity = cityController.text.trim();
+                        if (rawCity.isEmpty) {
+                          ScaffoldMessenger.of(ctx).showSnackBar(
+                            const SnackBar(
+                              content: Text('Please enter your city or town before saving.'),
+                              backgroundColor: BrandColors.statusWarning,
+                            ),
+                          );
+                          return;
+                        }
+
+                        setSheetState(() => isSaving = true);
+                        final finalArea = areaController.text.trim().isEmpty
+                            ? rawCity
+                            : areaController.text.trim();
+
+                        final editToken = await DonorAuthService.getEditToken();
+                        bool savedOk = false;
+                        if (editToken != null) {
+                          final apiRes = await DonorProfileApiClient.saveProfile(
+                            token: editToken,
+                            updates: {
+                              'city': rawCity,
+                              'area': finalArea,
+                              'travel_radius_km': tempRadius.toInt(),
+                              'is_away': tempAway,
+                            },
+                          );
+                          savedOk = apiRes.ok;
+                        }
+
+                        if (!savedOk) {
+                          savedOk = await SupabaseService().updateDonorLocationPreferences(
+                            donorId: donorId,
+                            city: rawCity,
+                            area: finalArea,
+                            travelRadiusKm: tempRadius,
+                            isAway: tempAway,
+                          );
+                        }
+
+                        if (!savedOk) {
+                          if (ctx.mounted) setSheetState(() => isSaving = false);
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Could not save preferences to database. Please try again.'),
+                                backgroundColor: BrandColors.statusError,
+                              ),
+                            );
+                          }
+                          return;
+                        }
+
+                        onSaved(
+                          city: rawCity,
+                          area: finalArea,
+                          travelRadiusKm: tempRadius,
+                          isAway: tempAway,
+                        );
+                        if (ctx.mounted && Navigator.canPop(ctx)) {
+                          Navigator.pop(ctx);
+                        }
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Location & regional alert preferences updated!'),
+                              duration: Duration(seconds: 2),
+                              backgroundColor: BrandColors.statusSuccess,
+                            ),
+                          );
+                        }
+                      },
               ),
             ],
           ),
         ),
       ),
     ),
-  );
+  ).whenComplete(() {
+    cityController.dispose();
+    areaController.dispose();
+  });
 }
 

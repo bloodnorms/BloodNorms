@@ -27,8 +27,7 @@ class WhatsAppBotView extends StatefulWidget {
 }
 
 class _WhatsAppBotViewState extends State<WhatsAppBotView> {
-  final TextEditingController _waTestPhoneController =
-      TextEditingController(text: '+91 9052493747');
+  final TextEditingController _waTestPhoneController = TextEditingController();
   final TextEditingController _waPhoneIdController = TextEditingController();
   final TextEditingController _waAccessTokenController = TextEditingController();
   final TextEditingController _waCustomTextController = TextEditingController(
@@ -83,42 +82,48 @@ class _WhatsAppBotViewState extends State<WhatsAppBotView> {
     final isConfigured = waConfig.isConfigured;
 
     return Container(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: BrandColors.background,
         borderRadius: BorderRadius.circular(BrandColors.radiusCard),
         border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+        boxShadow: BrandColors.shadowSubtle,
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'WhatsApp Cloud API bot & test bench',
-                style: TextStyle(
-                  fontFamily: BrandTypography.fontFamily,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 16,
-                  color: BrandColors.textPrimary,
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'WhatsApp Cloud API bot & test bench',
+                  style: TextStyle(
+                    fontFamily: BrandTypography.fontFamily,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 16,
+                    color: BrandColors.textPrimary,
+                  ),
                 ),
-              ),
-              SizedBox(height: 2),
-              Text(
-                'Direct integration with Meta Graph API for alerts and conversational triage',
-                style: TextStyle(
-                  fontFamily: BrandTypography.fontFamily,
-                  fontSize: 13,
-                  color: BrandColors.textSecondary,
+                SizedBox(height: 2),
+                Text(
+                  'Direct integration with Meta Graph API for alerts and conversational triage',
+                  style: TextStyle(
+                    fontFamily: BrandTypography.fontFamily,
+                    fontSize: 13,
+                    color: BrandColors.textSecondary,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
+          const SizedBox(width: 12),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(
-              color: isConfigured ? BrandColors.statusSuccessTint : BrandColors.statusWarningTint,
+              color: isConfigured
+                  ? BrandColors.statusSuccessTint
+                  : BrandColors.statusWarningTint,
               borderRadius: BorderRadius.circular(BrandColors.radiusPill),
             ),
             child: Row(
@@ -128,7 +133,9 @@ class _WhatsAppBotViewState extends State<WhatsAppBotView> {
                   width: 7,
                   height: 7,
                   decoration: BoxDecoration(
-                    color: isConfigured ? BrandColors.statusSuccess : BrandColors.statusWarning,
+                    color: isConfigured
+                        ? BrandColors.statusSuccess
+                        : BrandColors.statusWarning,
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -139,7 +146,9 @@ class _WhatsAppBotViewState extends State<WhatsAppBotView> {
                     fontFamily: BrandTypography.fontFamily,
                     fontWeight: FontWeight.w500,
                     fontSize: 12,
-                    color: isConfigured ? BrandColors.statusSuccess : BrandColors.statusWarning,
+                    color: isConfigured
+                        ? BrandColors.statusSuccess
+                        : BrandColors.statusWarning,
                   ),
                 ),
               ],

@@ -116,28 +116,25 @@ class AdminFeatureFlagsService {
     ];
   }
 
-  /// Update feature flag status
+  /// Update feature flag status in Supabase first; fail cleanly if persistence fails
   Future<bool> setFeatureFlag(String flagKey, bool enabled) async {
+    final client = SupabaseService().client;
+    if (!SupabaseService().isInitialized || client == null) {
+      return false;
+    }
     try {
+      await client.from('feature_flags').upsert({
+        'key': flagKey,
+        'enabled': enabled,
+        'updated_at': DateTime.now().toIso8601String(),
+      });
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool('flag_$flagKey', enabled);
-    } catch (_) {}
-
-    final client = SupabaseService().client;
-    final isInitialized = SupabaseService().isInitialized;
-    if (isInitialized && client != null) {
-      try {
-        await client.from('feature_flags').upsert({
-          'key': flagKey,
-          'enabled': enabled,
-          'updated_at': DateTime.now().toIso8601String(),
-        });
-        return true;
-      } catch (e) {
-        debugPrint('Error updating feature flag in Supabase: $e');
-      }
+      return true;
+    } catch (e) {
+      debugPrint('Error updating feature flag in Supabase: $e');
+      return false;
     }
-    return true;
   }
 
   /// Verify if the current administrator has a specific permission code

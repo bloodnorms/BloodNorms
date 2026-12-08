@@ -3,6 +3,7 @@
 // Interactive profile settings navigation tiles for registration & alert preferences
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
@@ -26,9 +27,11 @@ class DonorProfileActionTiles extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final locationParts = [area.trim(), city.trim()].where((s) => s.isNotEmpty).toList();
+    final locationText = locationParts.isNotEmpty ? locationParts.join(', ') : 'Location not set';
+
     return Column(
       children: [
-        // Onboarding Wizard Tile
         const DonorRegistrationNavTile(),
         const SizedBox(height: 12),
         Container(
@@ -36,6 +39,7 @@ class DonorProfileActionTiles extends StatelessWidget {
             color: BrandColors.background,
             borderRadius: BorderRadius.circular(BrandColors.radiusCard),
             border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+            boxShadow: BrandColors.shadowSubtle,
           ),
           child: Material(
             color: Colors.transparent,
@@ -53,7 +57,7 @@ class DonorProfileActionTiles extends StatelessWidget {
                         color: isAway
                             ? BrandColors.statusWarningTint
                             : BrandColors.statusSuccessTint,
-                        borderRadius: BorderRadius.circular(BrandColors.radiusPill),
+                        borderRadius: BorderRadius.circular(BrandColors.radiusInput),
                         border: Border.all(
                           color: isAway
                               ? BrandColors.statusWarning.withValues(alpha: 0.3)
@@ -63,12 +67,12 @@ class DonorProfileActionTiles extends StatelessWidget {
                       ),
                       child: Icon(
                         isAway
-                            ? Icons.flight_takeoff_rounded
-                            : Icons.location_on_outlined,
+                            ? CupertinoIcons.airplane
+                            : CupertinoIcons.location_solid,
                         color: isAway
                             ? BrandColors.statusWarning
                             : BrandColors.statusSuccess,
-                        size: 22,
+                        size: 21,
                       ),
                     ),
                     const SizedBox(width: 14),
@@ -78,10 +82,14 @@ class DonorProfileActionTiles extends StatelessWidget {
                         children: [
                           Row(
                             children: [
-                              Text(
-                                'Location & Alert Preferences',
-                                style: BrandTypography.title3(
-                                  color: BrandColors.textPrimary,
+                              Flexible(
+                                child: Text(
+                                  'Location & Alert Preferences',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: BrandTypography.title3(
+                                    color: BrandColors.textPrimary,
+                                  ),
                                 ),
                               ),
                               if (isAway) ...[
@@ -112,7 +120,7 @@ class DonorProfileActionTiles extends StatelessWidget {
                           Text(
                             isAway
                                 ? 'Alerts muted · Tap to reactivate'
-                                : '$area, $city · ${travelRadiusKm.toInt()} km radius',
+                                : '$locationText · ${travelRadiusKm.toInt()} km radius',
                             style: BrandTypography.caption(
                               color: BrandColors.textSecondary,
                             ),
@@ -121,8 +129,8 @@ class DonorProfileActionTiles extends StatelessWidget {
                       ),
                     ),
                     const Icon(
-                      Icons.chevron_right_rounded,
-                      size: 20,
+                      CupertinoIcons.chevron_forward,
+                      size: 18,
                       color: BrandColors.textMuted,
                     ),
                   ],

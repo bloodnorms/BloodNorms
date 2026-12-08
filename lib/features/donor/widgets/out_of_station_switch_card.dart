@@ -20,11 +20,11 @@ class OutOfStationSwitchCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: BrandColors.border),
+        color: BrandColors.surfaceSoft,
+        borderRadius: BorderRadius.circular(BrandColors.radiusCard),
+        border: Border.all(color: BrandColors.borderSubtle),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -37,26 +37,26 @@ class OutOfStationSwitchCard extends StatelessWidget {
                   'Currently Out of Town / Away',
                   style: TextStyle(
                     fontFamily: BrandTypography.fontFamily,
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
                     color: BrandColors.textPrimary,
                   ),
                 ),
                 SizedBox(height: 2),
                 Text(
-                  'Pause localized blood camp invitations while traveling',
+                  'Pause localized emergency & camp alerts while traveling',
                   style: TextStyle(
                     fontFamily: BrandTypography.fontFamily,
-                    fontSize: 11,
+                    fontSize: 11.5,
                     color: BrandColors.textSecondary,
                   ),
                 ),
               ],
             ),
           ),
-          Switch(
+          Switch.adaptive(
             value: isAway,
-            activeThumbColor: BrandColors.red,
+            activeTrackColor: BrandColors.primaryAction,
             onChanged: onChanged,
           ),
         ],

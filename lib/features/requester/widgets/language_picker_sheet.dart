@@ -3,6 +3,7 @@
 // Language selection bottom modal sheet for English, Telugu, and Hindi
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_typography.dart';
 
@@ -102,7 +103,7 @@ Widget _buildLangTile(
             ),
           ),
           const Icon(
-            Icons.check_circle_outline_rounded,
+            CupertinoIcons.checkmark_circle,
             size: 18,
             color: Color(0xFFE52E2E),
           ),

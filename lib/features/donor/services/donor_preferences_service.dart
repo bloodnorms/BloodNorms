@@ -27,50 +27,53 @@ class DonorPreferencesService {
     required bool isAway,
     String? awayReason,
   }) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('donor_city_$donorId', city);
-    await prefs.setString('donor_area_$donorId', area);
-    await prefs.setDouble('donor_travel_radius_$donorId', travelRadiusKm);
-    await prefs.setBool('donor_is_away_$donorId', isAway);
-    if (awayReason != null) {
-      await prefs.setString('donor_away_reason_$donorId', awayReason);
-    }
+    if (donorId.trim().isEmpty) return false;
 
     final client = _client;
-    if (client != null) {
-      try {
-        await client.from('donors').update({
+    if (client == null) return false;
+
+    try {
+      await client.from('donors').update({
+        'city': city,
+        'area': area,
+        'travel_radius_km': travelRadiusKm.toInt(),
+        'max_travel_km': travelRadiusKm.toInt(),
+        'is_away': isAway,
+        'state': isAway ? 'paused' : 'active',
+        'away_reason': isAway ? (awayReason ?? 'out_of_station_app') : null,
+        'updated_at': DateTime.now().toIso8601String(),
+      }).eq('id', donorId);
+
+      if (isAway) {
+        DonorProfileApiClient.notifyPauseStatus(donorId: donorId)
+            .catchError((_) => const DonorProfileApiResult(ok: false, statusCode: 0));
+      }
+
+      final places = await LocationService.searchPlace('$area, $city');
+      if (places.isNotEmpty) {
+        await client.from('donor_location').upsert({
+          'donor_id': donorId,
+          'home_lat': places.first.lat,
+          'home_lng': places.first.lng,
           'city': city,
           'area': area,
-          'travel_radius_km': travelRadiusKm.toInt(),
           'max_travel_km': travelRadiusKm.toInt(),
-          'is_away': isAway,
-          'state': isAway ? 'paused' : 'active',
-          'away_reason': isAway ? (awayReason ?? 'out_of_station_app') : null,
-          'updated_at': DateTime.now().toIso8601String(),
-        }).eq('id', donorId);
-
-        if (isAway) {
-          DonorProfileApiClient.notifyPauseStatus(donorId: donorId)
-              .catchError((_) => const DonorProfileApiResult(ok: false, statusCode: 0));
-        }
-
-        final places = await LocationService.searchPlace('$area, $city');
-        if (places.isNotEmpty) {
-          await client.from('donor_location').upsert({
-            'donor_id': donorId,
-            'home_lat': places.first.lat,
-            'home_lng': places.first.lng,
-            'city': city,
-            'area': area,
-            'max_travel_km': travelRadiusKm.toInt(),
-          }, onConflict: 'donor_id');
-        }
-      } catch (e) {
-        debugPrint('updateDonorLocationPreferences error: $e');
+        }, onConflict: 'donor_id');
       }
+
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('donor_city_$donorId', city);
+      await prefs.setString('donor_area_$donorId', area);
+      await prefs.setDouble('donor_travel_radius_$donorId', travelRadiusKm);
+      await prefs.setBool('donor_is_away_$donorId', isAway);
+      if (awayReason != null) {
+        await prefs.setString('donor_away_reason_$donorId', awayReason);
+      }
+      return true;
+    } catch (e) {
+      debugPrint('updateDonorLocationPreferences error: $e');
+      return false;
     }
-    return true;
   }
 
   /// Read donor location and away preferences

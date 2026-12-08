@@ -31,29 +31,34 @@ class PlatformStatsCard extends StatelessWidget {
         border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
-          _buildStatColumn(
-            count: isLoading ? '...' : '$registeredDonors',
-            label: 'Registered Donors',
+          Expanded(
+            child: _buildStatColumn(
+              count: isLoading ? '...' : '$registeredDonors',
+              label: 'Registered Donors',
+            ),
           ),
           Container(
             width: 1,
             height: 32,
             color: BrandColors.borderSubtle,
           ),
-          _buildStatColumn(
-            count: isLoading ? '...' : '$bloodCenters',
-            label: 'Blood Centers',
+          Expanded(
+            child: _buildStatColumn(
+              count: isLoading ? '...' : '$bloodCenters',
+              label: 'Blood Centers',
+            ),
           ),
           Container(
             width: 1,
             height: 32,
             color: BrandColors.borderSubtle,
           ),
-          _buildStatColumn(
-            count: isLoading ? '...' : '$campsOrganised',
-            label: 'Camps Organised',
+          Expanded(
+            child: _buildStatColumn(
+              count: isLoading ? '...' : '$campsOrganised',
+              label: 'Camps Organised',
+            ),
           ),
         ],
       ),
@@ -61,28 +66,30 @@ class PlatformStatsCard extends StatelessWidget {
   }
 
   Widget _buildStatColumn({required String count, required String label}) {
-    return Column(
-      children: [
-        Text(
-          count,
-          style: const TextStyle(
-            fontFamily: BrandTypography.fontFamily,
-            fontSize: 22,
-            fontWeight: FontWeight.w700,
-            color: BrandColors.textPrimary,
-            letterSpacing: -0.5,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Column(
+        children: [
+          Text(
+            count,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: BrandTypography.metric(color: BrandColors.textPrimary),
           ),
-        ),
-        const SizedBox(height: 3),
-        Text(
-          label,
-          style: const TextStyle(
-            fontFamily: BrandTypography.fontFamily,
-            fontSize: 11,
-            color: BrandColors.textSecondary,
+          const SizedBox(height: 3),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontFamily: BrandTypography.fontFamily,
+              fontSize: 11,
+              color: BrandColors.textSecondary,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

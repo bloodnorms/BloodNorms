@@ -3,6 +3,7 @@
 // Clean, minimal blood group selector screen
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../../shared/constants/blood_groups.dart';
@@ -36,7 +37,7 @@ class _BloodGroupScreenState extends State<BloodGroupScreen> {
     final loc = AppLocalizations.of(context);
 
     return Scaffold(
-      backgroundColor: BrandColors.background,
+      backgroundColor: BrandColors.surfaceSoft,
       appBar: ScreenHeader(
         title: loc.t('group.title'),
         showBackButton: true,
@@ -88,14 +89,15 @@ class _BloodGroupScreenState extends State<BloodGroupScreen> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
                         decoration: BoxDecoration(
-                          color: BrandColors.surfaceSoft,
+                          color: BrandColors.background,
                           borderRadius: BorderRadius.circular(BrandColors.radiusCard),
                           border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+                          boxShadow: BrandColors.shadowSubtle,
                         ),
                         child: Row(
                           children: [
                             const Icon(
-                              Icons.help_outline_rounded,
+                              CupertinoIcons.question_circle,
                               size: 20,
                               color: BrandColors.accent,
                             ),
@@ -107,7 +109,7 @@ class _BloodGroupScreenState extends State<BloodGroupScreen> {
                               ),
                             ),
                             const Icon(
-                              Icons.chevron_right_rounded,
+                              CupertinoIcons.chevron_right,
                               size: 20,
                               color: BrandColors.textMuted,
                             ),
@@ -123,7 +125,7 @@ class _BloodGroupScreenState extends State<BloodGroupScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
               decoration: const BoxDecoration(
-                color: Colors.white,
+                color: BrandColors.background,
                 border: Border(top: BorderSide(color: BrandColors.borderSubtle, width: 1.0)),
               ),
               child: SizedBox(

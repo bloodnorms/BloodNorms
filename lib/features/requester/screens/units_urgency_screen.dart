@@ -3,6 +3,7 @@
 // Units & Urgency selection screen — Thin Screen Composing Stepper & Pickers
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../../shared/constants/blood_groups.dart';
@@ -69,7 +70,7 @@ class _UnitsUrgencyScreenState extends State<UnitsUrgencyScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const SpeechBubble(
-                      emoji: '⏱️',
+                      icon: CupertinoIcons.timer,
                       text: 'Specify how many units you need and when the blood is required.',
                     ),
                     const SizedBox(height: 20),
@@ -108,17 +109,17 @@ class _UnitsUrgencyScreenState extends State<UnitsUrgencyScreen> {
                         SegmentItem(
                           value: RequestUrgencyLevel.now,
                           label: 'NOW',
-                          icon: Icons.bolt_rounded,
+                          icon: CupertinoIcons.bolt_fill,
                         ),
                         SegmentItem(
                           value: RequestUrgencyLevel.within6h,
                           label: '6 HOURS',
-                          icon: Icons.schedule_rounded,
+                          icon: CupertinoIcons.clock,
                         ),
                         SegmentItem(
                           value: RequestUrgencyLevel.within24h,
                           label: '24 HOURS',
-                          icon: Icons.calendar_month_rounded,
+                          icon: CupertinoIcons.calendar,
                         ),
                       ],
                       selectedValue: _urgency,
@@ -154,7 +155,13 @@ class _UnitsUrgencyScreenState extends State<UnitsUrgencyScreen> {
                   label: loc.t('cta.continue'),
                   variant: AppPillButtonVariant.primary,
                   isFullWidth: true,
-                  onPressed: () => context.push('/location'),
+                  onPressed: () {
+                    if (globalRequestFlow.state.hasResolvedLocation) {
+                      context.push('/banks');
+                    } else {
+                      context.push('/location');
+                    }
+                  },
                 ),
               ),
             ),

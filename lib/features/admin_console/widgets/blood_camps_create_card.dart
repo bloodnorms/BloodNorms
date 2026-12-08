@@ -3,6 +3,7 @@
 // Schedule voluntary blood drive camp creation form card
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/constants/app_constants.dart';
 import '../../../shared/models/blood_bank_model.dart';
@@ -80,7 +81,7 @@ class _BloodCampsCreateCardState extends State<BloodCampsCreateCard> {
           const SizedBox(height: 20),
           AppPillButton(
             label: 'Publish drive now',
-            icon: Icons.check_circle_outline_rounded,
+            icon: CupertinoIcons.checkmark_circle,
             variant: AppPillButtonVariant.primary,
             onPressed: () async {
               if (_titleController.text.isNotEmpty && _venueController.text.isNotEmpty) {

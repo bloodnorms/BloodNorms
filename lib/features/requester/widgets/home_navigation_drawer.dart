@@ -3,7 +3,9 @@
 // Bottom Sheet Navigation Menu & Localization Language Picker Modal
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
 import '../../../shared/widgets/app_brand_logo.dart';
 import 'home_nav_tile.dart';
@@ -19,7 +21,7 @@ class HomeNavigationDrawer extends StatelessWidget {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: BrandColors.background,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -47,7 +49,7 @@ class HomeNavigationDrawer extends StatelessWidget {
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE5E7EB),
+                  color: BrandColors.borderStrong,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -56,77 +58,82 @@ class HomeNavigationDrawer extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    AppBrandLogo(size: 28, borderRadius: 7),
-                    SizedBox(width: 10),
-                    Text(
-                      'BloodNorms Navigation',
-                      style: TextStyle(
-                        fontFamily: BrandTypography.fontFamily,
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF111827),
+                const Expanded(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      AppBrandLogo(size: 28, borderRadius: 7),
+                      SizedBox(width: 10),
+                      Flexible(
+                        child: Text(
+                          'BloodNorms Navigation',
+                          style: TextStyle(
+                            fontFamily: BrandTypography.fontFamily,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: BrandColors.textPrimary,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
                 IconButton(
                   icon: const Icon(
-                    Icons.close_rounded,
-                    size: 20,
-                    color: Color(0xFF9CA3AF),
+                    CupertinoIcons.xmark,
+                    size: 18,
+                    color: BrandColors.textMuted,
                   ),
                   onPressed: () => Navigator.pop(context),
                 ),
               ],
             ),
-            const Divider(height: 1, thickness: 1, color: Color(0xFFF3F4F6)),
-            const SizedBox(height: 10),
+            const Divider(height: 1, thickness: 1, color: BrandColors.borderSubtle),
+            const SizedBox(height: 12),
             const Text(
               'SERVICES',
               style: TextStyle(
                 fontFamily: BrandTypography.fontFamily,
                 fontSize: 11,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF9CA3AF),
-                letterSpacing: 0.5,
+                fontWeight: FontWeight.w700,
+                color: BrandColors.textMuted,
+                letterSpacing: 0.6,
               ),
             ),
             const SizedBox(height: 6),
             const HomeNavTile(
-              icon: Icons.water_drop_rounded,
+              icon: CupertinoIcons.drop_fill,
               title: 'Request Blood',
               subtitle: 'Emergency multi-wave search',
               route: '/group',
             ),
             const HomeNavTile(
-              icon: Icons.favorite_rounded,
-              title: 'Become a Donor',
-              subtitle: 'Register & save lives locally',
+              icon: CupertinoIcons.heart_fill,
+              title: 'Donor Portal',
+              subtitle: 'OTP sign in, alerts & registration',
               route: '/donor',
             ),
             const HomeNavTile(
-              icon: Icons.local_hospital_rounded,
+              icon: CupertinoIcons.building_2_fill,
               title: 'Blood Banks Directory',
               subtitle: 'Live stock & contact details',
               route: '/b',
             ),
             const HomeNavTile(
-              icon: Icons.campaign_rounded,
+              icon: CupertinoIcons.location_solid,
               title: 'Donation Camps',
               subtitle: 'Upcoming local blood drives',
               route: '/donor/camps',
             ),
             const HomeNavTile(
-              icon: Icons.badge_rounded,
+              icon: CupertinoIcons.person_crop_circle_badge_checkmark,
               title: 'My Donor Pass',
-              subtitle: 'View your digital donor card',
+              subtitle: 'OTP-verified digital donor card',
               route: '/donor/profile',
             ),
             const HomeNavTile(
-              icon: Icons.edit_note_rounded,
+              icon: CupertinoIcons.pencil_circle_fill,
               title: 'Edit Donor Details',
               subtitle: 'Verify number & update profile',
               route: '/donor/edit',

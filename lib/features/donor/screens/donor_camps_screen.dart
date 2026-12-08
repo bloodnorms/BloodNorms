@@ -32,8 +32,10 @@ class _DonorCampsScreenState extends State<DonorCampsScreen> {
   ];
 
   final Set<String> _joinedCampIds = {};
+  Map<String, int> _signupCounts = {};
   List<CampModel> _allCamps = [];
   bool _isLoading = true;
+  String? _loadError;
   String? _donorId;
   String _selectedCity = 'All';
   double _selectedRadiusKm = 100.0;
@@ -49,30 +51,42 @@ class _DonorCampsScreenState extends State<DonorCampsScreen> {
   }
 
   Future<void> _loadDonorLocationAndCamps() async {
-    setState(() => _isLoading = true);
-    final prefs = await SharedPreferences.getInstance();
-    _donorId = prefs.getString('current_donor_id');
-    final locPrefs = (_donorId != null && _donorId!.isNotEmpty)
-        ? await SupabaseService().getDonorLocationPreferences(_donorId!)
-        : <String, dynamic>{};
-    final cityPref = locPrefs['city']?.toString() ?? '';
-    await _resolveCityCoordinates(cityPref);
+    setState(() {
+      _isLoading = true;
+      _loadError = null;
+    });
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      _donorId = prefs.getString('current_donor_id');
+      final locPrefs = (_donorId != null && _donorId!.isNotEmpty)
+          ? await SupabaseService().getDonorLocationPreferences(_donorId!)
+          : <String, dynamic>{};
+      final cityPref = locPrefs['city']?.toString() ?? '';
+      await _resolveCityCoordinates(cityPref);
 
-    final results = await SupabaseService().getCamps();
-    final joined = (_donorId != null && _donorId!.isNotEmpty)
-        ? await SupabaseService().getDonorJoinedCampIds(_donorId!)
-        : <String>{};
+      final results = await SupabaseService().getCamps();
+      final counts = await SupabaseService().getCampSignupCounts();
+      final joined = (_donorId != null && _donorId!.isNotEmpty)
+          ? await SupabaseService().getDonorJoinedCampIds(_donorId!)
+          : <String>{};
 
-    if (mounted) {
-      setState(() {
-        _allCamps = results;
-        _selectedCity = cityPref.isNotEmpty ? cityPref : 'All';
-        _donorTravelRadius = (locPrefs['travel_radius_km'] as num?)?.toDouble() ?? 15.0;
-        _isAway = locPrefs['is_away'] == true;
-        _joinedCampIds.clear();
-        _joinedCampIds.addAll(joined);
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _allCamps = results;
+          _signupCounts = counts;
+          _selectedCity = cityPref.isNotEmpty ? cityPref : 'All';
+          _donorTravelRadius = (locPrefs['travel_radius_km'] as num?)?.toDouble() ?? 15.0;
+          _isAway = locPrefs['is_away'] == true;
+          _joinedCampIds.clear();
+          _joinedCampIds.addAll(joined);
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _loadError = 'Unable to load blood camps. Pull down to retry.');
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -93,21 +107,57 @@ class _DonorCampsScreenState extends State<DonorCampsScreen> {
   }
 
   Future<void> _toggleJoin(String id) async {
+    if (_donorId == null || _donorId!.isEmpty) return;
     final willJoin = !_joinedCampIds.contains(id);
-    setState(() => willJoin ? _joinedCampIds.add(id) : _joinedCampIds.remove(id));
-
-    if (willJoin) {
-      await SupabaseService().joinCamp(campId: id, donorId: _donorId);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Registered for camp in Supabase! You will receive SMS & WhatsApp reminders.'),
-            duration: Duration(seconds: 2),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+    setState(() {
+      if (willJoin) {
+        _joinedCampIds.add(id);
+        _signupCounts[id] = (_signupCounts[id] ?? 0) + 1;
+      } else {
+        _joinedCampIds.remove(id);
+        final cur = _signupCounts[id] ?? 0;
+        _signupCounts[id] = cur > 0 ? cur - 1 : 0;
       }
+    });
+
+    final ok = willJoin
+        ? await SupabaseService().joinCamp(campId: id, donorId: _donorId)
+        : await SupabaseService().leaveCamp(campId: id, donorId: _donorId);
+
+    if (!mounted) return;
+    if (!ok) {
+      // Revert optimistic state on backend failure
+      setState(() {
+        if (willJoin) {
+          _joinedCampIds.remove(id);
+          final cur = _signupCounts[id] ?? 0;
+          _signupCounts[id] = cur > 0 ? cur - 1 : 0;
+        } else {
+          _joinedCampIds.add(id);
+          _signupCounts[id] = (_signupCounts[id] ?? 0) + 1;
+        }
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not update camp registration. Please try again.'),
+          backgroundColor: BrandColors.statusError,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
     }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          willJoin
+              ? 'Registered for camp! You will receive reminders before start.'
+              : 'Camp registration cancelled.',
+        ),
+        duration: const Duration(seconds: 2),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
 
   void _openCityPicker() {
@@ -167,6 +217,17 @@ class _DonorCampsScreenState extends State<DonorCampsScreen> {
               const SizedBox(height: 14),
               if (_isLoading)
                 const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: BrandColors.red)))
+              else if (_loadError != null)
+                Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    children: [
+                      Text(_loadError!, style: BrandTypography.body(color: BrandColors.statusError)),
+                      const SizedBox(height: 12),
+                      TextButton(onPressed: _loadDonorLocationAndCamps, child: const Text('Retry')),
+                    ],
+                  ),
+                )
               else if (filtered.isEmpty)
                 DonorCampsEmptyCard(
                   selectedCity: _selectedCity,
@@ -187,6 +248,7 @@ class _DonorCampsScreenState extends State<DonorCampsScreen> {
                       distanceKm: distKm,
                       donorTravelRadius: _donorTravelRadius,
                       isJoined: _joinedCampIds.contains(camp.id),
+                      baseRegistered: _signupCounts[camp.id] ?? 0,
                       onToggleJoin: () => _toggleJoin(camp.id),
                       onOpenDirections: () => showDonorCampDirectionsSheet(
                         context: context,

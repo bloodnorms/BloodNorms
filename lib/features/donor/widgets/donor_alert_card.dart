@@ -3,6 +3,7 @@
 // Interactive card displaying incoming emergency blood request with Accept / Decline
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/models/request_alert_model.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -66,7 +67,7 @@ class DonorAlertCard extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.location_on_outlined, size: 14, color: BrandColors.textSecondary),
+                      const Icon(CupertinoIcons.location, size: 14, color: BrandColors.textSecondary),
                       const SizedBox(width: 4),
                       Text(
                         alert.hospitalArea.isNotEmpty
@@ -97,7 +98,7 @@ class DonorAlertCard extends StatelessWidget {
                 Expanded(
                   child: AppPillButton(
                     label: isAccepting ? 'Accepting...' : 'Accept',
-                    icon: Icons.check_circle_outline_rounded,
+                    icon: CupertinoIcons.checkmark_circle,
                     isLoading: isAccepting,
                     variant: AppPillButtonVariant.primary,
                     onPressed: isAccepting ? null : onAccept,

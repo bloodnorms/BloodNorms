@@ -3,6 +3,7 @@
 // Interactive Camp Metric & Action Card for Blood Bank Console
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/models/camp_model.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -76,7 +77,7 @@ class BankCampCard extends StatelessWidget {
           const SizedBox(height: 6),
           Row(
             children: [
-              const Icon(Icons.location_on_outlined, size: 14, color: BrandColors.statusError),
+              const Icon(CupertinoIcons.location, size: 14, color: BrandColors.statusError),
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
@@ -131,7 +132,7 @@ class BankCampCard extends StatelessWidget {
                 child: Row(
                   children: [
                     Icon(
-                      Icons.how_to_reg_outlined,
+                      CupertinoIcons.person_crop_circle_badge_checkmark,
                       size: 14,
                       color: camp.attendeesCheckedIn > 0
                           ? BrandColors.statusSuccess
@@ -162,7 +163,7 @@ class BankCampCard extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.water_drop_outlined, size: 14, color: BrandColors.statusError),
+                    const Icon(CupertinoIcons.drop, size: 14, color: BrandColors.statusError),
                     const SizedBox(width: 4),
                     Text(
                       '${camp.unitsCollected} Units',

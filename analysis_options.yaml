@@ -15,6 +15,9 @@ analyzer:
     - .dart_tool/**
     # Build output
     - build/**
+    - android/**
+    - ios/**
+    - web/**
 
 linter:
   rules:

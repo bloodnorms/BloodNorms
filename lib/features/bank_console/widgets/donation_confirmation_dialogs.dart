@@ -3,6 +3,7 @@
 // Verification dialogs for blood donation: success confirmation & reason sheets
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
@@ -30,7 +31,7 @@ void showDonationVerifiedSuccessDialog({
               borderRadius: BorderRadius.circular(BrandColors.radiusPill),
             ),
             child: const Icon(
-              Icons.check_circle_outline_rounded,
+              CupertinoIcons.checkmark_circle,
               color: BrandColors.statusSuccess,
               size: 22,
             ),
@@ -80,7 +81,7 @@ void showReasonForNotDonatingSheet({
           ),
           const SizedBox(height: 6),
           Text(
-            'The request search will reopen for other donors.',
+            'Logs why this donor could not donate during your shift.',
             style: BrandTypography.body(color: BrandColors.textSecondary),
           ),
           const SizedBox(height: 18),

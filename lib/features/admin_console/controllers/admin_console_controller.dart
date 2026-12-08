@@ -30,8 +30,8 @@ class AdminConsoleController extends ChangeNotifier
   Map<String, dynamic> _dailySpend = {};
 
   final Map<String, int> _stockMatrix = {
-    'A+': 34, 'A-': 12, 'B+': 48, 'B-': 18,
-    'O+': 62, 'O-': 8, 'AB+': 22, 'AB-': 6,
+    'A+': 0, 'A-': 0, 'B+': 0, 'B-': 0,
+    'O+': 0, 'O-': 0, 'AB+': 0, 'AB-': 0,
   };
 
   // Getters
@@ -89,6 +89,9 @@ class AdminConsoleController extends ChangeNotifier
       _dpdpRequests = snap.dpdp;
       _dataExports = snap.exports;
       _dailySpend = snap.spend;
+      _stockMatrix
+        ..clear()
+        ..addAll(snap.initialStockMatrix);
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -97,29 +100,30 @@ class AdminConsoleController extends ChangeNotifier
 
   Future<void> widenRequest(String reqId, double currentKm) async {
     final nextKm = currentKm + 2.0;
-    await SupabaseService().widenRequest(reqId, nextKm);
+    final ok = await SupabaseService().widenRequest(reqId, nextKm);
+    if (!ok) return;
     final idx = _liveRequests.indexWhere((r) => r['id'].toString() == reqId);
     if (idx != -1) {
       _liveRequests[idx]['current_ring_km'] = nextKm;
-      _liveRequests[idx]['donors_contacted'] =
-          (_liveRequests[idx]['donors_contacted'] ?? 0) + 3;
     }
     notifyListeners();
   }
 
   Future<void> closeRequest(String reqId) async {
-    await SupabaseService().closeRequest(reqId, outcome: 'admin_closed');
+    final ok = await SupabaseService().closeRequest(reqId, outcome: 'admin_closed');
+    if (!ok) return;
     _liveRequests.removeWhere((r) => r['id'].toString() == reqId);
     _auditLogs.insert(0, {
       'time': 'Just now',
       'action': 'crisis.resolved',
-      'detail': 'Super Admin fulfilled & closed emergency crisis #$reqId',
+      'detail': 'Admin closed emergency request #$reqId',
     });
     notifyListeners();
   }
 
-  Future<void> toggleKillSwitch(bool value) async {
-    await SupabaseService().setKillSwitch(value);
+  Future<bool> toggleKillSwitch(bool value) async {
+    final ok = await SupabaseService().setKillSwitch(value);
+    if (!ok) return false;
     _killSwitchActive = value;
     _auditLogs.insert(0, {
       'time': 'Just now',
@@ -129,32 +133,53 @@ class AdminConsoleController extends ChangeNotifier
           : 'Platform killswitch deactivated - normal ops restored',
     });
     notifyListeners();
+    return true;
   }
 
-  void adjustStockDirect(String group, int delta) {
-    final current = _stockMatrix[group] ?? 0;
-    _stockMatrix[group] = (current + delta).clamp(0, 999);
-    if (_banksList.isNotEmpty) {
-      final b = _banksList.first;
-      _banksList.first = BloodBankModel(
-        id: b.id, name: b.name, address: b.address, city: b.city,
-        phones: b.phones, is24x7: b.is24x7, distanceKm: b.distanceKm,
-        stockUnits: (b.stockUnits + delta).clamp(0, 9999),
-        stockFreshness: b.stockFreshness, trustScore: b.trustScore,
-        trustLabel: b.trustLabel, latitude: b.latitude, longitude: b.longitude,
-      );
-      SupabaseService().adjustBankStockQuick(
-        bankId: b.id, bloodGroup: group, deltaUnits: delta,
-      );
-    }
+  Future<void> adjustStockDirect(String group, int delta) async {
+    if (_banksList.isEmpty) return;
+    final b = _banksList.first;
+    final previous = _stockMatrix[group] ?? 0;
+    final updated = (previous + delta).clamp(0, 999);
+    _stockMatrix[group] = updated;
     notifyListeners();
+
+    final ok = await SupabaseService().adjustBankStockQuick(
+      bankId: b.id,
+      bloodGroup: group,
+      deltaUnits: delta,
+    );
+    if (!ok) {
+      _stockMatrix[group] = previous;
+      notifyListeners();
+    } else {
+      _banksList.first = BloodBankModel(
+        id: b.id,
+        name: b.name,
+        address: b.address,
+        city: b.city,
+        phones: b.phones,
+        is24x7: b.is24x7,
+        distanceKm: b.distanceKm,
+        stockUnits: (b.stockUnits + delta).clamp(0, 9999),
+        stockFreshness: b.stockFreshness,
+        trustScore: b.trustScore,
+        trustLabel: b.trustLabel,
+        latitude: b.latitude,
+        longitude: b.longitude,
+      );
+      notifyListeners();
+    }
   }
 
   Future<void> toggleRequesterBlock(String phone, bool currentBlocked) async {
     final nextBlocked = !currentBlocked;
-    await SupabaseService().setRequesterBlockStatus(
-      phone: phone, isBlocked: nextBlocked, reason: 'Admin manual audit',
+    final ok = await SupabaseService().setRequesterBlockStatus(
+      phone: phone,
+      isBlocked: nextBlocked,
+      reason: 'Admin manual audit',
     );
+    if (!ok) return;
     final idx = _requestersList.indexWhere((r) => r['phone'] == phone);
     if (idx != -1) {
       _requestersList[idx]['is_blocked'] = nextBlocked;
@@ -173,8 +198,11 @@ class AdminConsoleController extends ChangeNotifier
   }
 
   Future<Map<String, dynamic>> decideApproval(String id, bool approve) async {
+    final checkerId = SupabaseService().client?.auth.currentUser?.id;
     final res = await SupabaseService().decideApprovalRequest(
-      requestId: id, approve: approve, currentUserId: 'super-admin-checker-02',
+      requestId: id,
+      approve: approve,
+      currentUserId: checkerId,
     );
     if (res['ok'] == true) {
       _approvalRequests.removeWhere((a) => a['id'].toString() == id);

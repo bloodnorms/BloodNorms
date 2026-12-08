@@ -1,10 +1,11 @@
 // ============================================================================
 // BloodNorms | onboarding_assist_card.dart
-// Clean, minimal assist card with pastel badge, smooth 18dp rounded corners,
-// and subtle pill tags matching the modern clean reference style.
+// iOS Crimson assist card with soft red badge and 18dp grouped styling
 // ============================================================================
 
 import 'package:flutter/material.dart';
+import '../../../shared/theme/brand_colors.dart';
+import '../../../shared/theme/brand_typography.dart';
 
 class Md3AssistCard extends StatelessWidget {
   final IconData icon;
@@ -24,36 +25,32 @@ class Md3AssistCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final effectiveColor = iconColor ?? BrandColors.primaryAction;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE9ECEF), width: 1.0),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x06000000),
-            blurRadius: 10,
-            offset: Offset(0, 2),
-          ),
-        ],
+        color: BrandColors.background,
+        borderRadius: BorderRadius.circular(BrandColors.radiusCard),
+        border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+        boxShadow: BrandColors.shadowSubtle,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Pastel icon container (matching reference company badge style)
           Container(
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: const Color(0xFFFEECEC),
-              borderRadius: BorderRadius.circular(14),
+              color: BrandColors.primaryTint,
+              borderRadius: BorderRadius.circular(BrandColors.radiusInput),
+              border: Border.all(color: BrandColors.primaryBorderTint),
             ),
             child: Icon(
               icon,
               size: 22,
-              color: iconColor ?? const Color(0xFFE53935),
+              color: effectiveColor,
             ),
           ),
           const SizedBox(width: 14),
@@ -66,12 +63,7 @@ class Md3AssistCard extends StatelessWidget {
                     Expanded(
                       child: Text(
                         title,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF181C2E),
-                          letterSpacing: -0.2,
-                        ),
+                        style: BrandTypography.title3(color: BrandColors.textPrimary),
                       ),
                     ),
                     if (badgeText != null) ...[
@@ -82,15 +74,16 @@ class Md3AssistCard extends StatelessWidget {
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF1F3F5),
-                          borderRadius: BorderRadius.circular(999),
+                          color: BrandColors.primaryTint,
+                          borderRadius: BorderRadius.circular(BrandColors.radiusPill),
                         ),
                         child: Text(
                           badgeText!,
                           style: const TextStyle(
+                            fontFamily: BrandTypography.fontFamily,
                             fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF495057),
+                            fontWeight: FontWeight.w700,
+                            color: BrandColors.primaryAction,
                           ),
                         ),
                       ),
@@ -100,11 +93,8 @@ class Md3AssistCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   description,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: Color(0xFF757575),
-                    height: 1.4,
-                  ),
+                  style: BrandTypography.caption(color: BrandColors.textSecondary)
+                      .copyWith(fontSize: 13, height: 1.4),
                 ),
               ],
             ),

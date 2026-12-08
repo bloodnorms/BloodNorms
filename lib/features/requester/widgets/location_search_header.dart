@@ -3,6 +3,7 @@
 // Search bar and quick landmark chips for the location picker
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
@@ -37,9 +38,9 @@ class LocationSearchHeader extends StatelessWidget {
           AppTextField(
             controller: searchController,
             hintText: hintText,
-            prefixIcon: Icons.search_rounded,
+            prefixIcon: CupertinoIcons.search,
             suffix: IconButton(
-              icon: const Icon(Icons.arrow_forward_rounded, color: BrandColors.primaryAction),
+              icon: const Icon(CupertinoIcons.arrow_right, color: BrandColors.primaryAction),
               onPressed: () => onSearchSubmitted(searchController.text),
             ),
             onSubmitted: (val) => onSearchSubmitted(val),
@@ -63,7 +64,7 @@ class LocationSearchHeader extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.near_me_rounded, size: 14, color: BrandColors.statusError),
+                          const Icon(CupertinoIcons.location_fill, size: 14, color: BrandColors.statusError),
                           const SizedBox(width: 6),
                           Text(
                             q['name'],

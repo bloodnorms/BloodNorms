@@ -3,33 +3,52 @@
 // Blood Bank Console: More Info & Team Settings Tab
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
 import '../../../shared/widgets/app_pill_button.dart';
 import '../../../shared/widgets/screen_header.dart';
+import '../../../shared/widgets/staff_access_gate.dart';
 
 class BankMoreTabView extends StatelessWidget {
-  const BankMoreTabView({super.key});
+  final Map<String, dynamic>? selectedBank;
+
+  const BankMoreTabView({super.key, this.selectedBank});
 
   @override
   Widget build(BuildContext context) {
+    final bankName = selectedBank?['name']?.toString() ?? 'No Blood Bank Selected';
+    final city = selectedBank?['city']?.toString() ?? '';
+    final is24x7 = selectedBank?['is_24x7'] == true;
+    final hoursLabel = selectedBank == null
+        ? 'Select a bank on the Stock tab'
+        : (is24x7 ? 'Open 24 Hours · 7 Days' : 'Standard daytime blood bank hours');
+    final rawTrust = selectedBank?['trust_score'];
+    final trustScore = (rawTrust is num) ? rawTrust.toInt() : null;
+    final trustLabel = selectedBank?['trust_label']?.toString() ??
+        (trustScore != null && trustScore >= 75 ? 'RELIABLE' : 'UNRATED');
+
     return Scaffold(
       backgroundColor: BrandColors.surfaceSoft,
       appBar: const ScreenHeader(
-        title: 'Bank Info & Team',
+        title: 'Bank Info & Settings',
         showBackButton: false,
       ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           children: [
-            Text('Rotary Central Bank', style: BrandTypography.title(color: BrandColors.textPrimary)),
+            Text(bankName, style: BrandTypography.title(color: BrandColors.textPrimary)),
+            if (city.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(city, style: BrandTypography.subhead(color: BrandColors.textSecondary)),
+            ],
             const SizedBox(height: 20),
             Container(
               decoration: BoxDecoration(
-                color: BrandColors.surface,
+                color: BrandColors.background,
                 borderRadius: BorderRadius.circular(BrandColors.radiusCard),
                 border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
                 boxShadow: BrandColors.shadowSubtle,
@@ -44,19 +63,22 @@ class BankMoreTabView extends StatelessWidget {
                           width: 40,
                           height: 40,
                           decoration: BoxDecoration(
-                            color: BrandColors.greenTint,
+                            color: BrandColors.statusSuccessTint,
                             borderRadius: BorderRadius.circular(BrandColors.radiusSmall),
                           ),
-                          child: const Icon(Icons.access_time_filled_rounded, color: BrandColors.green, size: 20),
+                          child: const Icon(CupertinoIcons.clock_fill,
+                              color: BrandColors.statusSuccess, size: 20),
                         ),
                         const SizedBox(width: 14),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Operating Hours', style: BrandTypography.title3(color: BrandColors.textPrimary)),
+                              Text('Operating Hours',
+                                  style: BrandTypography.title3(color: BrandColors.textPrimary)),
                               const SizedBox(height: 2),
-                              Text('Open 24 Hours · 7 Days', style: BrandTypography.caption(color: BrandColors.textSecondary)),
+                              Text(hoursLabel,
+                                  style: BrandTypography.caption(color: BrandColors.textSecondary)),
                             ],
                           ),
                         ),
@@ -72,23 +94,27 @@ class BankMoreTabView extends StatelessWidget {
                           width: 40,
                           height: 40,
                           decoration: BoxDecoration(
-                            color: BrandColors.redTint,
+                            color: BrandColors.primaryTint,
                             borderRadius: BorderRadius.circular(BrandColors.radiusSmall),
                           ),
-                          child: const Icon(Icons.groups_rounded, color: BrandColors.red, size: 20),
+                          child: const Icon(CupertinoIcons.shield_lefthalf_fill,
+                              color: BrandColors.primaryAction, size: 20),
                         ),
                         const SizedBox(width: 14),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Team Staff Accounts', style: BrandTypography.title3(color: BrandColors.textPrimary)),
+                              Text('Staff Session Security',
+                                  style: BrandTypography.title3(color: BrandColors.textPrimary)),
                               const SizedBox(height: 2),
-                              Text('3 active members · Invite by phone', style: BrandTypography.caption(color: BrandColors.textSecondary)),
+                              Text(
+                                'Protected by WhatsApp OTP via Staff Access Portal',
+                                style: BrandTypography.caption(color: BrandColors.textSecondary),
+                              ),
                             ],
                           ),
                         ),
-                        const Icon(Icons.chevron_right_rounded, size: 20, color: BrandColors.textSecondary),
                       ],
                     ),
                   ),
@@ -101,35 +127,53 @@ class BankMoreTabView extends StatelessWidget {
                           width: 40,
                           height: 40,
                           decoration: BoxDecoration(
-                            color: BrandColors.greenTint,
+                            color: trustScore != null
+                                ? BrandColors.statusSuccessTint
+                                : BrandColors.surfaceSoft,
                             borderRadius: BorderRadius.circular(BrandColors.radiusSmall),
                           ),
-                          child: const Icon(Icons.verified_rounded, color: BrandColors.green, size: 20),
+                          child: Icon(
+                            CupertinoIcons.checkmark_seal_fill,
+                            color: trustScore != null
+                                ? BrandColors.statusSuccess
+                                : BrandColors.textMuted,
+                            size: 20,
+                          ),
                         ),
                         const SizedBox(width: 14),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Bank Trust Score', style: BrandTypography.title3(color: BrandColors.textPrimary)),
+                              Text('Bank Trust Score',
+                                  style: BrandTypography.title3(color: BrandColors.textPrimary)),
                               const SizedBox(height: 2),
-                              Text('Score: 85 (Reliable)', style: BrandTypography.caption(color: BrandColors.textSecondary)),
+                              Text(
+                                trustScore != null
+                                    ? 'Score: $trustScore ($trustLabel)'
+                                    : 'No rating recorded yet',
+                                style: BrandTypography.caption(color: BrandColors.textSecondary),
+                              ),
                             ],
                           ),
                         ),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(
-                            color: BrandColors.greenTint,
+                            color: trustScore != null
+                                ? BrandColors.statusSuccessTint
+                                : BrandColors.surfaceSoft,
                             borderRadius: BorderRadius.circular(BrandColors.radiusPill),
                           ),
-                          child: const Text(
-                            'RELIABLE',
+                          child: Text(
+                            trustLabel.toUpperCase(),
                             style: TextStyle(
                               fontFamily: BrandTypography.fontFamily,
-                              color: BrandColors.green,
+                              color: trustScore != null
+                                  ? BrandColors.statusSuccess
+                                  : BrandColors.textSecondary,
                               fontSize: 10,
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
@@ -141,8 +185,20 @@ class BankMoreTabView extends StatelessWidget {
             ),
             const SizedBox(height: 24),
             AppPillButton(
-              text: 'Exit Console',
+              label: 'Sign Out Staff Session',
+              icon: CupertinoIcons.lock_fill,
+              variant: AppPillButtonVariant.destructive,
+              isFullWidth: true,
+              onPressed: () async {
+                await StaffAccessService.clearStaffSession();
+                if (context.mounted) context.go('/');
+              },
+            ),
+            const SizedBox(height: 12),
+            AppPillButton(
+              label: 'Exit Console',
               variant: AppPillButtonVariant.secondary,
+              isFullWidth: true,
               onPressed: () => context.go('/'),
             ),
           ],

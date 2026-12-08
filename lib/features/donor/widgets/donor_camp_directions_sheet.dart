@@ -3,7 +3,9 @@
 // Modal sheet showing distance and GPS directions to a donation camp
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../shared/services/supabase_service.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
@@ -32,7 +34,7 @@ void showDonorCampDirectionsSheet({
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(color: BrandColors.redTint, borderRadius: BorderRadius.circular(10)),
-                child: const Icon(Icons.location_on_rounded, color: BrandColors.red, size: 24),
+                child: const Icon(CupertinoIcons.location_solid, color: BrandColors.red, size: 24),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -94,18 +96,27 @@ void showDonorCampDirectionsSheet({
           ),
           const SizedBox(height: 16),
           ActionButton(
-            label: 'OPEN NAVIGATION MAP',
-            icon: Icons.map_rounded,
+            label: 'OPEN IN MAPS',
+            icon: CupertinoIcons.map_fill,
             variant: ActionButtonVariant.primary,
-            onPressed: () {
+            onPressed: () async {
               Navigator.pop(ctx);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('Opening GPS route to ${camp.venue} (${camp.lat}, ${camp.lng})'),
-                  duration: const Duration(seconds: 2),
-                  behavior: SnackBarBehavior.floating,
-                ),
-              );
+              final customUrl = camp.directionsUrl?.trim() ?? '';
+              final uri = customUrl.isNotEmpty
+                  ? Uri.tryParse(customUrl)
+                  : Uri.parse(
+                      'https://www.google.com/maps/dir/?api=1&destination=${camp.lat},${camp.lng}',
+                    );
+              if (uri != null && await canLaunchUrl(uri)) {
+                await launchUrl(uri, mode: LaunchMode.externalApplication);
+              } else if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Could not open Maps application on this device.'),
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              }
             },
           ),
         ],

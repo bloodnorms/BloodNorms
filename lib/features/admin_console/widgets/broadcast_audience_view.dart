@@ -3,6 +3,7 @@
 // Modern Minimal Regional Broadcast Audience Geofence & Breakdown View
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
@@ -44,7 +45,7 @@ class BroadcastAudienceView extends StatelessWidget {
           const SizedBox(height: 10),
           if (samples.isEmpty)
             const AppEmptyState(
-              icon: Icons.people_outline_rounded,
+              icon: CupertinoIcons.person_2,
               title: 'No eligible donors in this radius',
               description: 'Try widening the geofence slider to reach more registered donors.',
             )
