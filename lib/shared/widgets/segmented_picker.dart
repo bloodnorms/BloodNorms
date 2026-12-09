@@ -15,11 +15,7 @@ class SegmentItem<T> {
   final String label;
   final IconData? icon;
 
-  const SegmentItem({
-    required this.value,
-    required this.label,
-    this.icon,
-  });
+  const SegmentItem({required this.value, required this.label, this.icon});
 }
 
 /// Backward compatibility alias
@@ -61,7 +57,9 @@ class SegmentedPicker<T> extends StatelessWidget {
               selected: isSelected,
               label: item.label,
               child: InkWell(
-                borderRadius: BorderRadius.circular(BrandColors.radiusInput - 2),
+                borderRadius: BorderRadius.circular(
+                  BrandColors.radiusInput - 2,
+                ),
                 onTap: () {
                   HapticFeedback.selectionClick();
                   onValueChanged(item.value);
@@ -70,12 +68,22 @@ class SegmentedPicker<T> extends StatelessWidget {
                   duration: const Duration(milliseconds: 160),
                   curve: Curves.easeOutCubic,
                   constraints: const BoxConstraints(minHeight: 38),
-                  padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 8,
+                    horizontal: 10,
+                  ),
                   decoration: BoxDecoration(
-                    color: isSelected ? BrandColors.background : Colors.transparent,
-                    borderRadius: BorderRadius.circular(BrandColors.radiusInput - 2),
+                    color: isSelected
+                        ? BrandColors.background
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(
+                      BrandColors.radiusInput - 2,
+                    ),
                     border: isSelected
-                        ? Border.all(color: BrandColors.borderSubtle, width: 1.0)
+                        ? Border.all(
+                            color: BrandColors.borderSubtle,
+                            width: 1.0,
+                          )
                         : null,
                   ),
                   child: Row(
@@ -85,7 +93,9 @@ class SegmentedPicker<T> extends StatelessWidget {
                         Icon(
                           item.icon,
                           size: 16,
-                          color: isSelected ? activeColor : BrandColors.textSecondary,
+                          color: isSelected
+                              ? activeColor
+                              : BrandColors.textSecondary,
                         ),
                         const SizedBox(width: 6),
                       ],
@@ -96,8 +106,12 @@ class SegmentedPicker<T> extends StatelessWidget {
                             fontFamily: BrandTypography.fontFamily,
                             fontFamilyFallback: BrandTypography.fontFallbacks,
                             fontSize: 13,
-                            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                            color: isSelected ? activeColor : BrandColors.textSecondary,
+                            fontWeight: isSelected
+                                ? FontWeight.w600
+                                : FontWeight.w500,
+                            color: isSelected
+                                ? activeColor
+                                : BrandColors.textSecondary,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,

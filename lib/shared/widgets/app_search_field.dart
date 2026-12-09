@@ -1,17 +1,17 @@
 // ============================================================================
 // BloodNorms | shared/widgets/app_search_field.dart
 //
-// iOS-inspired search bar with crisp Cupertino icon, live clear control,
-// and accessible 44px minimum height.
+// Rapido-inspired geometric search input with active focus ring, crisp Iconsax
+// vector icon, live clear control, and 46px accessible height.
 // ============================================================================
 
-import 'package:flutter/cupertino.dart';
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/material.dart';
 import '../theme/brand_colors.dart';
 import '../theme/brand_typography.dart';
 
-/// Accessible pill-shaped iOS search input.
-class AppSearchField extends StatelessWidget {
+/// Accessible Rapido-style search input.
+class AppSearchField extends StatefulWidget {
   final TextEditingController? controller;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
@@ -26,38 +26,74 @@ class AppSearchField extends StatelessWidget {
     this.onSubmitted,
     this.onClear,
     this.hintText = 'Search...',
-    this.height = 44.0,
+    this.height = 46.0,
   });
 
   @override
-  Widget build(BuildContext context) {
-    final effectiveHeight =
-        height < BrandColors.minTouchTarget ? BrandColors.minTouchTarget : height;
+  State<AppSearchField> createState() => _AppSearchFieldState();
+}
 
-    return Container(
+class _AppSearchFieldState extends State<AppSearchField> {
+  final FocusNode _focusNode = FocusNode();
+  bool _isFocused = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _focusNode.addListener(_onFocusChanged);
+  }
+
+  void _onFocusChanged() {
+    if (mounted) setState(() => _isFocused = _focusNode.hasFocus);
+  }
+
+  @override
+  void dispose() {
+    _focusNode.removeListener(_onFocusChanged);
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final effectiveHeight = widget.height < BrandColors.minTouchTarget
+        ? BrandColors.minTouchTarget
+        : widget.height;
+
+    return AnimatedContainer(
+      duration: BrandColors.motionFast,
       height: effectiveHeight,
       decoration: BoxDecoration(
-        color: BrandColors.surfaceSoft,
+        color: _isFocused ? BrandColors.background : BrandColors.surfaceSoft,
         borderRadius: BorderRadius.circular(BrandColors.radiusInput),
-        border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+        border: Border.all(
+          color: _isFocused
+              ? BrandColors.primaryAction
+              : BrandColors.borderSubtle,
+          width: _isFocused ? 1.5 : 1.0,
+        ),
+        boxShadow: _isFocused ? BrandColors.shadowSubtle : null,
       ),
       padding: const EdgeInsets.symmetric(horizontal: 14),
       child: Row(
         children: [
-          const Icon(
-            CupertinoIcons.search,
+          Icon(
+            Iconsax.search_normal_1,
             size: 18,
-            color: BrandColors.textMuted,
+            color: _isFocused
+                ? BrandColors.primaryAction
+                : BrandColors.textMuted,
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 10),
           Expanded(
             child: TextField(
-              controller: controller,
-              onChanged: onChanged,
-              onSubmitted: onSubmitted,
-              style: BrandTypography.body(color: BrandColors.textPrimary),
+              controller: widget.controller,
+              focusNode: _focusNode,
+              onChanged: widget.onChanged,
+              onSubmitted: widget.onSubmitted,
+              style: BrandTypography.body(color: BrandColors.brandInk),
               decoration: InputDecoration(
-                hintText: hintText,
+                hintText: widget.hintText,
                 hintStyle: BrandTypography.body(color: BrandColors.textMuted),
                 filled: false,
                 border: InputBorder.none,
@@ -68,22 +104,22 @@ class AppSearchField extends StatelessWidget {
               ),
             ),
           ),
-          if (controller != null)
+          if (widget.controller != null)
             ValueListenableBuilder<TextEditingValue>(
-              valueListenable: controller!,
+              valueListenable: widget.controller!,
               builder: (_, value, _) {
                 if (value.text.isEmpty) return const SizedBox.shrink();
                 return InkWell(
                   borderRadius: BorderRadius.circular(BrandColors.radiusPill),
                   onTap: () {
-                    controller?.clear();
-                    onChanged?.call('');
-                    onClear?.call();
+                    widget.controller?.clear();
+                    widget.onChanged?.call('');
+                    widget.onClear?.call();
                   },
                   child: const Padding(
                     padding: EdgeInsets.all(6),
                     child: Icon(
-                      CupertinoIcons.clear_circled_solid,
+                      Iconsax.close_circle5,
                       size: 18,
                       color: BrandColors.textMuted,
                     ),
@@ -96,4 +132,3 @@ class AppSearchField extends StatelessWidget {
     );
   }
 }
-

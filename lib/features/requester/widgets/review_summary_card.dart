@@ -3,6 +3,7 @@
 // Summary card presenting emergency request parameters and clinical safety notice
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -80,7 +81,9 @@ class ReviewSummaryCard extends StatelessWidget {
                       children: [
                         Text(
                           '${state.units} ${state.units == 1 ? "Unit" : "Units"} ${state.component.label}',
-                          style: BrandTypography.title2(color: BrandColors.textPrimary),
+                          style: BrandTypography.title2(
+                            color: BrandColors.textPrimary,
+                          ),
                         ),
                         const SizedBox(height: 4),
                         Text(
@@ -98,13 +101,31 @@ class ReviewSummaryCard extends StatelessWidget {
                 ],
               ),
               const Divider(height: 28, color: BrandColors.borderSubtle),
-              _buildDetailRow('Hospital', state.hospitalName.isNotEmpty ? state.hospitalName : state.placeLabel),
+              _buildDetailRow(
+                'Hospital',
+                state.hospitalName.isNotEmpty
+                    ? state.hospitalName
+                    : state.placeLabel,
+              ),
               const SizedBox(height: 12),
-              _buildDetailRow('Patient', state.patientFirstName.isNotEmpty ? state.patientFirstName : 'Not specified'),
+              _buildDetailRow(
+                'Patient',
+                state.patientFirstName.isNotEmpty
+                    ? state.patientFirstName
+                    : 'Not specified',
+              ),
               const SizedBox(height: 12),
-              _buildDetailRow('Contact', state.requesterPhone.isNotEmpty ? state.requesterPhone : 'Not specified'),
+              _buildDetailRow(
+                'Contact',
+                state.requesterPhone.isNotEmpty
+                    ? state.requesterPhone
+                    : 'Not specified',
+              ),
               const SizedBox(height: 12),
-              _buildDetailRow('Compatible', state.allowCompatible ? 'Allowed' : 'Exact Group Only'),
+              _buildDetailRow(
+                'Compatible',
+                state.allowCompatible ? 'Allowed' : 'Exact Group Only',
+              ),
               if (state.note.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 _buildDetailRow('Note', state.note),
@@ -118,12 +139,19 @@ class ReviewSummaryCard extends StatelessWidget {
           decoration: BoxDecoration(
             color: BrandColors.statusErrorTint,
             borderRadius: BorderRadius.circular(BrandColors.radiusCard),
-            border: Border.all(color: BrandColors.statusError.withValues(alpha: 0.2), width: 1.0),
+            border: Border.all(
+              color: BrandColors.statusError.withValues(alpha: 0.2),
+              width: 1.0,
+            ),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(CupertinoIcons.shield_lefthalf_fill, size: 20, color: BrandColors.statusError),
+              const Icon(
+                Iconsax.shield_tick,
+                size: 20,
+                color: BrandColors.statusError,
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(

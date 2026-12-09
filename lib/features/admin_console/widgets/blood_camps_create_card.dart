@@ -3,6 +3,7 @@
 // Schedule voluntary blood drive camp creation form card
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/constants/app_constants.dart';
@@ -35,7 +36,9 @@ class _BloodCampsCreateCardState extends State<BloodCampsCreateCard> {
   final TextEditingController _venueController = TextEditingController();
   final TextEditingController _areaController = TextEditingController();
   final TextEditingController _cityController = TextEditingController();
-  final TextEditingController _capacityController = TextEditingController(text: '100');
+  final TextEditingController _capacityController = TextEditingController(
+    text: '100',
+  );
 
   @override
   void dispose() {
@@ -69,22 +72,41 @@ class _BloodCampsCreateCardState extends State<BloodCampsCreateCard> {
             ),
           ),
           const SizedBox(height: 16),
-          TextField(controller: _titleController, decoration: const InputDecoration(labelText: 'Camp title')),
+          TextField(
+            controller: _titleController,
+            decoration: const InputDecoration(labelText: 'Camp title'),
+          ),
           const SizedBox(height: 12),
-          TextField(controller: _venueController, decoration: const InputDecoration(labelText: 'Venue / Hall name')),
+          TextField(
+            controller: _venueController,
+            decoration: const InputDecoration(labelText: 'Venue / Hall name'),
+          ),
           const SizedBox(height: 12),
-          TextField(controller: _areaController, decoration: const InputDecoration(labelText: 'Area / Neighborhood')),
+          TextField(
+            controller: _areaController,
+            decoration: const InputDecoration(labelText: 'Area / Neighborhood'),
+          ),
           const SizedBox(height: 12),
-          TextField(controller: _cityController, decoration: const InputDecoration(labelText: 'City')),
+          TextField(
+            controller: _cityController,
+            decoration: const InputDecoration(labelText: 'City'),
+          ),
           const SizedBox(height: 12),
-          TextField(controller: _capacityController, decoration: const InputDecoration(labelText: 'Target donor capacity'), keyboardType: TextInputType.number),
+          TextField(
+            controller: _capacityController,
+            decoration: const InputDecoration(
+              labelText: 'Target donor capacity',
+            ),
+            keyboardType: TextInputType.number,
+          ),
           const SizedBox(height: 20),
           AppPillButton(
             label: 'Publish drive now',
-            icon: CupertinoIcons.checkmark_circle,
+            icon: Iconsax.tick_circle,
             variant: AppPillButtonVariant.primary,
             onPressed: () async {
-              if (_titleController.text.isNotEmpty && _venueController.text.isNotEmpty) {
+              if (_titleController.text.isNotEmpty &&
+                  _venueController.text.isNotEmpty) {
                 final area = _areaController.text.trim().isEmpty
                     ? 'Central'
                     : _areaController.text.trim();
@@ -92,21 +114,26 @@ class _BloodCampsCreateCardState extends State<BloodCampsCreateCard> {
                 final places = await LocationService.searchPlace(
                   [area, city, 'India'].where((s) => s.isNotEmpty).join(', '),
                 );
-                final effectiveLat =
-                    places.isNotEmpty ? places.first.lat : AppConstants.defaultLat;
-                final effectiveLng =
-                    places.isNotEmpty ? places.first.lng : AppConstants.defaultLng;
+                final effectiveLat = places.isNotEmpty
+                    ? places.first.lat
+                    : AppConstants.defaultLat;
+                final effectiveLng = places.isNotEmpty
+                    ? places.first.lng
+                    : AppConstants.defaultLng;
 
                 final newCamp = CampModel(
                   id: 'camp-${DateTime.now().millisecondsSinceEpoch}',
-                  bankId: widget.banksList.isNotEmpty ? widget.banksList.first.id : '',
+                  bankId: widget.banksList.isNotEmpty
+                      ? widget.banksList.first.id
+                      : '',
                   title: _titleController.text.trim(),
                   venue: _venueController.text.trim(),
                   area: area,
                   city: city,
                   startsAt: DateTime.now().add(const Duration(days: 3)),
                   endsAt: DateTime.now().add(const Duration(days: 3, hours: 6)),
-                  capacity: int.tryParse(_capacityController.text.trim()) ?? 100,
+                  capacity:
+                      int.tryParse(_capacityController.text.trim()) ?? 100,
                   status: 'published',
                   lat: effectiveLat,
                   lng: effectiveLng,
@@ -128,9 +155,13 @@ class _BloodCampsCreateCardState extends State<BloodCampsCreateCard> {
 
                 if (created) {
                   widget.onCampCreated(newCamp);
-                  widget.onShowToast('Blood camp drive successfully scheduled and published!');
+                  widget.onShowToast(
+                    'Blood camp drive successfully scheduled and published!',
+                  );
                 } else {
-                  widget.onShowToast('Failed to publish blood camp to Supabase.');
+                  widget.onShowToast(
+                    'Failed to publish blood camp to Supabase.',
+                  );
                 }
               }
             },
@@ -140,4 +171,3 @@ class _BloodCampsCreateCardState extends State<BloodCampsCreateCard> {
     );
   }
 }
-

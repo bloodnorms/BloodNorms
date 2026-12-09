@@ -3,6 +3,7 @@
 // Clean digital pass card displaying donation verification code and hospital info
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../../../shared/constants/blood_groups.dart';
@@ -47,7 +48,9 @@ class DonorPassCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 20),
             decoration: BoxDecoration(
-              color: isCancelled ? BrandColors.surfaceMuted : BrandColors.primaryAction,
+              color: isCancelled
+                  ? BrandColors.surfaceMuted
+                  : BrandColors.primaryAction,
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -55,8 +58,12 @@ class DonorPassCard extends StatelessWidget {
                 Row(
                   children: [
                     Icon(
-                      isCancelled ? CupertinoIcons.nosign : CupertinoIcons.checkmark_seal_fill,
-                      color: isCancelled ? BrandColors.textDisabled : Colors.white,
+                      isCancelled
+                          ? Iconsax.forbidden_2
+                          : Iconsax.verify5,
+                      color: isCancelled
+                          ? BrandColors.textDisabled
+                          : Colors.white,
                       size: 18,
                     ),
                     const SizedBox(width: 8),
@@ -64,7 +71,9 @@ class DonorPassCard extends StatelessWidget {
                       isCancelled ? 'PASS CANCELLED' : 'OFFICIAL DONOR PASS',
                       style: TextStyle(
                         fontFamily: BrandTypography.fontFamily,
-                        color: isCancelled ? BrandColors.textDisabled : Colors.white,
+                        color: isCancelled
+                            ? BrandColors.textDisabled
+                            : Colors.white,
                         fontWeight: FontWeight.w700,
                         fontSize: 12,
                         letterSpacing: 0.5,
@@ -73,16 +82,23 @@ class DonorPassCard extends StatelessWidget {
                   ],
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
-                    color: isCancelled ? BrandColors.surfaceSoft : BrandColors.statusErrorTint,
+                    color: isCancelled
+                        ? BrandColors.surfaceSoft
+                        : BrandColors.statusErrorTint,
                     borderRadius: BorderRadius.circular(BrandColors.radiusPill),
                   ),
                   child: Text(
                     bloodGroup.label,
                     style: TextStyle(
                       fontFamily: BrandTypography.fontFamily,
-                      color: isCancelled ? BrandColors.textDisabled : BrandColors.statusError,
+                      color: isCancelled
+                          ? BrandColors.textDisabled
+                          : BrandColors.statusError,
                       fontWeight: FontWeight.w700,
                       fontSize: 12,
                     ),
@@ -109,11 +125,19 @@ class DonorPassCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 14,
+                  ),
                   decoration: BoxDecoration(
-                    color: isCancelled ? BrandColors.surfaceMuted : BrandColors.surfaceSoft,
+                    color: isCancelled
+                        ? BrandColors.surfaceMuted
+                        : BrandColors.surfaceSoft,
                     borderRadius: BorderRadius.circular(BrandColors.radiusCard),
-                    border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+                    border: Border.all(
+                      color: BrandColors.borderSubtle,
+                      width: 1.0,
+                    ),
                   ),
                   child: Text(
                     isCancelled ? 'VOID' : donationCode,
@@ -122,21 +146,31 @@ class DonorPassCard extends StatelessWidget {
                       fontSize: isCancelled ? 24 : 34,
                       fontWeight: FontWeight.w700,
                       letterSpacing: isCancelled ? 4 : 8,
-                      color: isCancelled ? BrandColors.textDisabled : BrandColors.textPrimary,
+                      color: isCancelled
+                          ? BrandColors.textDisabled
+                          : BrandColors.textPrimary,
                     ),
                   ),
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  isCancelled ? 'Requester closed this emergency request' : 'Single use · Valid for 24 hours',
-                  style: BrandTypography.caption(color: BrandColors.textSecondary),
+                  isCancelled
+                      ? 'Requester closed this emergency request'
+                      : 'Single use · Valid for 24 hours',
+                  style: BrandTypography.caption(
+                    color: BrandColors.textSecondary,
+                  ),
                 ),
               ],
             ),
           ),
 
           // Divider
-          const Divider(height: 1, thickness: 1, color: BrandColors.borderSubtle),
+          const Divider(
+            height: 1,
+            thickness: 1,
+            color: BrandColors.borderSubtle,
+          ),
 
           // Hospital & Location Details
           Padding(
@@ -155,14 +189,26 @@ class DonorPassCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text(hospitalName, style: BrandTypography.title2(color: BrandColors.textPrimary)),
+                Text(
+                  hospitalName,
+                  style: BrandTypography.title2(color: BrandColors.textPrimary),
+                ),
                 const SizedBox(height: 4),
                 Row(
                   children: [
-                    const Icon(CupertinoIcons.location, size: 15, color: BrandColors.statusError),
+                    const Icon(
+                      Iconsax.location,
+                      size: 15,
+                      color: BrandColors.statusError,
+                    ),
                     const SizedBox(width: 4),
                     Expanded(
-                      child: Text(hospitalArea, style: BrandTypography.body(color: BrandColors.textSecondary)),
+                      child: Text(
+                        hospitalArea,
+                        style: BrandTypography.body(
+                          color: BrandColors.textSecondary,
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -178,7 +224,10 @@ class DonorPassCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text(wardDetail, style: BrandTypography.title3(color: BrandColors.textPrimary)),
+                Text(
+                  wardDetail,
+                  style: BrandTypography.title3(color: BrandColors.textPrimary),
+                ),
                 const SizedBox(height: 14),
                 const Text(
                   'REQUESTER',
@@ -191,7 +240,10 @@ class DonorPassCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text('$requesterName · $requesterPhone', style: BrandTypography.body(color: BrandColors.textPrimary)),
+                Text(
+                  '$requesterName · $requesterPhone',
+                  style: BrandTypography.body(color: BrandColors.textPrimary),
+                ),
               ],
             ),
           ),

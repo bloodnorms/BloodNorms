@@ -5,7 +5,6 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../../../shared/constants/blood_groups.dart';
 import '../../../shared/models/donor_card_model.dart';
 import '../../../shared/services/supabase_service.dart';
 import '../../../shared/utils/geo_utils.dart';
@@ -58,14 +57,17 @@ class RequestSearchService {
 
     if (redactPhone) {
       try {
-        final maskedRes = await client.rpc('find_nearby_donors_masked', params: {
-          'p_lat': lat,
-          'p_lng': lng,
-          'p_blood_group': bloodGroup,
-          'p_allow_compatible': allowCompatible,
-          'p_radius_km': radiusKm,
-          'p_exclude_phone': excludePhone,
-        });
+        final maskedRes = await client.rpc(
+          'find_nearby_donors_masked',
+          params: {
+            'p_lat': lat,
+            'p_lng': lng,
+            'p_blood_group': bloodGroup,
+            'p_allow_compatible': allowCompatible,
+            'p_radius_km': radiusKm,
+            'p_exclude_phone': excludePhone,
+          },
+        );
         if (maskedRes is List) {
           final result = <({double distKm, DonorCardModel card})>[];
           for (final item in maskedRes) {
@@ -73,7 +75,8 @@ class RequestSearchService {
             final distKm = (m['distance_km'] as num?)?.toDouble();
             final homeLat = (m['home_lat'] as num?)?.toDouble();
             final homeLng = (m['home_lng'] as num?)?.toDouble();
-            final effectiveDist = distKm ??
+            final effectiveDist =
+                distKm ??
                 ((homeLat != null && homeLng != null)
                     ? calculateHaversineDistanceKm(lat, lng, homeLat, homeLng)
                     : null);
@@ -118,13 +121,16 @@ class RequestSearchService {
     }
 
     try {
-      final res = await client.rpc('find_nearby_eligible_donors', params: {
-        'p_hospital_lat': lat,
-        'p_hospital_lng': lng,
-        'p_blood_group': bloodGroup,
-        'p_allow_compatible': allowCompatible,
-        'p_radius_km': radiusKm,
-      });
+      final res = await client.rpc(
+        'find_nearby_eligible_donors',
+        params: {
+          'p_hospital_lat': lat,
+          'p_hospital_lng': lng,
+          'p_blood_group': bloodGroup,
+          'p_allow_compatible': allowCompatible,
+          'p_radius_km': radiusKm,
+        },
+      );
 
       if (res is List && res.isNotEmpty) {
         return res.map((item) {
@@ -151,7 +157,8 @@ class RequestSearchService {
         final res = await client
             .from('request_contacts')
             .select(
-                'id, request_id, donor_id, ring_km, distance_km, status, donation_code, donors (id, first_name, full_name, blood_group, phone, whatsapp_number, gender, dob, donor_location (home_lat, home_lng))')
+              'id, request_id, donor_id, ring_km, distance_km, status, donation_code, donors (id, first_name, full_name, blood_group, phone, whatsapp_number, gender, dob, donor_location (home_lat, home_lng))',
+            )
             .eq('request_id', requestId);
 
         if (res.isNotEmpty) {
@@ -176,42 +183,55 @@ class RequestSearchService {
                 dLat != null &&
                 dLng != null) {
               distKm = calculateHaversineDistanceKm(
-                  hospitalLat, hospitalLng, dLat, dLng);
+                hospitalLat,
+                hospitalLng,
+                dLat,
+                dLng,
+              );
             }
             distKm ??= (row['ring_km'] as num?)?.toDouble();
 
             final rawStatus = row['status']?.toString() ?? 'queued';
-            final isAccepted =
-                const ['accepted', 'on_the_way', 'arrived', 'donated']
-                    .contains(rawStatus);
+            final isAccepted = const [
+              'accepted',
+              'on_the_way',
+              'arrived',
+              'donated',
+            ].contains(rawStatus);
 
             final donorBg = donor['blood_group']?.toString() ?? '';
             final rawGender = donor['gender']?.toString();
 
-            result.add(DonorCardModel(
-              id: row['id']?.toString() ?? '',
-              donorId: (row['donor_id'] ?? donor['id'])?.toString(),
-              firstName: donor['full_name']?.toString() ??
-                  donor['first_name']?.toString() ??
-                  'Donor',
-              bloodGroup: donorBg.isNotEmpty ? donorBg : 'Unknown',
-              distanceBand:
-                  distKm != null ? '${distKm.toStringAsFixed(1)} km' : '',
-              etaMinutes:
-                  distKm != null ? (distKm * 8).toInt().clamp(10, 45) : 15,
-              status: rawStatus,
-              isStandby: rawStatus == 'standby',
-              phoneRevealed: isAccepted,
-              phone: isAccepted ? dPhone : null,
-              donationCode:
-                  isAccepted ? row['donation_code']?.toString() : null,
-              latitude: dLat,
-              longitude: dLng,
-              gender: (rawGender != null && rawGender.isNotEmpty)
-                  ? rawGender
-                  : null,
-              age: _ageFromDob(donor['dob']),
-            ));
+            result.add(
+              DonorCardModel(
+                id: row['id']?.toString() ?? '',
+                donorId: (row['donor_id'] ?? donor['id'])?.toString(),
+                firstName:
+                    donor['full_name']?.toString() ??
+                    donor['first_name']?.toString() ??
+                    'Donor',
+                bloodGroup: donorBg.isNotEmpty ? donorBg : 'Unknown',
+                distanceBand: distKm != null
+                    ? '${distKm.toStringAsFixed(1)} km'
+                    : '',
+                etaMinutes: distKm != null
+                    ? (distKm * 8).toInt().clamp(10, 45)
+                    : 15,
+                status: rawStatus,
+                isStandby: rawStatus == 'standby',
+                phoneRevealed: isAccepted,
+                phone: isAccepted ? dPhone : null,
+                donationCode: isAccepted
+                    ? row['donation_code']?.toString()
+                    : null,
+                latitude: dLat,
+                longitude: dLng,
+                gender: (rawGender != null && rawGender.isNotEmpty)
+                    ? rawGender
+                    : null,
+                age: _ageFromDob(donor['dob']),
+              ),
+            );
           }
           return result;
         }

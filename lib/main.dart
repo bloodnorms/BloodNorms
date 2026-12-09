@@ -28,9 +28,5 @@ void main() async {
   // Initialize Supabase client
   await SupabaseService().initialize();
 
-  runApp(
-    const ProviderScope(
-      child: BloodNormsApp(),
-    ),
-  );
+  runApp(const ProviderScope(child: BloodNormsApp()));
 }

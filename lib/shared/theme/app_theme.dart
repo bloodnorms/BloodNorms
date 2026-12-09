@@ -2,8 +2,9 @@
 // BloodNorms | shared/theme/app_theme.dart
 //
 // Application theme configuration.
-// Apple iOS / Cupertino-inspired grouped light theme with Blood Crimson
-// primary identity, tactile rounded cards, 1px borders, and crisp controls.
+// Rapido-inspired crisp light theme with Blood Crimson emergency primary,
+// Plus Jakarta Sans geometric typography, 1px hairline surfaces, and smooth
+// page transitions across all platforms.
 // ============================================================================
 
 import 'package:flutter/cupertino.dart';
@@ -21,6 +22,16 @@ class AppTheme {
       scaffoldBackgroundColor: BrandColors.surfaceSoft,
       fontFamily: BrandTypography.fontFamily,
       fontFamilyFallback: BrandTypography.fontFallbacks,
+      splashFactory: InkRipple.splashFactory,
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.windows: FadeUpwardsPageTransitionsBuilder(),
+          TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.linux: FadeUpwardsPageTransitionsBuilder(),
+        },
+      ),
       cupertinoOverrideTheme: const CupertinoThemeData(
         brightness: Brightness.light,
         primaryColor: BrandColors.primaryAction,
@@ -71,7 +82,7 @@ class AppTheme {
       dividerColor: BrandColors.borderSubtle,
       dividerTheme: const DividerThemeData(
         color: BrandColors.borderSubtle,
-        thickness: 0.75,
+        thickness: 1.0,
         space: 1,
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
@@ -94,7 +105,7 @@ class AppTheme {
           }
           return Colors.transparent;
         }),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
       ),
       cardTheme: CardThemeData(
         color: BrandColors.background,
@@ -136,12 +147,14 @@ class AppTheme {
         showDragHandle: true,
         dragHandleColor: BrandColors.borderStrong,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(BrandColors.radiusDialog)),
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(BrandColors.radiusDialog),
+          ),
         ),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: BrandColors.textPrimary,
+        backgroundColor: BrandColors.brandInk,
         contentTextStyle: BrandTypography.body(color: Colors.white),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(BrandColors.radiusButton),
@@ -149,23 +162,38 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: BrandColors.surfaceSubtle,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        fillColor: BrandColors.surfaceSoft,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 14,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(BrandColors.radiusInput),
-          borderSide: const BorderSide(color: BrandColors.borderSubtle, width: 1.0),
+          borderSide: const BorderSide(
+            color: BrandColors.borderSubtle,
+            width: 1.0,
+          ),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(BrandColors.radiusInput),
-          borderSide: const BorderSide(color: BrandColors.borderSubtle, width: 1.0),
+          borderSide: const BorderSide(
+            color: BrandColors.borderSubtle,
+            width: 1.0,
+          ),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(BrandColors.radiusInput),
-          borderSide: const BorderSide(color: BrandColors.primaryAction, width: 1.5),
+          borderSide: const BorderSide(
+            color: BrandColors.primaryAction,
+            width: 1.5,
+          ),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(BrandColors.radiusInput),
-          borderSide: const BorderSide(color: BrandColors.statusError, width: 1.0),
+          borderSide: const BorderSide(
+            color: BrandColors.statusError,
+            width: 1.2,
+          ),
         ),
         hintStyle: BrandTypography.body(color: BrandColors.textMuted),
         labelStyle: BrandTypography.label(color: BrandColors.textSecondary),

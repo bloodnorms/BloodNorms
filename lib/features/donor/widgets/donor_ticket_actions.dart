@@ -3,7 +3,7 @@
 // Action buttons for donor ticket (Call, Navigate, Certificate, or Back)
 // ============================================================================
 
-import 'package:flutter/cupertino.dart';
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -11,6 +11,7 @@ import '../../../../../shared/constants/blood_groups.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
 import '../../../shared/widgets/app_pill_button.dart';
+import '../../../shared/widgets/rapido_motion.dart';
 
 class DonorTicketActions extends StatelessWidget {
   final bool isCancelled;
@@ -44,21 +45,42 @@ class DonorTicketActions extends StatelessWidget {
   }
 
   void _showPhoneFallback(BuildContext context) {
-    showDialog(
+    showIosBottomSheet(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: BrandColors.background,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(BrandColors.radiusDialog),
-          side: const BorderSide(color: BrandColors.borderSubtle, width: 1.0),
-        ),
-        title: Text('Contact Requester', style: BrandTypography.title3(color: BrandColors.textPrimary)),
-        content: Text('Requester contact number: $requesterPhone', style: BrandTypography.body(color: BrandColors.textSecondary)),
-        actions: [
+      builder: (ctx) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const RapidoIconBadge(
+                icon: Iconsax.call5,
+                iconColor: BrandColors.primaryAction,
+                bgColor: BrandColors.primaryTint,
+                size: 40,
+                iconSize: 20,
+                radius: 12,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Contact Requester',
+                  style: BrandTypography.title2(color: BrandColors.brandInk),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Text(
+            'Requester contact number: $requesterPhone',
+            style: BrandTypography.body(color: BrandColors.textSecondary),
+          ),
+          const SizedBox(height: 22),
           AppPillButton(
             label: 'OK',
             variant: AppPillButtonVariant.primary,
-            height: 40,
+            isFullWidth: true,
+            height: 48,
             onPressed: () => Navigator.pop(ctx),
           ),
         ],
@@ -71,7 +93,7 @@ class DonorTicketActions extends StatelessWidget {
     if (isCancelled) {
       return AppPillButton(
         label: 'Back to Emergency Alerts',
-        icon: CupertinoIcons.arrow_left,
+        icon: Iconsax.arrow_left_2,
         variant: AppPillButtonVariant.primary,
         isFullWidth: true,
         onPressed: () => context.go('/donor/alerts'),
@@ -82,7 +104,7 @@ class DonorTicketActions extends StatelessWidget {
       children: [
         AppPillButton(
           label: 'Call Requester',
-          icon: CupertinoIcons.phone,
+          icon: Iconsax.call,
           variant: AppPillButtonVariant.primary,
           isFullWidth: true,
           onPressed: () => _callRequester(context),
@@ -90,7 +112,7 @@ class DonorTicketActions extends StatelessWidget {
         const SizedBox(height: 12),
         AppPillButton(
           label: 'Navigate in Maps',
-          icon: CupertinoIcons.location,
+          icon: Iconsax.location,
           variant: AppPillButtonVariant.secondary,
           isFullWidth: true,
           onPressed: () async {

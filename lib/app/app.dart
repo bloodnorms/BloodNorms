@@ -41,11 +41,10 @@ class _BloodNormsAppState extends State<BloodNormsApp> {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.lightTheme, // Force white theme everywhere
-      themeMode: ThemeMode.light,     // Pure white theme only
+      themeMode: ThemeMode.light, // Pure white theme only
       locale: _locale,
-      builder: (context, child) => ConnectivityBanner(
-        child: child ?? const SizedBox.shrink(),
-      ),
+      builder: (context, child) =>
+          ConnectivityBanner(child: child ?? const SizedBox.shrink()),
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: const [
         AppLocalizationsDelegate(),
@@ -57,4 +56,3 @@ class _BloodNormsAppState extends State<BloodNormsApp> {
     );
   }
 }
-

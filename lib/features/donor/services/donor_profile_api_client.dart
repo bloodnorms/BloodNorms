@@ -28,7 +28,9 @@ class DonorProfileApiClient {
   static Uri get _endpoint =>
       Uri.parse('${AppConstants.apiBaseUrl}/api/donor-profile');
 
-  static Future<DonorProfileApiResult> _post(Map<String, dynamic> payload) async {
+  static Future<DonorProfileApiResult> _post(
+    Map<String, dynamic> payload,
+  ) async {
     try {
       final response = await http
           .post(
@@ -44,7 +46,8 @@ class DonorProfileApiClient {
         if (raw is Map<String, dynamic>) decoded = raw;
       } catch (_) {}
 
-      final ok = response.statusCode >= 200 &&
+      final ok =
+          response.statusCode >= 200 &&
           response.statusCode < 300 &&
           decoded['ok'] == true;
       return DonorProfileApiResult(
@@ -59,68 +62,53 @@ class DonorProfileApiClient {
       return const DonorProfileApiResult(
         ok: false,
         statusCode: 0,
-        error: 'Network error communicating with BloodNorms server. Please try again.',
+        error:
+            'Network error communicating with BloodNorms server. Please try again.',
       );
     }
   }
 
-  static Future<DonorProfileApiResult> sendOtp(String phone) => _post({
-        'action': 'send_otp',
-        'phone': phone.trim(),
-      });
+  static Future<DonorProfileApiResult> sendOtp(String phone) =>
+      _post({'action': 'send_otp', 'phone': phone.trim()});
 
   static Future<DonorProfileApiResult> verifyOtp({
     required String phone,
     required String otp,
   }) =>
-      _post({
-        'action': 'verify_otp',
-        'phone': phone.trim(),
-        'otp': otp.trim(),
-      });
+      _post({'action': 'verify_otp', 'phone': phone.trim(), 'otp': otp.trim()});
 
   static Future<DonorProfileApiResult> saveProfile({
     required String token,
     required Map<String, dynamic> updates,
-  }) =>
-      _post({
-        'action': 'save_profile',
-        'token': token,
-        'updates': updates,
-      });
+  }) => _post({'action': 'save_profile', 'token': token, 'updates': updates});
 
   static Future<DonorProfileApiResult> notifyPauseStatus({
     required String donorId,
     int? pauseDays,
-  }) =>
-      _post({
-        'action': 'notify_pause_status',
-        'donorId': donorId,
-        if (pauseDays != null) 'pauseDays': pauseDays,
-      });
+  }) => _post({
+    'action': 'notify_pause_status',
+    'donorId': donorId,
+    if (pauseDays != null) 'pauseDays': pauseDays,
+  });
 
-  static Future<DonorProfileApiResult> staffSendOtp(String phone) => _post({
-        'action': 'staff_send_otp',
-        'phone': phone.trim(),
-      });
+  static Future<DonorProfileApiResult> staffSendOtp(String phone) =>
+      _post({'action': 'staff_send_otp', 'phone': phone.trim()});
 
   static Future<DonorProfileApiResult> staffVerifyOtp({
     required String phone,
     required String otp,
-  }) =>
-      _post({
-        'action': 'staff_verify_otp',
-        'phone': phone.trim(),
-        'otp': otp.trim(),
-      });
+  }) => _post({
+    'action': 'staff_verify_otp',
+    'phone': phone.trim(),
+    'otp': otp.trim(),
+  });
 
   static Future<DonorProfileApiResult> staffCheckSession({
     required String token,
     required String requiredRole,
-  }) =>
-      _post({
-        'action': 'staff_check_session',
-        'token': token,
-        'requiredRole': requiredRole,
-      });
+  }) => _post({
+    'action': 'staff_check_session',
+    'token': token,
+    'requiredRole': requiredRole,
+  });
 }

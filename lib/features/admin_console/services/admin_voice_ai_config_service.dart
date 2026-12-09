@@ -41,13 +41,14 @@ class AdminVoiceAiConfigService {
         }
 
         return {
-          'prompt': voiceVal['prompt'] ??
+          'prompt':
+              voiceVal['prompt'] ??
               'You are BloodNorms Voice AI Lifesaver Assistant across India. Triage emergency blood requests and donor registrations calmly.',
           'persona': voiceVal['persona'] ?? 'Priya (Clinical Coordinator)',
           'language': voiceVal['language'] ?? 'en-IN / hi-IN / te-IN',
-          'temperature':
-              (voiceVal['temperature'] as num?)?.toDouble() ?? 0.3,
-          'guidelines': voiceVal['guidelines'] ??
+          'temperature': (voiceVal['temperature'] as num?)?.toDouble() ?? 0.3,
+          'guidelines':
+              voiceVal['guidelines'] ??
               '1. Zero commercial transactions.\n2. Verify hospital and city location.\n3. Escalate rare groups immediately.',
           'daily_minutes_cap': capMinutes,
         };
@@ -56,8 +57,7 @@ class AdminVoiceAiConfigService {
       }
     }
     return {
-      'prompt':
-          'You are BloodNorms Voice AI Lifesaver Assistant across India.',
+      'prompt': 'You are BloodNorms Voice AI Lifesaver Assistant across India.',
       'persona': 'Priya (Clinical Coordinator)',
       'language': 'en-IN / hi-IN / te-IN',
       'temperature': 0.3,
@@ -110,7 +110,7 @@ class AdminVoiceAiConfigService {
             'persona': persona,
             'language': language,
             'temperature': temperature,
-            'cap': dailyMinutesCap
+            'cap': dailyMinutesCap,
           },
         });
         return true;
@@ -137,10 +137,16 @@ class AdminVoiceAiConfigService {
     if (hospitalMatch != null && hospitalMatch.group(1) != null) {
       detectedHospital = hospitalMatch.group(1)!.trim();
     } else if (trimmed.isNotEmpty) {
-      final atMatch = RegExp(r'(?:at|in)\s+([a-z0-9\s,.-]{3,50})', caseSensitive: false)
-          .firstMatch(trimmed);
+      final atMatch = RegExp(
+        r'(?:at|in)\s+([a-z0-9\s,.-]{3,50})',
+        caseSensitive: false,
+      ).firstMatch(trimmed);
       if (atMatch != null && atMatch.group(1) != null) {
-        detectedHospital = atMatch.group(1)!.split(RegExp(r'\s+(?:and|for|urgently)\s+', caseSensitive: false)).first.trim();
+        detectedHospital = atMatch
+            .group(1)!
+            .split(RegExp(r'\s+(?:and|for|urgently)\s+', caseSensitive: false))
+            .first
+            .trim();
       }
     }
 
@@ -157,20 +163,25 @@ class AdminVoiceAiConfigService {
       detectedGroup = 'A-';
     } else if (lower.contains('a+') || lower.contains('a positive')) {
       detectedGroup = 'A+';
-    } else if (lower.contains('b-') || lower.contains('b negative') || lower.contains('be negative')) {
+    } else if (lower.contains('b-') ||
+        lower.contains('b negative') ||
+        lower.contains('be negative')) {
       detectedGroup = 'B-';
     } else if (lower.contains('b+') || lower.contains('b positive')) {
       detectedGroup = 'B+';
     }
 
     int units = 1;
-    final unitsMatch = RegExp(r'(\d+)\s*(?:unit|units|bag|bags|bottle|bottles)', caseSensitive: false)
-        .firstMatch(lower);
+    final unitsMatch = RegExp(
+      r'(\d+)\s*(?:unit|units|bag|bags|bottle|bottles)',
+      caseSensitive: false,
+    ).firstMatch(lower);
     if (unitsMatch != null) {
       units = int.tryParse(unitsMatch.group(1) ?? '1') ?? 1;
     }
 
-    final isUrgent = lower.contains('emergency') ||
+    final isUrgent =
+        lower.contains('emergency') ||
         lower.contains('critical') ||
         lower.contains('trauma') ||
         lower.contains('urgent') ||

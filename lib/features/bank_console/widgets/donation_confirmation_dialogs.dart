@@ -3,6 +3,7 @@
 // Verification dialogs for blood donation: success confirmation & reason sheets
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -31,7 +32,7 @@ void showDonationVerifiedSuccessDialog({
               borderRadius: BorderRadius.circular(BrandColors.radiusPill),
             ),
             child: const Icon(
-              CupertinoIcons.checkmark_circle,
+              Iconsax.tick_circle,
               color: BrandColors.statusSuccess,
               size: 22,
             ),
@@ -67,7 +68,9 @@ void showReasonForNotDonatingSheet({
     context: context,
     backgroundColor: BrandColors.background,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(BrandColors.radiusDialog)),
+      borderRadius: BorderRadius.vertical(
+        top: Radius.circular(BrandColors.radiusDialog),
+      ),
     ),
     builder: (ctx) => Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),

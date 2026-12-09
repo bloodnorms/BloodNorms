@@ -46,7 +46,9 @@ class AdminSidebarDirectItem extends StatelessWidget {
           child: IconButton(
             icon: Icon(
               icon,
-              color: isSelected ? BrandColors.accent : BrandColors.textSecondary,
+              color: isSelected
+                  ? BrandColors.accent
+                  : BrandColors.textSecondary,
               size: 18,
             ),
             onPressed: () {
@@ -59,7 +61,9 @@ class AdminSidebarDirectItem extends StatelessWidget {
     }
 
     final activeBg = isSelected ? BrandColors.accentTint : Colors.transparent;
-    final itemColor = isSelected ? BrandColors.accent : BrandColors.textSecondary;
+    final itemColor = isSelected
+        ? BrandColors.accent
+        : BrandColors.textSecondary;
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
@@ -86,18 +90,29 @@ class AdminSidebarDirectItem extends StatelessWidget {
                     title,
                     style: TextStyle(
                       fontFamily: BrandTypography.fontFamily,
-                      fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                      fontWeight: isSelected
+                          ? FontWeight.w600
+                          : FontWeight.w400,
                       fontSize: 13,
-                      color: isSelected ? BrandColors.accent : BrandColors.textPrimary,
+                      color: isSelected
+                          ? BrandColors.accent
+                          : BrandColors.textPrimary,
                     ),
                   ),
                 ),
                 if (badge != null)
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 2,
+                    ),
                     decoration: BoxDecoration(
-                      color: (badgeColor ?? BrandColors.accent).withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(BrandColors.radiusPill),
+                      color: (badgeColor ?? BrandColors.accent).withValues(
+                        alpha: 0.12,
+                      ),
+                      borderRadius: BorderRadius.circular(
+                        BrandColors.radiusPill,
+                      ),
                     ),
                     child: Text(
                       badge!,

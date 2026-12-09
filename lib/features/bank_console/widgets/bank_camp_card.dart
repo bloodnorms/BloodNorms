@@ -3,6 +3,7 @@
 // Interactive Camp Metric & Action Card for Blood Bank Console
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/models/camp_model.dart';
@@ -25,8 +26,18 @@ class BankCampCard extends StatelessWidget {
   });
 
   static const _months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
   ];
   String _monthName(int m) => (m >= 1 && m <= 12) ? _months[m - 1] : '';
 
@@ -60,7 +71,10 @@ class BankCampCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: BrandColors.statusErrorTint,
                   borderRadius: BorderRadius.circular(BrandColors.radiusPill),
-                  border: Border.all(color: BrandColors.statusError.withValues(alpha: 0.3), width: 1.0),
+                  border: Border.all(
+                    color: BrandColors.statusError.withValues(alpha: 0.3),
+                    width: 1.0,
+                  ),
                 ),
                 child: Text(
                   camp.status.toUpperCase(),
@@ -77,7 +91,11 @@ class BankCampCard extends StatelessWidget {
           const SizedBox(height: 6),
           Row(
             children: [
-              const Icon(CupertinoIcons.location, size: 14, color: BrandColors.statusError),
+              const Icon(
+                Iconsax.location,
+                size: 14,
+                color: BrandColors.statusError,
+              ),
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
@@ -92,7 +110,9 @@ class BankCampCard extends StatelessWidget {
             children: [
               Text(
                 '$dateStr · Target: ${camp.capacity} units',
-                style: BrandTypography.caption(color: BrandColors.textSecondary),
+                style: BrandTypography.caption(
+                  color: BrandColors.textSecondary,
+                ),
               ),
               const SizedBox(width: 8),
               Container(
@@ -116,7 +136,10 @@ class BankCampCard extends StatelessWidget {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: camp.attendeesCheckedIn > 0
                       ? BrandColors.statusSuccessTint
@@ -132,7 +155,7 @@ class BankCampCard extends StatelessWidget {
                 child: Row(
                   children: [
                     Icon(
-                      CupertinoIcons.person_crop_circle_badge_checkmark,
+                      Iconsax.user_tick,
                       size: 14,
                       color: camp.attendeesCheckedIn > 0
                           ? BrandColors.statusSuccess
@@ -155,15 +178,25 @@ class BankCampCard extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: BrandColors.statusErrorTint,
                   borderRadius: BorderRadius.circular(BrandColors.radiusPill),
-                  border: Border.all(color: BrandColors.statusError.withValues(alpha: 0.3), width: 1.0),
+                  border: Border.all(
+                    color: BrandColors.statusError.withValues(alpha: 0.3),
+                    width: 1.0,
+                  ),
                 ),
                 child: Row(
                   children: [
-                    const Icon(CupertinoIcons.drop, size: 14, color: BrandColors.statusError),
+                    const Icon(
+                      Iconsax.drop,
+                      size: 14,
+                      color: BrandColors.statusError,
+                    ),
                     const SizedBox(width: 4),
                     Text(
                       '${camp.unitsCollected} Units',

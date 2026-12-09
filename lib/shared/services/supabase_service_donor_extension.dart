@@ -25,25 +25,24 @@ extension SupabaseServiceDonorExtension on SupabaseService {
     Map<String, dynamic>? healthAnswers,
     bool consentsAccepted = true,
     int travelLimitKm = 10,
-  }) =>
-      DonorService().registerDonor(
-        fullName: fullName,
-        phone: phone,
-        bloodGroup: bloodGroup,
-        gender: gender,
-        dob: dob,
-        weightKg: weightKg,
-        lat: lat,
-        lng: lng,
-        area: area,
-        city: city,
-        email: email,
-        plateletsOk: plateletsOk,
-        healthClear: healthClear,
-        healthAnswers: healthAnswers,
-        consentsAccepted: consentsAccepted,
-        travelLimitKm: travelLimitKm,
-      );
+  }) => DonorService().registerDonor(
+    fullName: fullName,
+    phone: phone,
+    bloodGroup: bloodGroup,
+    gender: gender,
+    dob: dob,
+    weightKg: weightKg,
+    lat: lat,
+    lng: lng,
+    area: area,
+    city: city,
+    email: email,
+    plateletsOk: plateletsOk,
+    healthClear: healthClear,
+    healthAnswers: healthAnswers,
+    consentsAccepted: consentsAccepted,
+    travelLimitKm: travelLimitKm,
+  );
 
   Future<List<RequestAlertModel>> getDonorAlerts({
     String? bloodGroup,
@@ -52,15 +51,14 @@ extension SupabaseServiceDonorExtension on SupabaseService {
     double? maxRadiusKm,
     String? donorId,
     String? excludePhone,
-  }) =>
-      DonorService().getDonorAlerts(
-        bloodGroup: bloodGroup,
-        lat: lat,
-        lng: lng,
-        maxRadiusKm: maxRadiusKm,
-        donorId: donorId,
-        excludePhone: excludePhone,
-      );
+  }) => DonorService().getDonorAlerts(
+    bloodGroup: bloodGroup,
+    lat: lat,
+    lng: lng,
+    maxRadiusKm: maxRadiusKm,
+    donorId: donorId,
+    excludePhone: excludePhone,
+  );
 
   Future<Map<String, dynamic>?> findDonorByPhone(String phone) =>
       DonorService().findDonorByPhone(phone);
@@ -68,8 +66,7 @@ extension SupabaseServiceDonorExtension on SupabaseService {
   Future<String?> acceptDonorAlert({
     required String requestId,
     required String donorId,
-  }) =>
-      DonorService().acceptDonorAlert(requestId: requestId, donorId: donorId);
+  }) => DonorService().acceptDonorAlert(requestId: requestId, donorId: donorId);
 
   Future<List<Map<String, dynamic>>> getDonorPastHistory(String donorId) =>
       DonorService().getDonorPastHistory(donorId);
@@ -87,8 +84,7 @@ extension SupabaseServiceDonorExtension on SupabaseService {
     String donorId,
     String state, {
     int? pauseDays,
-  }) =>
-      DonorService().updateDonorState(donorId, state, pauseDays: pauseDays);
+  }) => DonorService().updateDonorState(donorId, state, pauseDays: pauseDays);
 
   Future<bool> deleteDonor(String donorId) =>
       DonorService().deleteDonor(donorId);
@@ -100,17 +96,15 @@ extension SupabaseServiceDonorExtension on SupabaseService {
     required double travelRadiusKm,
     required bool isAway,
     String? awayReason,
-  }) =>
-      DonorService().updateDonorLocationPreferences(
-        donorId: donorId,
-        city: city,
-        area: area,
-        travelRadiusKm: travelRadiusKm,
-        isAway: isAway,
-        awayReason: awayReason,
-      );
+  }) => DonorService().updateDonorLocationPreferences(
+    donorId: donorId,
+    city: city,
+    area: area,
+    travelRadiusKm: travelRadiusKm,
+    isAway: isAway,
+    awayReason: awayReason,
+  );
 
   Future<Map<String, dynamic>> getDonorLocationPreferences(String donorId) =>
       DonorService().getDonorLocationPreferences(donorId);
 }
-

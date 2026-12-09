@@ -16,10 +16,9 @@ extension SupabaseServiceDirectoryExtension on SupabaseService {
 
   Future<Map<String, dynamic>> runAIEvaluationSuite({
     required String promptVersionId,
-  }) =>
-      AdminDirectoryService().runAIEvaluationSuite(
-        promptVersionId: promptVersionId,
-      );
+  }) => AdminDirectoryService().runAIEvaluationSuite(
+    promptVersionId: promptVersionId,
+  );
 
   Future<List<Map<String, dynamic>>> getSafetyIncidents() =>
       AdminDirectoryService().getSafetyIncidents();
@@ -37,10 +36,9 @@ extension SupabaseServiceDirectoryExtension on SupabaseService {
     required String phone,
     required bool isBlocked,
     String? reason,
-  }) =>
-      AdminDirectoryService().setRequesterBlockStatus(
-        phone: phone,
-        isBlocked: isBlocked,
-        reason: reason,
-      );
+  }) => AdminDirectoryService().setRequesterBlockStatus(
+    phone: phone,
+    isBlocked: isBlocked,
+    reason: reason,
+  );
 }

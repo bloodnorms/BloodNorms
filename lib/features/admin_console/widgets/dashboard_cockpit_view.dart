@@ -3,6 +3,7 @@
 // Modern Minimal Operations Dashboard & KPI Cards Overview
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -89,7 +90,7 @@ class DashboardCockpitView extends StatelessWidget {
                   ),
                   AppPillButton(
                     label: 'Open radar',
-                    icon: CupertinoIcons.dot_radiowaves_left_right,
+                    icon: Iconsax.radar_2,
                     variant: AppPillButtonVariant.secondary,
                     onPressed: onOpenRadar,
                   ),
@@ -98,9 +99,10 @@ class DashboardCockpitView extends StatelessWidget {
               const SizedBox(height: 16),
               if (liveRequests.isEmpty)
                 const AppEmptyState(
-                  icon: CupertinoIcons.checkmark_shield_fill,
+                  icon: Iconsax.shield_tick5,
                   title: 'No active emergencies right now',
-                  description: 'The network is standing by and monitoring all hospital requests.',
+                  description:
+                      'The network is standing by and monitoring all hospital requests.',
                 )
               else
                 ...liveRequests.take(3).map((r) => _buildEmergencyRow(r)),
@@ -134,7 +136,10 @@ class DashboardCockpitView extends StatelessWidget {
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
                   decoration: BoxDecoration(
                     color: BrandColors.statusErrorTint,
                     borderRadius: BorderRadius.circular(BrandColors.radiusPill),
@@ -179,7 +184,11 @@ class DashboardCockpitView extends StatelessWidget {
               children: [
                 if (phone.isNotEmpty)
                   IconButton(
-                    icon: const Icon(CupertinoIcons.phone, size: 18, color: BrandColors.statusSuccess),
+                    icon: const Icon(
+                      Iconsax.call,
+                      size: 18,
+                      color: BrandColors.statusSuccess,
+                    ),
                     tooltip: 'Call requester',
                     onPressed: () async {
                       final uri = Uri.parse('tel:${phone.replaceAll(' ', '')}');
@@ -187,12 +196,20 @@ class DashboardCockpitView extends StatelessWidget {
                     },
                   ),
                 IconButton(
-                  icon: const Icon(CupertinoIcons.compass_fill, size: 18, color: BrandColors.accent),
+                  icon: const Icon(
+                    Iconsax.discover5,
+                    size: 18,
+                    color: BrandColors.accent,
+                  ),
                   tooltip: 'Widen search (+2 km)',
                   onPressed: () => onWidenRequest(id, ringKm),
                 ),
                 IconButton(
-                  icon: const Icon(CupertinoIcons.checkmark_circle, size: 18, color: BrandColors.statusSuccess),
+                  icon: const Icon(
+                    Iconsax.tick_circle,
+                    size: 18,
+                    color: BrandColors.statusSuccess,
+                  ),
                   tooltip: 'Resolve crisis',
                   onPressed: () => onCloseRequest(id),
                 ),

@@ -3,6 +3,7 @@
 // Empty search state showing active radar broadcasting message to donors
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -31,7 +32,11 @@ class LiveTrackingEmptyCard extends StatelessWidget {
       ),
       child: Column(
         children: [
-          const Icon(CupertinoIcons.share, color: BrandColors.statusError, size: 36),
+          const Icon(
+            Iconsax.share,
+            color: BrandColors.statusError,
+            size: 36,
+          ),
           const SizedBox(height: 12),
           Text(
             'Broadcasting Alerts to Donors',

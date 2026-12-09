@@ -3,6 +3,7 @@
 // Modern Minimal Admin Sidebar User Profile & Action Menu Footer
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -23,7 +24,9 @@ class AdminSidebarFooter extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: BrandColors.borderSubtle, width: 1.0)),
+        border: Border(
+          top: BorderSide(color: BrandColors.borderSubtle, width: 1.0),
+        ),
       ),
       child: Row(
         children: [
@@ -69,7 +72,7 @@ class AdminSidebarFooter extends StatelessWidget {
             ),
             PopupMenuButton<String>(
               icon: const Icon(
-                CupertinoIcons.ellipsis_circle,
+                Iconsax.more_circle,
                 color: BrandColors.textSecondary,
                 size: 18,
               ),
@@ -77,7 +80,10 @@ class AdminSidebarFooter extends StatelessWidget {
               elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(BrandColors.radiusInput),
-                side: const BorderSide(color: BrandColors.borderSubtle, width: 1.0),
+                side: const BorderSide(
+                  color: BrandColors.borderSubtle,
+                  width: 1.0,
+                ),
               ),
               onSelected: (val) {
                 if (val == 'settings') onPageSelected('settings_algorithm');

@@ -55,4 +55,3 @@ class SearchRings {
     return '50–100 km';
   }
 }
-

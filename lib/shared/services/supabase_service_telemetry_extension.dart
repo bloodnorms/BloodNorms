@@ -18,15 +18,14 @@ extension SupabaseServiceTelemetryExtension on SupabaseService {
     required double temperature,
     required String guidelines,
     required int dailyMinutesCap,
-  }) =>
-      AdminTelemetryService().saveAIVoiceConfig(
-        prompt: prompt,
-        persona: persona,
-        language: language,
-        temperature: temperature,
-        guidelines: guidelines,
-        dailyMinutesCap: dailyMinutesCap,
-      );
+  }) => AdminTelemetryService().saveAIVoiceConfig(
+    prompt: prompt,
+    persona: persona,
+    language: language,
+    temperature: temperature,
+    guidelines: guidelines,
+    dailyMinutesCap: dailyMinutesCap,
+  );
 
   Future<List<Map<String, dynamic>>> getWhatsAppTemplates() =>
       AdminTelemetryService().getWhatsAppTemplates();
@@ -46,7 +45,8 @@ extension SupabaseServiceTelemetryExtension on SupabaseService {
   Map<String, dynamic> simulateAITriageResponse(
     String userSpeech, {
     String prompt = '',
-  }) =>
-      AdminTelemetryService()
-          .simulateAITriageResponse(userSpeech, prompt: prompt);
+  }) => AdminTelemetryService().simulateAITriageResponse(
+    userSpeech,
+    prompt: prompt,
+  );
 }

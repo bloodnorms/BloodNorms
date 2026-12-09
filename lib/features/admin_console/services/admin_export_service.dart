@@ -63,15 +63,18 @@ class AdminExportService {
     }
 
     try {
-      final res = await client.rpc('create_data_export', params: {
-        'p_entity_type': entityType,
-        'p_tier': tier,
-        'p_format': format,
-        'p_reason': reason,
-        'p_row_count': rowCount,
-        'p_filter': filterParams ?? {},
-        'p_approval_id': approvalId,
-      });
+      final res = await client.rpc(
+        'create_data_export',
+        params: {
+          'p_entity_type': entityType,
+          'p_tier': tier,
+          'p_format': format,
+          'p_reason': reason,
+          'p_row_count': rowCount,
+          'p_filter': filterParams ?? {},
+          'p_approval_id': approvalId,
+        },
+      );
       if (res is Map) {
         final mapped = Map<String, dynamic>.from(res);
         if (mapped['ok'] == true) {
@@ -81,17 +84,16 @@ class AdminExportService {
             List list = cached != null ? jsonDecode(cached) as List : [];
             list.insert(0, mapped);
             await prefs.setString(
-                'local_exports_cache', jsonEncode(list.take(20).toList()));
+              'local_exports_cache',
+              jsonEncode(list.take(20).toList()),
+            );
           } catch (_) {}
         }
         return mapped;
       }
     } catch (e) {
       debugPrint('createDataExport error: $e');
-      return {
-        'ok': false,
-        'reason': 'Export RPC failed or unauthorized.',
-      };
+      return {'ok': false, 'reason': 'Export RPC failed or unauthorized.'};
     }
 
     return {'ok': false, 'reason': 'Unable to create data export.'};

@@ -3,6 +3,7 @@
 // Top banner and view toggle header for live emergency search tracking
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -53,8 +54,12 @@ class LiveTrackingStatusHeader extends StatelessWidget {
             child: Row(
               children: [
                 Icon(
-                  closedStatus == 'cancelled' ? CupertinoIcons.xmark : CupertinoIcons.checkmark_circle,
-                  color: closedStatus == 'cancelled' ? BrandColors.statusError : BrandColors.statusSuccess,
+                  closedStatus == 'cancelled'
+                      ? Iconsax.close_circle5
+                      : Iconsax.tick_circle5,
+                  color: closedStatus == 'cancelled'
+                      ? BrandColors.statusError
+                      : BrandColors.statusSuccess,
                   size: 22,
                 ),
                 const SizedBox(width: 12),
@@ -66,7 +71,7 @@ class LiveTrackingStatusHeader extends StatelessWidget {
                     style: const TextStyle(
                       fontFamily: BrandTypography.fontFamily,
                       fontSize: 13,
-                      color: BrandColors.textPrimary,
+                      color: BrandColors.brandInk,
                     ),
                   ),
                 ),
@@ -75,8 +80,9 @@ class LiveTrackingStatusHeader extends StatelessWidget {
           )
         else
           SpeechBubble(
-            icon: CupertinoIcons.dot_radiowaves_left_right,
-            text: "Searching for $bloodGroup donors around $hospitalName. Contacts and responses update in real time below.",
+            icon: Iconsax.radar_25,
+            text:
+                "Searching for $bloodGroup donors around $hospitalName. Contacts and responses update in real time below.",
           ),
         const SizedBox(height: 12),
         Row(
@@ -88,17 +94,23 @@ class LiveTrackingStatusHeader extends StatelessWidget {
                 borderRadius: BorderRadius.circular(BrandColors.radiusPill),
                 onTap: onToggleView,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
                   decoration: BoxDecoration(
                     color: BrandColors.background,
                     borderRadius: BorderRadius.circular(BrandColors.radiusPill),
-                    border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+                    border: Border.all(
+                      color: BrandColors.borderSubtle,
+                      width: 1.0,
+                    ),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
-                        showMap ? CupertinoIcons.dot_radiowaves_left_right : CupertinoIcons.map_fill,
+                        showMap ? Iconsax.radar_2 : Iconsax.map_1,
                         size: 16,
                         color: BrandColors.primaryAction,
                       ),

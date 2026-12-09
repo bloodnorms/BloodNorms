@@ -4,7 +4,8 @@
 // Prevents unauthenticated phone/ID takeover of donor accounts.
 // ============================================================================
 
-import 'package:flutter/cupertino.dart';
+import 'dart:async';
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -13,6 +14,7 @@ import '../../../shared/constants/app_constants.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
 import '../../../shared/widgets/app_pill_button.dart';
+import '../../../shared/widgets/rapido_motion.dart';
 import '../../../shared/widgets/screen_header.dart';
 import '../services/donor_auth_service.dart';
 import '../services/donor_profile_api_client.dart';
@@ -33,6 +35,8 @@ class _DonorLoginScreenState extends State<DonorLoginScreen> {
   bool _otpSent = false;
   bool _needsRegistration = false;
   bool _windowClosed = false;
+  int _resendSecondsLeft = 0;
+  Timer? _resendTimer;
   String? _maskedPhone;
   String? _errorMsg;
   String? _infoMsg;
@@ -52,16 +56,35 @@ class _DonorLoginScreenState extends State<DonorLoginScreen> {
 
   @override
   void dispose() {
+    _resendTimer?.cancel();
     _phoneCtrl.dispose();
     _otpCtrl.dispose();
     super.dispose();
+  }
+
+  void _startResendCooldown() {
+    _resendTimer?.cancel();
+    setState(() => _resendSecondsLeft = 25);
+    _resendTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (_resendSecondsLeft <= 1) {
+        timer.cancel();
+        setState(() => _resendSecondsLeft = 0);
+      } else {
+        setState(() => _resendSecondsLeft--);
+      }
+    });
   }
 
   Future<void> _sendOtp() async {
     final tail10 = DonorAuthService.extractValidIndianTail10(_phoneCtrl.text);
     if (tail10 == null) {
       setState(() {
-        _errorMsg = 'Please enter a valid 10-digit Indian mobile number (starts with 6-9).';
+        _errorMsg =
+            'Please enter a valid 10-digit Indian mobile number (starts with 6-9).';
         _infoMsg = null;
       });
       return;
@@ -91,9 +114,13 @@ class _DonorLoginScreenState extends State<DonorLoginScreen> {
     setState(() {
       _busy = false;
       _otpSent = true;
-      _maskedPhone = res.data['maskedPhone']?.toString() ?? '+91••••${tail10.substring(6)}';
+      _otpCtrl.clear();
+      _maskedPhone =
+          res.data['maskedPhone']?.toString() ??
+          '+91••••${tail10.substring(6)}';
       _infoMsg = 'A 6-digit OTP was sent to your WhatsApp ($_maskedPhone).';
     });
+    _startResendCooldown();
   }
 
   Future<void> _verifyOtp() async {
@@ -137,7 +164,8 @@ class _DonorLoginScreenState extends State<DonorLoginScreen> {
 
     await DonorAuthService.saveVerifiedSession(
       donorId: donorId,
-      fullName: (donor['full_name'] ?? donor['first_name'] ?? 'Donor').toString(),
+      fullName: (donor['full_name'] ?? donor['first_name'] ?? 'Donor')
+          .toString(),
       phone: (donor['phone'] ?? '+91$tail10').toString(),
       bloodGroup: (donor['blood_group'] ?? 'O+').toString(),
       editToken: res.data['token']?.toString(),
@@ -177,12 +205,16 @@ class _DonorLoginScreenState extends State<DonorLoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(22),
-                    decoration: BoxDecoration(
-                      color: BrandColors.background,
-                      borderRadius: BorderRadius.circular(BrandColors.radiusCard),
-                      border: Border.all(color: BrandColors.borderSubtle),
+                  RapidoEntrance(
+                    index: 0,
+                    child: Container(
+                      padding: const EdgeInsets.all(22),
+                      decoration: BoxDecoration(
+                        color: BrandColors.background,
+                        borderRadius: BorderRadius.circular(
+                          BrandColors.radiusCard,
+                        ),
+                        border: Border.all(color: BrandColors.borderSubtle),
                       boxShadow: BrandColors.shadowSubtle,
                     ),
                     child: Column(
@@ -196,10 +228,12 @@ class _DonorLoginScreenState extends State<DonorLoginScreen> {
                               decoration: BoxDecoration(
                                 color: BrandColors.primaryTint,
                                 borderRadius: BorderRadius.circular(14),
-                                border: Border.all(color: BrandColors.primaryBorderTint),
+                                border: Border.all(
+                                  color: BrandColors.primaryBorderTint,
+                                ),
                               ),
                               child: const Icon(
-                                CupertinoIcons.lock_shield_fill,
+                                Iconsax.security_safe5,
                                 color: BrandColors.primaryAction,
                                 size: 24,
                               ),
@@ -211,12 +245,16 @@ class _DonorLoginScreenState extends State<DonorLoginScreen> {
                                 children: [
                                   Text(
                                     'Verified Donor Access',
-                                    style: BrandTypography.title(color: BrandColors.textPrimary),
+                                    style: BrandTypography.title(
+                                      color: BrandColors.textPrimary,
+                                    ),
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
                                     'Protected by 6-digit WhatsApp OTP verification',
-                                    style: BrandTypography.label(color: BrandColors.textSecondary),
+                                    style: BrandTypography.label(
+                                      color: BrandColors.textSecondary,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -229,14 +267,18 @@ class _DonorLoginScreenState extends State<DonorLoginScreen> {
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
                               color: BrandColors.statusErrorTint,
-                              borderRadius: BorderRadius.circular(BrandColors.radiusInput),
-                              border: Border.all(color: BrandColors.primaryBorderTint),
+                              borderRadius: BorderRadius.circular(
+                                BrandColors.radiusInput,
+                              ),
+                              border: Border.all(
+                                color: BrandColors.primaryBorderTint,
+                              ),
                             ),
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 const Icon(
-                                  CupertinoIcons.exclamationmark_circle_fill,
+                                  Iconsax.danger,
                                   color: BrandColors.statusError,
                                   size: 18,
                                 ),
@@ -244,7 +286,9 @@ class _DonorLoginScreenState extends State<DonorLoginScreen> {
                                 Expanded(
                                   child: Text(
                                     _errorMsg!,
-                                    style: BrandTypography.body(color: BrandColors.primaryDark),
+                                    style: BrandTypography.body(
+                                      color: BrandColors.primaryDark,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -257,16 +301,20 @@ class _DonorLoginScreenState extends State<DonorLoginScreen> {
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
                               color: BrandColors.statusSuccessTint,
-                              borderRadius: BorderRadius.circular(BrandColors.radiusInput),
+                              borderRadius: BorderRadius.circular(
+                                BrandColors.radiusInput,
+                              ),
                               border: Border.all(
-                                color: BrandColors.statusSuccess.withValues(alpha: 0.25),
+                                color: BrandColors.statusSuccess.withValues(
+                                  alpha: 0.25,
+                                ),
                               ),
                             ),
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 const Icon(
-                                  CupertinoIcons.checkmark_shield_fill,
+                                  Iconsax.shield_tick5,
                                   color: BrandColors.statusSuccess,
                                   size: 18,
                                 ),
@@ -274,7 +322,9 @@ class _DonorLoginScreenState extends State<DonorLoginScreen> {
                                 Expanded(
                                   child: Text(
                                     _infoMsg!,
-                                    style: BrandTypography.body(color: BrandColors.statusSuccess),
+                                    style: BrandTypography.body(
+                                      color: BrandColors.statusSuccess,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -285,7 +335,9 @@ class _DonorLoginScreenState extends State<DonorLoginScreen> {
                         if (!_otpSent) ...[
                           Text(
                             'Registered Mobile Number',
-                            style: BrandTypography.fieldLabel(color: BrandColors.textPrimary),
+                            style: BrandTypography.fieldLabel(
+                              color: BrandColors.textPrimary,
+                            ),
                           ),
                           const SizedBox(height: 8),
                           TextField(
@@ -298,13 +350,13 @@ class _DonorLoginScreenState extends State<DonorLoginScreen> {
                             decoration: const InputDecoration(
                               hintText: '10-digit mobile number',
                               prefixText: '+91  ',
-                              prefixIcon: Icon(CupertinoIcons.phone),
+                              prefixIcon: Icon(Iconsax.call),
                             ),
                           ),
                           const SizedBox(height: 18),
                           AppPillButton(
                             label: 'Send WhatsApp OTP',
-                            icon: CupertinoIcons.paperplane_fill,
+                            icon: Iconsax.send_2,
                             isFullWidth: true,
                             isLoading: _busy,
                             onPressed: _busy ? null : _sendOtp,
@@ -313,7 +365,7 @@ class _DonorLoginScreenState extends State<DonorLoginScreen> {
                             const SizedBox(height: 10),
                             AppPillButton(
                               label: 'Message BloodNorms on WhatsApp',
-                              icon: CupertinoIcons.chat_bubble_2_fill,
+                              icon: Iconsax.message_25,
                               variant: AppPillButtonVariant.tonal,
                               isFullWidth: true,
                               onPressed: _openWhatsAppWindow,
@@ -323,16 +375,19 @@ class _DonorLoginScreenState extends State<DonorLoginScreen> {
                             const SizedBox(height: 10),
                             AppPillButton(
                               label: 'Register as a New Donor',
-                              icon: CupertinoIcons.person_add_solid,
+                              icon: Iconsax.user_add5,
                               variant: AppPillButtonVariant.tonal,
                               isFullWidth: true,
-                              onPressed: () => context.push('/donor/onboarding'),
+                              onPressed: () =>
+                                  context.push('/donor/onboarding'),
                             ),
                           ],
                         ] else ...[
                           Text(
                             '6-Digit WhatsApp Code',
-                            style: BrandTypography.fieldLabel(color: BrandColors.textPrimary),
+                            style: BrandTypography.fieldLabel(
+                              color: BrandColors.textPrimary,
+                            ),
                           ),
                           const SizedBox(height: 8),
                           TextField(
@@ -344,13 +399,13 @@ class _DonorLoginScreenState extends State<DonorLoginScreen> {
                             ],
                             decoration: const InputDecoration(
                               hintText: 'Enter 6 digits',
-                              prefixIcon: Icon(CupertinoIcons.number),
+                              prefixIcon: Icon(Iconsax.hashtag),
                             ),
                           ),
                           const SizedBox(height: 18),
                           AppPillButton(
                             label: 'Verify & Open Donor Portal',
-                            icon: CupertinoIcons.checkmark_circle_fill,
+                            icon: Iconsax.tick_circle,
                             isFullWidth: true,
                             isLoading: _busy,
                             onPressed: _busy ? null : _verifyOtp,
@@ -362,53 +417,73 @@ class _DonorLoginScreenState extends State<DonorLoginScreen> {
                               TextButton(
                                 onPressed: _busy
                                     ? null
-                                    : () => setState(() {
+                                    : () {
+                                        _resendTimer?.cancel();
+                                        setState(() {
                                           _otpSent = false;
+                                          _resendSecondsLeft = 0;
                                           _otpCtrl.clear();
                                           _errorMsg = null;
                                           _infoMsg = null;
-                                        }),
+                                        });
+                                      },
                                 child: const Text('Change Number'),
                               ),
                               TextButton(
-                                onPressed: _busy ? null : _sendOtp,
-                                child: const Text('Resend OTP'),
+                                onPressed: (_busy || _resendSecondsLeft > 0)
+                                    ? null
+                                    : _sendOtp,
+                                child: Text(
+                                  _resendSecondsLeft > 0
+                                      ? 'Resend in ${_resendSecondsLeft}s'
+                                      : 'Resend OTP',
+                                ),
                               ),
                             ],
                           ),
                         ],
                       ],
                     ),
+                    ),
                   ),
                   const SizedBox(height: 16),
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: BrandColors.background,
-                      borderRadius: BorderRadius.circular(BrandColors.radiusCard),
-                      border: Border.all(color: BrandColors.borderSubtle),
-                    ),
-                    child: Column(
-                      children: [
-                        Text(
-                          'New to BloodNorms?',
-                          style: BrandTypography.fieldLabel(color: BrandColors.textPrimary),
+                  RapidoEntrance(
+                    index: 1,
+                    child: Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: BrandColors.background,
+                        borderRadius: BorderRadius.circular(
+                          BrandColors.radiusCard,
                         ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'Join as a voluntary blood donor in under 2 minutes.',
-                          style: BrandTypography.label(color: BrandColors.textSecondary),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 12),
-                        AppPillButton(
-                          label: 'Become a Donor',
-                          icon: CupertinoIcons.heart_fill,
-                          variant: AppPillButtonVariant.secondary,
-                          isFullWidth: true,
-                          onPressed: () => context.push('/donor/onboarding'),
-                        ),
-                      ],
+                        border: Border.all(color: BrandColors.borderSubtle),
+                      ),
+                      child: Column(
+                        children: [
+                          Text(
+                            'New to BloodNorms?',
+                            style: BrandTypography.fieldLabel(
+                              color: BrandColors.brandInk,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Join as a voluntary blood donor in under 2 minutes.',
+                            style: BrandTypography.label(
+                              color: BrandColors.textSecondary,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 12),
+                          AppPillButton(
+                            label: 'Become a Donor',
+                            icon: Iconsax.heart5,
+                            variant: AppPillButtonVariant.secondary,
+                            isFullWidth: true,
+                            onPressed: () => context.push('/donor/onboarding'),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ],

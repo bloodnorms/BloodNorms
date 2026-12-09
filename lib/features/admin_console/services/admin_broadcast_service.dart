@@ -33,16 +33,19 @@ class AdminBroadcastService {
     final client = _client;
     if (client != null) {
       try {
-        final res = await client.rpc('preview_broadcast_audience', params: {
-          'p_camp_id': campId,
-          'p_city': targetCity,
-          'p_center_lat': centerLat,
-          'p_center_lng': centerLng,
-          'p_radius_km': radiusKm,
-          'p_respect_travel_cap': respectTravelCap,
-          'p_blood_group': bloodGroup,
-          'p_channel': channel,
-        });
+        final res = await client.rpc(
+          'preview_broadcast_audience',
+          params: {
+            'p_camp_id': campId,
+            'p_city': targetCity,
+            'p_center_lat': centerLat,
+            'p_center_lng': centerLng,
+            'p_radius_km': radiusKm,
+            'p_respect_travel_cap': respectTravelCap,
+            'p_blood_group': bloodGroup,
+            'p_channel': channel,
+          },
+        );
         if (res != null && res is Map<String, dynamic>) {
           return res;
         }
@@ -86,7 +89,9 @@ class AdminBroadcastService {
           Map<String, dynamic>? locMap;
           if (loc is Map<String, dynamic>) {
             locMap = loc;
-          } else if (loc is List && loc.isNotEmpty && loc.first is Map<String, dynamic>) {
+          } else if (loc is List &&
+              loc.isNotEmpty &&
+              loc.first is Map<String, dynamic>) {
             locMap = loc.first as Map<String, dynamic>;
           }
           liveDonors.add({
@@ -166,20 +171,23 @@ class AdminBroadcastService {
     final client = _client;
     if (client != null) {
       try {
-        final res = await client.rpc('dispatch_geo_broadcast', params: {
-          'p_title': title,
-          'p_message': message,
-          'p_broadcast_type': broadcastType,
-          'p_camp_id': campId,
-          'p_city': targetCity,
-          'p_center_lat': audience['center_lat'],
-          'p_center_lng': audience['center_lng'],
-          'p_radius_km': radiusKm,
-          'p_respect_travel_cap': respectTravelCap,
-          'p_blood_group': bloodGroupFilter ?? 'All',
-          'p_channel': channel,
-          'p_approval_id': approvalId,
-        });
+        final res = await client.rpc(
+          'dispatch_geo_broadcast',
+          params: {
+            'p_title': title,
+            'p_message': message,
+            'p_broadcast_type': broadcastType,
+            'p_camp_id': campId,
+            'p_city': targetCity,
+            'p_center_lat': audience['center_lat'],
+            'p_center_lng': audience['center_lng'],
+            'p_radius_km': radiusKm,
+            'p_respect_travel_cap': respectTravelCap,
+            'p_blood_group': bloodGroupFilter ?? 'All',
+            'p_channel': channel,
+            'p_approval_id': approvalId,
+          },
+        );
 
         if (res != null && res is Map<String, dynamic>) {
           return {

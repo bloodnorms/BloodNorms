@@ -3,6 +3,7 @@
 // Interactive navigation tile to update donor registration & health details
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -35,11 +36,13 @@ class DonorRegistrationNavTile extends StatelessWidget {
                   height: 44,
                   decoration: BoxDecoration(
                     color: BrandColors.primaryTint,
-                    borderRadius: BorderRadius.circular(BrandColors.radiusInput),
+                    borderRadius: BorderRadius.circular(
+                      BrandColors.radiusInput,
+                    ),
                     border: Border.all(color: BrandColors.primaryBorderTint),
                   ),
                   child: const Icon(
-                    CupertinoIcons.person_badge_plus_fill,
+                    Iconsax.user_add5,
                     color: BrandColors.primaryAction,
                     size: 21,
                   ),
@@ -66,7 +69,7 @@ class DonorRegistrationNavTile extends StatelessWidget {
                   ),
                 ),
                 const Icon(
-                  CupertinoIcons.chevron_forward,
+                  Iconsax.arrow_right_3,
                   size: 18,
                   color: BrandColors.textMuted,
                 ),

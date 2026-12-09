@@ -3,7 +3,6 @@
 // Bottom sheet/bar showing selected place label and Continue CTA
 // ============================================================================
 
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../shared/i18n/app_localizations.dart';
@@ -14,10 +13,7 @@ import '../../../shared/widgets/app_pill_button.dart';
 class LocationConfirmBottomBar extends StatelessWidget {
   final String placeLabel;
 
-  const LocationConfirmBottomBar({
-    super.key,
-    required this.placeLabel,
-  });
+  const LocationConfirmBottomBar({super.key, required this.placeLabel});
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +23,9 @@ class LocationConfirmBottomBar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       decoration: const BoxDecoration(
         color: BrandColors.background,
-        border: Border(top: BorderSide(color: BrandColors.borderSubtle, width: 1.0)),
+        border: Border(
+          top: BorderSide(color: BrandColors.borderSubtle, width: 1.0),
+        ),
       ),
       child: SafeArea(
         top: false,
@@ -36,20 +34,33 @@ class LocationConfirmBottomBar extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(
-                  CupertinoIcons.placemark,
-                  size: 20,
-                  color: BrandColors.statusError,
+                Container(
+                  width: 16,
+                  height: 16,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFDCFCE7),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Center(
+                    child: Container(
+                      width: 8,
+                      height: 8,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFF16A34A),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     placeLabel,
                     style: const TextStyle(
                       fontFamily: BrandTypography.fontFamily,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w700,
                       fontSize: 14,
-                      color: BrandColors.textPrimary,
+                      color: BrandColors.brandInk,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

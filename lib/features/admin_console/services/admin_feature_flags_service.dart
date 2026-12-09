@@ -75,43 +75,43 @@ class AdminFeatureFlagsService {
         'key': 'flag_advanced_rbac',
         'name': 'Advanced RBAC & 4-Eyes Approvals',
         'enabled': false,
-        'category': 'security'
+        'category': 'security',
       },
       {
         'key': 'flag_scoped_maintenance',
         'name': 'Scoped Maintenance Controls',
         'enabled': false,
-        'category': 'operations'
+        'category': 'operations',
       },
       {
         'key': 'flag_data_export_engine',
         'name': 'Multi-Tier Data Export Engine',
         'enabled': false,
-        'category': 'data'
+        'category': 'data',
       },
       {
         'key': 'flag_cost_computation',
         'name': 'Itemized INR Cost Computation',
         'enabled': false,
-        'category': 'finance'
+        'category': 'finance',
       },
       {
         'key': 'flag_ai_voice_studio',
         'name': 'AI Voice Studio Evaluation',
         'enabled': false,
-        'category': 'ai'
+        'category': 'ai',
       },
       {
         'key': 'flag_data_quality_centre',
         'name': 'Data Quality Anomaly Centre',
         'enabled': false,
-        'category': 'data'
+        'category': 'data',
       },
       {
         'key': 'flag_global_search_palette',
         'name': 'Global Command Palette (Ctrl+K)',
         'enabled': false,
-        'category': 'productivity'
+        'category': 'productivity',
       },
     ];
   }

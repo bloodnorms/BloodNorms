@@ -160,6 +160,8 @@ async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Cache-Control', 'no-store');
 
   if (req.method === 'OPTIONS') {
@@ -172,20 +174,30 @@ async function handler(req, res) {
 
   try {
     if (action === 'geocode') {
-      const q = String(query.q || body.q || '').trim();
+      const q = String(query.q || body.q || '').trim().slice(0, 120);
       const latParam = query.lat ?? body.lat;
       const lngParam = query.lng ?? body.lng;
-      const locPin =
-        latParam !== undefined && lngParam !== undefined
-          ? { latitude: Number(latParam), longitude: Number(lngParam), address: q }
-          : null;
+      const pinLat = Number(latParam);
+      const pinLng = Number(lngParam);
+      const hasValidPin =
+        latParam !== undefined &&
+        lngParam !== undefined &&
+        Number.isFinite(pinLat) &&
+        Number.isFinite(pinLng) &&
+        pinLat >= -90 &&
+        pinLat <= 90 &&
+        pinLng >= -180 &&
+        pinLng <= 180;
+      const locPin = hasValidPin
+        ? { latitude: pinLat, longitude: pinLng, address: q }
+        : null;
       const loc = await resolveLocation(locPin, q);
       return res.status(200).json({ ok: Boolean(loc?.resolved), location: loc });
     }
 
     const lat = Number(query.lat ?? body.lat);
     const lng = Number(query.lng ?? body.lng);
-    if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
       return res.status(400).json({ ok: false, error: 'Valid lat and lng are required' });
     }
 
@@ -197,7 +209,7 @@ async function handler(req, res) {
     return res.status(200).json({ ok: true, count: banks.length, banks });
   } catch (err) {
     console.error('[emergency-concierge] HTTP error:', err);
-    return res.status(500).json({ ok: false, error: err?.message || 'Internal error' });
+    return res.status(500).json({ ok: false, error: 'Internal server error' });
   }
 }
 

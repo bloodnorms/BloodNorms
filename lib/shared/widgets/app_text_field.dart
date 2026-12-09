@@ -78,12 +78,14 @@ class _AppTextFieldState extends State<AppTextField> {
           const SizedBox(height: 6),
         ],
         AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
+          duration: BrandColors.motionFast,
           decoration: BoxDecoration(
-            color: BrandColors.surface,
+            color: _isFocused ? BrandColors.background : BrandColors.surfaceSoft,
             borderRadius: BorderRadius.circular(BrandColors.radiusInput),
             border: Border.all(
-              color: _isFocused ? BrandColors.primaryAction : BrandColors.borderSubtle,
+              color: _isFocused
+                  ? BrandColors.primaryAction
+                  : BrandColors.borderSubtle,
               width: _isFocused ? 1.5 : 1.0,
             ),
             boxShadow: _isFocused ? BrandColors.shadowSubtle : null,
@@ -96,7 +98,9 @@ class _AppTextFieldState extends State<AppTextField> {
                   Icon(
                     widget.prefixIcon,
                     size: 20,
-                    color: _isFocused ? BrandColors.primaryAction : BrandColors.textMuted,
+                    color: _isFocused
+                        ? BrandColors.primaryAction
+                        : BrandColors.textMuted,
                   ),
                   const SizedBox(width: 10),
                 ],
@@ -111,10 +115,14 @@ class _AppTextFieldState extends State<AppTextField> {
                     readOnly: widget.readOnly,
                     onTap: widget.onTap,
                     inputFormatters: widget.inputFormatters,
-                    style: BrandTypography.bodyLarge(color: BrandColors.textPrimary),
+                    style: BrandTypography.bodyLarge(
+                      color: BrandColors.textPrimary,
+                    ),
                     decoration: InputDecoration(
                       hintText: widget.hintText,
-                      hintStyle: BrandTypography.bodyLarge(color: BrandColors.textMuted),
+                      hintStyle: BrandTypography.bodyLarge(
+                        color: BrandColors.textMuted,
+                      ),
                       filled: false,
                       border: InputBorder.none,
                       enabledBorder: InputBorder.none,

@@ -3,12 +3,13 @@
 // Clean, minimal active emergency search card with live tracking CTA
 // ============================================================================
 
-import 'package:flutter/cupertino.dart';
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
 import '../../../shared/widgets/app_pill_button.dart';
+import '../../../shared/widgets/rapido_motion.dart';
 import 'emergency_blood_group_header.dart';
 import 'stop_search_dialog.dart';
 
@@ -37,7 +38,10 @@ class ActiveEmergencyCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(BrandColors.radiusCard),
-        border: Border.all(color: BrandColors.statusError.withValues(alpha: 0.3), width: 1.0),
+        border: Border.all(
+          color: BrandColors.statusError.withValues(alpha: 0.3),
+          width: 1.0,
+        ),
         boxShadow: BrandColors.shadowCardHover,
       ),
       padding: const EdgeInsets.all(20),
@@ -49,31 +53,33 @@ class ActiveEmergencyCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: const BoxDecoration(
-                      color: BrandColors.statusError,
-                      shape: BoxShape.circle,
-                    ),
+                  const RapidoPulseBeacon(
+                    color: BrandColors.statusError,
+                    size: 18,
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 6),
                   Text(
                     'Active Search in Progress',
-                    style: BrandTypography.label(color: BrandColors.statusError),
+                    style: BrandTypography.label(
+                      color: BrandColors.statusError,
+                    ),
                   ),
                 ],
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: BrandColors.statusErrorTint,
                   borderRadius: BorderRadius.circular(BrandColors.radiusPill),
                 ),
                 child: Text(
                   'Radius: ${ring.toStringAsFixed(1)} km',
-                  style: BrandTypography.caption(color: BrandColors.statusError)
-                      .copyWith(fontWeight: FontWeight.w600),
+                  style: BrandTypography.caption(
+                    color: BrandColors.statusError,
+                  ).copyWith(fontWeight: FontWeight.w600),
                 ),
               ),
             ],
@@ -97,15 +103,16 @@ class ActiveEmergencyCard extends StatelessWidget {
               children: [
                 Text(
                   'Contacted: $contacted',
-                  style: BrandTypography.label(color: BrandColors.textSecondary),
+                  style: BrandTypography.label(
+                    color: BrandColors.textSecondary,
+                  ),
                 ),
-                Text(
-                  '•',
-                  style: TextStyle(color: BrandColors.borderStrong),
-                ),
+                Text('•', style: TextStyle(color: BrandColors.borderStrong)),
                 Text(
                   'Agreed: $agreed',
-                  style: BrandTypography.label(color: BrandColors.statusSuccess),
+                  style: BrandTypography.label(
+                    color: BrandColors.statusSuccess,
+                  ),
                 ),
               ],
             ),
@@ -117,7 +124,7 @@ class ActiveEmergencyCard extends StatelessWidget {
                 flex: 2,
                 child: AppPillButton(
                   label: 'View Live Map',
-                  icon: CupertinoIcons.dot_radiowaves_left_right,
+                  icon: Iconsax.radar_2,
                   variant: AppPillButtonVariant.primary,
                   onPressed: () => context.push('/live/$id'),
                 ),

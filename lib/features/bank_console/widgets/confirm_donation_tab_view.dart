@@ -3,6 +3,7 @@
 // Blood Bank Console: Confirm Donation Tab with 6-digit PIN Keypad
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/services/supabase_service.dart';
@@ -17,10 +18,7 @@ import 'donation_confirmation_dialogs.dart';
 class ConfirmDonationTabView extends StatefulWidget {
   final VoidCallback onDonationConfirmed;
 
-  const ConfirmDonationTabView({
-    super.key,
-    required this.onDonationConfirmed,
-  });
+  const ConfirmDonationTabView({super.key, required this.onDonationConfirmed});
 
   @override
   State<ConfirmDonationTabView> createState() => _ConfirmDonationTabViewState();
@@ -35,7 +33,9 @@ class _ConfirmDonationTabViewState extends State<ConfirmDonationTabView> {
     setState(() => _isConfirming = true);
 
     try {
-      final res = await SupabaseService().confirmBankDonation(code: _enteredCode);
+      final res = await SupabaseService().confirmBankDonation(
+        code: _enteredCode,
+      );
       if (!mounted) return;
       setState(() => _enteredCode = '');
 
@@ -92,15 +92,21 @@ class _ConfirmDonationTabViewState extends State<ConfirmDonationTabView> {
           child: Column(
             children: [
               const SpeechBubble(
-                icon: CupertinoIcons.checkmark_seal_fill,
-                text: 'Ask the donor for the 6-digit confirmation code shown on their BloodNorms ticket.',
+                icon: Iconsax.verify5,
+                text:
+                    'Ask the donor for the 6-digit confirmation code shown on their BloodNorms ticket.',
               ),
               const SizedBox(height: 20),
-              Text('Enter 6-Digit Code', style: BrandTypography.title(color: BrandColors.textPrimary)),
+              Text(
+                'Enter 6-Digit Code',
+                style: BrandTypography.title(color: BrandColors.textPrimary),
+              ),
               const SizedBox(height: 4),
               Text(
                 'Told by donor upon arrival at blood bank',
-                style: BrandTypography.subhead(color: BrandColors.textSecondary),
+                style: BrandTypography.subhead(
+                  color: BrandColors.textSecondary,
+                ),
               ),
               const SizedBox(height: 20),
               CodeDisplayDots(code: _enteredCode),
@@ -108,7 +114,9 @@ class _ConfirmDonationTabViewState extends State<ConfirmDonationTabView> {
               if (_isConfirming)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 12),
-                  child: CircularProgressIndicator(color: BrandColors.primaryAction),
+                  child: CircularProgressIndicator(
+                    color: BrandColors.primaryAction,
+                  ),
                 ),
               PinKeypad(
                 onDigitPressed: (digit) {
@@ -121,7 +129,12 @@ class _ConfirmDonationTabViewState extends State<ConfirmDonationTabView> {
                 },
                 onDeletePressed: () {
                   if (_enteredCode.isNotEmpty && !_isConfirming) {
-                    setState(() => _enteredCode = _enteredCode.substring(0, _enteredCode.length - 1));
+                    setState(
+                      () => _enteredCode = _enteredCode.substring(
+                        0,
+                        _enteredCode.length - 1,
+                      ),
+                    );
                   }
                 },
               ),
@@ -130,7 +143,10 @@ class _ConfirmDonationTabViewState extends State<ConfirmDonationTabView> {
                 label: 'Not Donated / Deferred',
                 variant: AppPillButtonVariant.text,
                 height: 40,
-                onPressed: () => showReasonForNotDonatingSheet(context: context, onRecorded: _showToast),
+                onPressed: () => showReasonForNotDonatingSheet(
+                  context: context,
+                  onRecorded: _showToast,
+                ),
               ),
             ],
           ),

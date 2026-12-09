@@ -3,6 +3,7 @@
 // Blood Bank Console: Stock Management Tab with 8-group steppers
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/constants/blood_groups.dart';
@@ -67,11 +68,17 @@ class StockTabView extends StatelessWidget {
               onTap: onRefreshUnchanged,
               borderRadius: BorderRadius.circular(BrandColors.radiusPill),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: BrandColors.surfaceSoft,
                   borderRadius: BorderRadius.circular(BrandColors.radiusPill),
-                  border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+                  border: Border.all(
+                    color: BrandColors.borderSubtle,
+                    width: 1.0,
+                  ),
                 ),
                 child: const Text(
                   'ALL SAME',
@@ -94,11 +101,15 @@ class StockTabView extends StatelessWidget {
           children: [
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 16,
+                ),
                 children: [
                   const SpeechBubble(
-                    icon: CupertinoIcons.drop_fill,
-                    text: "Keep units accurate. When blood bank stock is truthful, families don't waste hours on the road.",
+                    icon: Iconsax.drop,
+                    text:
+                        "Keep units accurate. When blood bank stock is truthful, families don't waste hours on the road.",
                   ),
                   const SizedBox(height: 16),
                   Row(
@@ -114,25 +125,40 @@ class StockTabView extends StatelessWidget {
                               Flexible(
                                 child: Text(
                                   selectedBankName,
-                                  style: BrandTypography.title2(color: BrandColors.textPrimary),
+                                  style: BrandTypography.title2(
+                                    color: BrandColors.textPrimary,
+                                  ),
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),
                               const SizedBox(width: 6),
-                              const Icon(CupertinoIcons.chevron_down, color: BrandColors.textPrimary, size: 16),
+                              const Icon(
+                                Iconsax.arrow_down_1,
+                                color: BrandColors.textPrimary,
+                                size: 16,
+                              ),
                             ],
                           ),
                         ),
                       ),
                       const SizedBox(width: 8),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
-                          color: isSynced ? BrandColors.statusSuccessTint : BrandColors.surfaceSoft,
-                          borderRadius: BorderRadius.circular(BrandColors.radiusPill),
+                          color: isSynced
+                              ? BrandColors.statusSuccessTint
+                              : BrandColors.surfaceSoft,
+                          borderRadius: BorderRadius.circular(
+                            BrandColors.radiusPill,
+                          ),
                           border: Border.all(
                             color: isSynced
-                                ? BrandColors.statusSuccess.withValues(alpha: 0.3)
+                                ? BrandColors.statusSuccess.withValues(
+                                    alpha: 0.3,
+                                  )
                                 : BrandColors.borderSubtle,
                             width: 1.0,
                           ),
@@ -141,16 +167,22 @@ class StockTabView extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(
-                              isSynced ? CupertinoIcons.checkmark_circle_fill : CupertinoIcons.clock,
+                              isSynced
+                                  ? Iconsax.tick_circle
+                                  : Iconsax.clock,
                               size: 13,
-                              color: isSynced ? BrandColors.statusSuccess : BrandColors.textSecondary,
+                              color: isSynced
+                                  ? BrandColors.statusSuccess
+                                  : BrandColors.textSecondary,
                             ),
                             const SizedBox(width: 4),
                             Text(
                               _formatSyncStatus(),
                               style: TextStyle(
                                 fontFamily: BrandTypography.fontFamily,
-                                color: isSynced ? BrandColors.statusSuccess : BrandColors.textSecondary,
+                                color: isSynced
+                                    ? BrandColors.statusSuccess
+                                    : BrandColors.textSecondary,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -163,10 +195,22 @@ class StockTabView extends StatelessWidget {
                   const SizedBox(height: 16),
                   SegmentedPicker<BloodComponentType>(
                     items: const [
-                      SegmentItem(value: BloodComponentType.wholeBlood, label: 'Whole'),
-                      SegmentItem(value: BloodComponentType.redCells, label: 'Red cells'),
-                      SegmentItem(value: BloodComponentType.platelets, label: 'Platelets'),
-                      SegmentItem(value: BloodComponentType.plasma, label: 'Plasma'),
+                      SegmentItem(
+                        value: BloodComponentType.wholeBlood,
+                        label: 'Whole',
+                      ),
+                      SegmentItem(
+                        value: BloodComponentType.redCells,
+                        label: 'Red cells',
+                      ),
+                      SegmentItem(
+                        value: BloodComponentType.platelets,
+                        label: 'Platelets',
+                      ),
+                      SegmentItem(
+                        value: BloodComponentType.plasma,
+                        label: 'Plasma',
+                      ),
                     ],
                     selectedValue: selectedComponent,
                     activeColor: BrandColors.primaryAction,
@@ -188,7 +232,9 @@ class StockTabView extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
               decoration: const BoxDecoration(
                 color: BrandColors.background,
-                border: Border(top: BorderSide(color: BrandColors.borderSubtle, width: 1.0)),
+                border: Border(
+                  top: BorderSide(color: BrandColors.borderSubtle, width: 1.0),
+                ),
               ),
               child: SafeArea(
                 top: false,

@@ -70,8 +70,11 @@ class DonorCardModel {
   /// Parses a donor card from the JSON shape returned by the matching engine.
   factory DonorCardModel.fromJson(Map<String, dynamic> json) {
     final distKm = (json['distance_km'] ?? json['ring_km'] as num?)?.toDouble();
-    final distBand = json['distance_band']?.toString() ??
-        (distKm != null ? '< ${(distKm + 0.5).toStringAsFixed(1)} km' : '< 3 km');
+    final distBand =
+        json['distance_band']?.toString() ??
+        (distKm != null
+            ? '< ${(distKm + 0.5).toStringAsFixed(1)} km'
+            : '< 3 km');
 
     return DonorCardModel(
       id: (json['id'] ?? json['donor_id'])?.toString() ?? '',
@@ -80,17 +83,22 @@ class DonorCardModel {
       bloodGroup: json['blood_group']?.toString() ?? 'O+',
       distanceBand: distBand,
       // ETA: 8 minutes per km, clamped between 10 and 45 minutes
-      etaMinutes: (distKm != null ? (distKm * 8).toInt().clamp(10, 45) : (json['eta_minutes'] as num?)?.toInt() ?? 25),
+      etaMinutes: (distKm != null
+          ? (distKm * 8).toInt().clamp(10, 45)
+          : (json['eta_minutes'] as num?)?.toInt() ?? 25),
       status: json['status']?.toString() ?? 'accepted',
       isStandby: json['is_standby'] == true,
       phoneRevealed: json['phone_revealed'] == true || (json['phone'] != null),
       phone: json['phone']?.toString(),
       donationCode: json['donation_code']?.toString(),
-      latitude: (json['lat'] ?? json['home_lat']) != null ? ((json['lat'] ?? json['home_lat']) as num).toDouble() : null,
-      longitude: (json['lng'] ?? json['home_lng']) != null ? ((json['lng'] ?? json['home_lng']) as num).toDouble() : null,
+      latitude: (json['lat'] ?? json['home_lat']) != null
+          ? ((json['lat'] ?? json['home_lat']) as num).toDouble()
+          : null,
+      longitude: (json['lng'] ?? json['home_lng']) != null
+          ? ((json['lng'] ?? json['home_lng']) as num).toDouble()
+          : null,
       gender: json['gender']?.toString(),
       age: (json['age'] as num?)?.toInt(),
     );
   }
 }
-

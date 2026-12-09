@@ -71,9 +71,9 @@ class _BankConsoleScreenState extends State<BankConsoleScreen> {
       selectedBankId: _selectedBankId,
       onBankSelected: (id, name) {
         final match = _banks.cast<Map<String, dynamic>?>().firstWhere(
-              (b) => b?['id']?.toString() == id,
-              orElse: () => null,
-            );
+          (b) => b?['id']?.toString() == id,
+          orElse: () => null,
+        );
         setState(() {
           _selectedBank = match;
           _selectedBankId = id;
@@ -108,8 +108,8 @@ class _BankConsoleScreenState extends State<BankConsoleScreen> {
       final filtered = _selectedBankId.isEmpty
           ? allCamps
           : allCamps
-              .where((c) => c.bankId.isEmpty || c.bankId == _selectedBankId)
-              .toList();
+                .where((c) => c.bankId.isEmpty || c.bankId == _selectedBankId)
+                .toList();
       if (mounted) {
         setState(() {
           _bankCamps = filtered;
@@ -158,8 +158,10 @@ class _BankConsoleScreenState extends State<BankConsoleScreen> {
         };
       }).toList();
 
-      final updated =
-          await SupabaseService().setBankStock(rows, bankId: _selectedBankId);
+      final updated = await SupabaseService().setBankStock(
+        rows,
+        bankId: _selectedBankId,
+      );
       if (!mounted) return;
       setState(() {
         _isSavingStock = false;
@@ -187,8 +189,9 @@ class _BankConsoleScreenState extends State<BankConsoleScreen> {
         content: Text(message),
         duration: const Duration(seconds: 2),
         behavior: SnackBarBehavior.floating,
-        backgroundColor:
-            isError ? BrandColors.statusError : BrandColors.textPrimary,
+        backgroundColor: isError
+            ? BrandColors.statusError
+            : BrandColors.textPrimary,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     );

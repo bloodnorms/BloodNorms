@@ -3,6 +3,7 @@
 // Modern Minimal WhatsApp Pre-approved Templates Preview & Live Editor
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/services/messaging_service.dart';
@@ -18,10 +19,7 @@ export 'whatsapp_chat_bubble_preview.dart';
 class WhatsAppTemplatesView extends StatefulWidget {
   final void Function(String message) onShowToast;
 
-  const WhatsAppTemplatesView({
-    super.key,
-    required this.onShowToast,
-  });
+  const WhatsAppTemplatesView({super.key, required this.onShowToast});
 
   @override
   State<WhatsAppTemplatesView> createState() => _WhatsAppTemplatesViewState();
@@ -31,12 +29,15 @@ class _WhatsAppTemplatesViewState extends State<WhatsAppTemplatesView> {
   String _activeTemplateKey = 'camp_invite';
   bool _isSaving = false;
   bool _isSending = false;
-  final TextEditingController _templateNameVar =
-      TextEditingController(text: 'Donor');
-  final TextEditingController _templateHospVar =
-      TextEditingController(text: 'Partner Hospital');
-  final TextEditingController _templateUnitsVar =
-      TextEditingController(text: '2 Units of O+');
+  final TextEditingController _templateNameVar = TextEditingController(
+    text: 'Donor',
+  );
+  final TextEditingController _templateHospVar = TextEditingController(
+    text: 'Partner Hospital',
+  );
+  final TextEditingController _templateUnitsVar = TextEditingController(
+    text: '2 Units of O+',
+  );
   final TextEditingController _waTestPhoneController = TextEditingController();
 
   @override
@@ -66,10 +67,7 @@ class _WhatsAppTemplatesViewState extends State<WhatsAppTemplatesView> {
       final body = _formatMessageBody();
       final idx = existing.indexWhere((t) => t['id'] == _activeTemplateKey);
       if (idx != -1) {
-        existing[idx] = {
-          ...existing[idx],
-          'body': body,
-        };
+        existing[idx] = {...existing[idx], 'body': body};
       } else {
         existing.add({
           'id': _activeTemplateKey,
@@ -77,8 +75,7 @@ class _WhatsAppTemplatesViewState extends State<WhatsAppTemplatesView> {
           'body': body,
         });
       }
-      final ok =
-          await AdminTelemetryService().saveWhatsAppTemplates(existing);
+      final ok = await AdminTelemetryService().saveWhatsAppTemplates(existing);
       if (!mounted) return;
       widget.onShowToast(
         ok
@@ -118,20 +115,23 @@ class _WhatsAppTemplatesViewState extends State<WhatsAppTemplatesView> {
               final f1 = TextField(
                 controller: _templateNameVar,
                 onChanged: (_) => setState(() {}),
-                decoration:
-                    const InputDecoration(labelText: 'Donor name {{name}}'),
+                decoration: const InputDecoration(
+                  labelText: 'Donor name {{name}}',
+                ),
               );
               final f2 = TextField(
                 controller: _templateHospVar,
                 onChanged: (_) => setState(() {}),
-                decoration:
-                    const InputDecoration(labelText: 'Hospital {{hospital}}'),
+                decoration: const InputDecoration(
+                  labelText: 'Hospital {{hospital}}',
+                ),
               );
               final f3 = TextField(
                 controller: _templateUnitsVar,
                 onChanged: (_) => setState(() {}),
-                decoration:
-                    const InputDecoration(labelText: 'Units/Group {{units}}'),
+                decoration: const InputDecoration(
+                  labelText: 'Units/Group {{units}}',
+                ),
               );
               if (constraints.maxWidth < 560) {
                 return Column(
@@ -162,13 +162,11 @@ class _WhatsAppTemplatesViewState extends State<WhatsAppTemplatesView> {
             decoration: const InputDecoration(
               labelText: 'Test recipient WhatsApp number',
               hintText: '+91 98XXXXXXXX',
-              prefixIcon: Icon(CupertinoIcons.device_phone_portrait, size: 18),
+              prefixIcon: Icon(Iconsax.mobile, size: 18),
             ),
           ),
           const SizedBox(height: 20),
-          WhatsAppChatBubblePreview(
-            formattedMessageBody: _formatMessageBody(),
-          ),
+          WhatsAppChatBubblePreview(formattedMessageBody: _formatMessageBody()),
           const SizedBox(height: 16),
           Wrap(
             spacing: 12,
@@ -176,14 +174,14 @@ class _WhatsAppTemplatesViewState extends State<WhatsAppTemplatesView> {
             children: [
               AppPillButton(
                 label: 'Save and sync template',
-                icon: CupertinoIcons.cloud_upload_fill,
+                icon: Iconsax.cloud_add,
                 variant: AppPillButtonVariant.primary,
                 isLoading: _isSaving,
                 onPressed: _isSaving ? null : _saveAndSyncTemplate,
               ),
               AppPillButton(
                 label: 'Send test message',
-                icon: CupertinoIcons.paperplane_fill,
+                icon: Iconsax.send_2,
                 variant: AppPillButtonVariant.secondary,
                 isLoading: _isSending,
                 onPressed: _isSending ? null : _sendTestMessage,
@@ -202,11 +200,14 @@ class _WhatsAppTemplatesViewState extends State<WhatsAppTemplatesView> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? BrandColors.primaryAction : BrandColors.surfaceSoft,
+          color: isSelected
+              ? BrandColors.primaryAction
+              : BrandColors.surfaceSoft,
           borderRadius: BorderRadius.circular(BrandColors.radiusPill),
           border: Border.all(
-            color:
-                isSelected ? BrandColors.primaryAction : BrandColors.borderSubtle,
+            color: isSelected
+                ? BrandColors.primaryAction
+                : BrandColors.borderSubtle,
             width: 1.0,
           ),
         ),
@@ -224,10 +225,13 @@ class _WhatsAppTemplatesViewState extends State<WhatsAppTemplatesView> {
   }
 
   Future<void> _sendTestMessage() async {
-    final normalized =
-        DonorAuthService.normalizeIndianPhone(_waTestPhoneController.text);
+    final normalized = DonorAuthService.normalizeIndianPhone(
+      _waTestPhoneController.text,
+    );
     if (normalized == null) {
-      widget.onShowToast('Enter a valid 10-digit Indian WhatsApp number first.');
+      widget.onShowToast(
+        'Enter a valid 10-digit Indian WhatsApp number first.',
+      );
       return;
     }
     setState(() => _isSending = true);

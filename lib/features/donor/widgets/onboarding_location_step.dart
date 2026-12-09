@@ -3,6 +3,7 @@
 // iOS Crimson Location & Travel Radius Step
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -48,7 +49,7 @@ class OnboardingLocationStep extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Md3AssistCard(
-          icon: CupertinoIcons.compass_fill,
+          icon: Iconsax.discover5,
           title: 'Emergency Travel Range',
           description:
               'BloodNorms works across all of India. Alerts are geo-filtered within your chosen radius.',
@@ -74,7 +75,7 @@ class OnboardingLocationStep extends StatelessWidget {
                       ),
                     )
                   : const Icon(
-                      CupertinoIcons.location_fill,
+                      Iconsax.location,
                       size: 15,
                       color: BrandColors.primaryAction,
                     ),
@@ -101,20 +102,24 @@ class OnboardingLocationStep extends StatelessWidget {
             controller: cityController,
             textCapitalization: TextCapitalization.words,
             onChanged: onCityChanged,
-            style: BrandTypography.body(color: BrandColors.textPrimary)
-                .copyWith(fontWeight: FontWeight.w600),
+            style: BrandTypography.body(
+              color: BrandColors.textPrimary,
+            ).copyWith(fontWeight: FontWeight.w600),
             decoration: InputDecoration(
               hintText: 'Enter any city or town (e.g. Tirupati, Pune, Vizag)',
               hintStyle: BrandTypography.body(color: BrandColors.textMuted),
               prefixIcon: const Icon(
-                CupertinoIcons.building_2_fill,
+                Iconsax.building_4,
                 size: 19,
                 color: BrandColors.textSecondary,
               ),
               border: InputBorder.none,
               enabledBorder: InputBorder.none,
               focusedBorder: InputBorder.none,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 16,
+              ),
             ),
           ),
         ),
@@ -131,12 +136,19 @@ class OnboardingLocationStep extends StatelessWidget {
               },
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 150),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
-                  color: isSel ? BrandColors.primaryAction : BrandColors.background,
+                  color: isSel
+                      ? BrandColors.primaryAction
+                      : BrandColors.background,
                   borderRadius: BorderRadius.circular(BrandColors.radiusPill),
                   border: Border.all(
-                    color: isSel ? BrandColors.primaryAction : BrandColors.borderSubtle,
+                    color: isSel
+                        ? BrandColors.primaryAction
+                        : BrandColors.borderSubtle,
                   ),
                 ),
                 child: Text(
@@ -167,20 +179,24 @@ class OnboardingLocationStep extends StatelessWidget {
           child: TextFormField(
             controller: areaController,
             textCapitalization: TextCapitalization.words,
-            style: BrandTypography.body(color: BrandColors.textPrimary)
-                .copyWith(fontWeight: FontWeight.w600),
+            style: BrandTypography.body(
+              color: BrandColors.textPrimary,
+            ).copyWith(fontWeight: FontWeight.w600),
             decoration: InputDecoration(
               hintText: 'e.g. MVP Colony, Danavaipeta, or 530017',
               hintStyle: BrandTypography.body(color: BrandColors.textMuted),
               prefixIcon: const Icon(
-                CupertinoIcons.placemark,
+                Iconsax.location,
                 size: 19,
                 color: BrandColors.textSecondary,
               ),
               border: InputBorder.none,
               enabledBorder: InputBorder.none,
               focusedBorder: InputBorder.none,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 16,
+              ),
             ),
           ),
         ),
@@ -196,7 +212,7 @@ class OnboardingLocationStep extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 const Icon(
-                  CupertinoIcons.location_solid,
+                  Iconsax.location,
                   size: 14,
                   color: BrandColors.primaryAction,
                 ),
@@ -235,12 +251,19 @@ class OnboardingLocationStep extends StatelessWidget {
               onTap: () => onTravelLimitChanged(km),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 150),
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 11),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 11,
+                ),
                 decoration: BoxDecoration(
-                  color: isSel ? BrandColors.primaryAction : BrandColors.background,
+                  color: isSel
+                      ? BrandColors.primaryAction
+                      : BrandColors.background,
                   borderRadius: BorderRadius.circular(BrandColors.radiusPill),
                   border: Border.all(
-                    color: isSel ? BrandColors.primaryAction : BrandColors.borderSubtle,
+                    color: isSel
+                        ? BrandColors.primaryAction
+                        : BrandColors.borderSubtle,
                   ),
                 ),
                 child: Text(

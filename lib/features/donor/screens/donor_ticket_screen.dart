@@ -4,6 +4,7 @@
 // Connected to Supabase requests and request_contacts for real live passes
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -85,7 +86,9 @@ class _DonorTicketScreenState extends State<DonorTicketScreen> {
       if (status == 'cancelled' || status == 'fulfilled') {
         setState(() {
           _isCancelled = (status == 'cancelled');
-          _cancelOutcome = row['outcome']?.toString() ?? (status == 'cancelled' ? 'Cancelled by requester' : 'Fulfilled');
+          _cancelOutcome =
+              row['outcome']?.toString() ??
+              (status == 'cancelled' ? 'Cancelled by requester' : 'Fulfilled');
         });
       }
     });
@@ -105,7 +108,8 @@ class _DonorTicketScreenState extends State<DonorTicketScreen> {
     try {
       final isAuthed = await DonorAuthService.isAuthenticated();
       final prefs = await SharedPreferences.getInstance();
-      final currentDonorId = prefs.getString(DonorAuthService.kDonorIdKey)?.trim() ?? '';
+      final currentDonorId =
+          prefs.getString(DonorAuthService.kDonorIdKey)?.trim() ?? '';
 
       if (!isAuthed || currentDonorId.isEmpty) {
         if (mounted) {
@@ -135,7 +139,11 @@ class _DonorTicketScreenState extends State<DonorTicketScreen> {
         return;
       }
 
-      final req = await client.from('requests').select().eq('id', reqId).maybeSingle();
+      final req = await client
+          .from('requests')
+          .select()
+          .eq('id', reqId)
+          .maybeSingle();
       if (req != null) {
         final code = contact['donation_code']?.toString() ?? _donationCode;
         final bgStr = req['blood_group']?.toString() ?? _bloodGroup.label;
@@ -148,9 +156,12 @@ class _DonorTicketScreenState extends State<DonorTicketScreen> {
             _donationCode = code;
             _hospitalName = req['hospital_name']?.toString() ?? _hospitalName;
             _hospitalArea = req['hospital_area']?.toString() ?? _hospitalArea;
-            _wardDetail = (req['ward'] ?? req['notes'] ?? _wardDetail).toString();
-            _requesterName = req['requester_name']?.toString() ?? _requesterName;
-            _requesterPhone = req['requester_phone']?.toString() ?? _requesterPhone;
+            _wardDetail = (req['ward'] ?? req['notes'] ?? _wardDetail)
+                .toString();
+            _requesterName =
+                req['requester_name']?.toString() ?? _requesterName;
+            _requesterPhone =
+                req['requester_phone']?.toString() ?? _requesterPhone;
             _bloodGroup = parsedBg;
             if (status == 'cancelled' || status == 'fulfilled') {
               _isCancelled = (status == 'cancelled');
@@ -170,90 +181,101 @@ class _DonorTicketScreenState extends State<DonorTicketScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: BrandColors.surfaceSoft,
-      appBar: const ScreenHeader(
-        title: 'Donation Pass',
-        showBackButton: true,
-      ),
+      appBar: const ScreenHeader(title: 'Donation Pass', showBackButton: true),
       body: SafeArea(
         child: _isLoading
-            ? const Center(child: CircularProgressIndicator(color: BrandColors.primaryAction))
+            ? const Center(
+                child: CircularProgressIndicator(
+                  color: BrandColors.primaryAction,
+                ),
+              )
             : _unauthorizedOrMissing
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Container(
-                        padding: const EdgeInsets.all(22),
-                        decoration: BoxDecoration(
-                          color: BrandColors.background,
-                          borderRadius: BorderRadius.circular(BrandColors.radiusCard),
-                          border: Border.all(color: BrandColors.borderSubtle),
-                        ),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              CupertinoIcons.lock_shield,
-                              size: 44,
-                              color: BrandColors.primaryAction,
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              'Donation Pass Unavailable',
-                              style: BrandTypography.title(color: BrandColors.textPrimary),
-                              textAlign: TextAlign.center,
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              'Sign in with your donor OTP or accept an emergency alert first to view your personal pass code.',
-                              style: BrandTypography.body(color: BrandColors.textSecondary),
-                              textAlign: TextAlign.center,
-                            ),
-                            const SizedBox(height: 18),
-                            AppPillButton(
-                              label: 'Sign In to Donor Portal',
-                              icon: CupertinoIcons.lock_open,
-                              isFullWidth: true,
-                              onPressed: () => context.go('/donor/login'),
-                            ),
-                          ],
-                        ),
+            ? Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Container(
+                    padding: const EdgeInsets.all(22),
+                    decoration: BoxDecoration(
+                      color: BrandColors.background,
+                      borderRadius: BorderRadius.circular(
+                        BrandColors.radiusCard,
                       ),
+                      border: Border.all(color: BrandColors.borderSubtle),
                     ),
-                  )
-                : ListView(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-                    children: [
-                      if (_isCancelled)
-                        DonorCancelledBanner(outcomeReason: _cancelOutcome)
-                      else ...[
-                        const SpeechBubble(
-                          icon: CupertinoIcons.ticket_fill,
-                          text: 'Show this 6-digit code at the hospital blood bank counter. The staff will verify and accept your donation.',
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Iconsax.security_safe,
+                          size: 44,
+                          color: BrandColors.primaryAction,
                         ),
-                        const SizedBox(height: 20),
+                        const SizedBox(height: 12),
+                        Text(
+                          'Donation Pass Unavailable',
+                          style: BrandTypography.title(
+                            color: BrandColors.textPrimary,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Sign in with your donor OTP or accept an emergency alert first to view your personal pass code.',
+                          style: BrandTypography.body(
+                            color: BrandColors.textSecondary,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 18),
+                        AppPillButton(
+                          label: 'Sign In to Donor Portal',
+                          icon: Iconsax.unlock,
+                          isFullWidth: true,
+                          onPressed: () => context.go('/donor/login'),
+                        ),
                       ],
-                      DonorPassCard(
-                        donationCode: _donationCode,
-                        hospitalName: _hospitalName,
-                        hospitalArea: _hospitalArea,
-                        wardDetail: _wardDetail,
-                        requesterName: _requesterName,
-                        requesterPhone: _requesterPhone,
-                        bloodGroup: _bloodGroup,
-                        isCancelled: _isCancelled,
-                      ),
-                      const SizedBox(height: 20),
-                      DonorTicketActions(
-                        isCancelled: _isCancelled,
-                        hospitalName: _hospitalName,
-                        hospitalArea: _hospitalArea,
-                        requesterPhone: _requesterPhone,
-                        donationCode: _donationCode,
-                        bloodGroup: _bloodGroup,
-                      ),
-                      const SizedBox(height: 24),
-                    ],
+                    ),
                   ),
+                ),
+              )
+            : ListView(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 16,
+                ),
+                children: [
+                  if (_isCancelled)
+                    DonorCancelledBanner(outcomeReason: _cancelOutcome)
+                  else ...[
+                    const SpeechBubble(
+                      icon: Iconsax.ticket,
+                      text:
+                          'Show this 6-digit code at the hospital blood bank counter. The staff will verify and accept your donation.',
+                    ),
+                    const SizedBox(height: 20),
+                  ],
+                  DonorPassCard(
+                    donationCode: _donationCode,
+                    hospitalName: _hospitalName,
+                    hospitalArea: _hospitalArea,
+                    wardDetail: _wardDetail,
+                    requesterName: _requesterName,
+                    requesterPhone: _requesterPhone,
+                    bloodGroup: _bloodGroup,
+                    isCancelled: _isCancelled,
+                  ),
+                  const SizedBox(height: 20),
+                  DonorTicketActions(
+                    isCancelled: _isCancelled,
+                    hospitalName: _hospitalName,
+                    hospitalArea: _hospitalArea,
+                    requesterPhone: _requesterPhone,
+                    donationCode: _donationCode,
+                    bloodGroup: _bloodGroup,
+                  ),
+                  const SizedBox(height: 24),
+                ],
+              ),
       ),
     );
   }

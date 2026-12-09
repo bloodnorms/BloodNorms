@@ -19,10 +19,13 @@ class AdminDonorOperationsService {
 
     if (isInitialized && client != null) {
       try {
-        await client.from('donors').update({
-          'trust_level': trustLevel,
-          'updated_at': DateTime.now().toIso8601String(),
-        }).eq('id', donorId);
+        await client
+            .from('donors')
+            .update({
+              'trust_level': trustLevel,
+              'updated_at': DateTime.now().toIso8601String(),
+            })
+            .eq('id', donorId);
 
         await client.from('audit_logs').insert({
           'action': 'donor_trust_promoted',
@@ -53,19 +56,23 @@ class AdminDonorOperationsService {
 
     if (isInitialized && client != null) {
       try {
-        final res = await client.from('donors').insert({
-          'full_name': fullName,
-          'first_name': fullName.split(' ').first,
-          'phone': phone,
-          'blood_group': bloodGroup,
-          'trust_level': trustLevel,
-          'gender': gender,
-          'max_travel_km': maxTravelKm,
-          'state': state,
-          'donations_count': 0,
-          'created_at': DateTime.now().toIso8601String(),
-          'updated_at': DateTime.now().toIso8601String(),
-        }).select().single();
+        final res = await client
+            .from('donors')
+            .insert({
+              'full_name': fullName,
+              'first_name': fullName.split(' ').first,
+              'phone': phone,
+              'blood_group': bloodGroup,
+              'trust_level': trustLevel,
+              'gender': gender,
+              'max_travel_km': maxTravelKm,
+              'state': state,
+              'donations_count': 0,
+              'created_at': DateTime.now().toIso8601String(),
+              'updated_at': DateTime.now().toIso8601String(),
+            })
+            .select()
+            .single();
 
         await client.from('audit_logs').insert({
           'action': 'admin_create_donor',

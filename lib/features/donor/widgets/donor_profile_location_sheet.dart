@@ -3,6 +3,7 @@
 // Location & alert preference configuration sheet for donor profile
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/services/supabase_service.dart';
@@ -25,7 +26,8 @@ void showDonorProfileLocationSheet({
     required String area,
     required double travelRadiusKm,
     required bool isAway,
-  }) onSaved,
+  })
+  onSaved,
 }) {
   final cityController = TextEditingController(
     text: currentCity == 'India' ? '' : currentCity,
@@ -79,10 +81,12 @@ void showDonorProfileLocationSheet({
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
                             color: BrandColors.primaryTint,
-                            borderRadius: BorderRadius.circular(BrandColors.radiusInput),
+                            borderRadius: BorderRadius.circular(
+                              BrandColors.radiusInput,
+                            ),
                           ),
                           child: const Icon(
-                            CupertinoIcons.location_solid,
+                            Iconsax.location,
                             color: BrandColors.primaryAction,
                             size: 20,
                           ),
@@ -91,14 +95,19 @@ void showDonorProfileLocationSheet({
                         Expanded(
                           child: Text(
                             'Location & Alert Preferences',
-                            style: BrandTypography.title3(color: BrandColors.textPrimary),
+                            style: BrandTypography.title3(
+                              color: BrandColors.textPrimary,
+                            ),
                           ),
                         ),
                       ],
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(CupertinoIcons.xmark_circle_fill, color: BrandColors.textMuted),
+                    icon: const Icon(
+                      Iconsax.close_circle5,
+                      color: BrandColors.textMuted,
+                    ),
                     onPressed: isSaving ? null : () => Navigator.pop(ctx),
                   ),
                 ],
@@ -106,18 +115,29 @@ void showDonorProfileLocationSheet({
               const SizedBox(height: 6),
               Text(
                 'Set your city, neighborhood, and travel radius anywhere across India.',
-                style: BrandTypography.caption(color: BrandColors.textSecondary),
+                style: BrandTypography.caption(
+                  color: BrandColors.textSecondary,
+                ),
               ),
               const SizedBox(height: 16),
 
-              Text('City / Town', style: BrandTypography.fieldLabel(color: BrandColors.textPrimary)),
+              Text(
+                'City / Town',
+                style: BrandTypography.fieldLabel(
+                  color: BrandColors.textPrimary,
+                ),
+              ),
               const SizedBox(height: 6),
               TextField(
                 controller: cityController,
                 onChanged: (_) => setSheetState(() {}),
                 decoration: const InputDecoration(
-                  hintText: 'Type any city in India (e.g. Visakhapatnam, Guntur, Pune)',
-                  contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  hintText:
+                      'Type any city in India (e.g. Visakhapatnam, Guntur, Pune)',
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
                 ),
                 style: BrandTypography.body(color: BrandColors.textPrimary),
               ),
@@ -126,7 +146,9 @@ void showDonorProfileLocationSheet({
                 spacing: 8,
                 runSpacing: 6,
                 children: quickCities.map((city) {
-                  final isSel = cityController.text.trim().toLowerCase() == city.toLowerCase();
+                  final isSel =
+                      cityController.text.trim().toLowerCase() ==
+                      city.toLowerCase();
                   return ChoiceChip(
                     label: Text(
                       city,
@@ -141,29 +163,45 @@ void showDonorProfileLocationSheet({
                     selectedColor: BrandColors.primaryAction,
                     backgroundColor: BrandColors.surfaceSoft,
                     checkmarkColor: Colors.white,
-                    onSelected: (_) => setSheetState(() => cityController.text = city),
+                    onSelected: (_) =>
+                        setSheetState(() => cityController.text = city),
                   );
                 }).toList(),
               ),
               const SizedBox(height: 16),
 
-              Text('Area / Neighborhood', style: BrandTypography.fieldLabel(color: BrandColors.textPrimary)),
+              Text(
+                'Area / Neighborhood',
+                style: BrandTypography.fieldLabel(
+                  color: BrandColors.textPrimary,
+                ),
+              ),
               const SizedBox(height: 6),
               TextField(
                 controller: areaController,
                 decoration: const InputDecoration(
                   hintText: 'e.g. MVP Colony, Banjara Hills, Danavaipeta',
-                  contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
                 ),
                 style: BrandTypography.body(color: BrandColors.textPrimary),
               ),
               const SizedBox(height: 16),
 
-              Text('Maximum Travel Radius', style: BrandTypography.fieldLabel(color: BrandColors.textPrimary)),
+              Text(
+                'Maximum Travel Radius',
+                style: BrandTypography.fieldLabel(
+                  color: BrandColors.textPrimary,
+                ),
+              ),
               const SizedBox(height: 4),
               Text(
                 'You will NOT receive alerts for drives beyond this distance.',
-                style: BrandTypography.caption(color: BrandColors.textSecondary),
+                style: BrandTypography.caption(
+                  color: BrandColors.textSecondary,
+                ),
               ),
               const SizedBox(height: 8),
               Wrap(
@@ -178,14 +216,18 @@ void showDonorProfileLocationSheet({
                         fontFamily: BrandTypography.fontFamily,
                         fontSize: 12,
                         fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
-                        color: isSel ? BrandColors.primaryAction : BrandColors.textPrimary,
+                        color: isSel
+                            ? BrandColors.primaryAction
+                            : BrandColors.textPrimary,
                       ),
                     ),
                     selected: isSel,
                     selectedColor: BrandColors.primaryTint,
                     backgroundColor: BrandColors.surfaceSoft,
                     side: BorderSide(
-                      color: isSel ? BrandColors.primaryAction : BrandColors.borderSubtle,
+                      color: isSel
+                          ? BrandColors.primaryAction
+                          : BrandColors.borderSubtle,
                     ),
                     onSelected: (_) => setSheetState(() => tempRadius = r),
                   );
@@ -201,7 +243,7 @@ void showDonorProfileLocationSheet({
 
               AppPillButton(
                 label: 'Save Preferences',
-                icon: CupertinoIcons.checkmark_alt,
+                icon: Iconsax.tick_circle,
                 isFullWidth: true,
                 isLoading: isSaving,
                 onPressed: isSaving
@@ -211,7 +253,9 @@ void showDonorProfileLocationSheet({
                         if (rawCity.isEmpty) {
                           ScaffoldMessenger.of(ctx).showSnackBar(
                             const SnackBar(
-                              content: Text('Please enter your city or town before saving.'),
+                              content: Text(
+                                'Please enter your city or town before saving.',
+                              ),
                               backgroundColor: BrandColors.statusWarning,
                             ),
                           );
@@ -226,34 +270,39 @@ void showDonorProfileLocationSheet({
                         final editToken = await DonorAuthService.getEditToken();
                         bool savedOk = false;
                         if (editToken != null) {
-                          final apiRes = await DonorProfileApiClient.saveProfile(
-                            token: editToken,
-                            updates: {
-                              'city': rawCity,
-                              'area': finalArea,
-                              'travel_radius_km': tempRadius.toInt(),
-                              'is_away': tempAway,
-                            },
-                          );
+                          final apiRes =
+                              await DonorProfileApiClient.saveProfile(
+                                token: editToken,
+                                updates: {
+                                  'city': rawCity,
+                                  'area': finalArea,
+                                  'travel_radius_km': tempRadius.toInt(),
+                                  'is_away': tempAway,
+                                },
+                              );
                           savedOk = apiRes.ok;
                         }
 
                         if (!savedOk) {
-                          savedOk = await SupabaseService().updateDonorLocationPreferences(
-                            donorId: donorId,
-                            city: rawCity,
-                            area: finalArea,
-                            travelRadiusKm: tempRadius,
-                            isAway: tempAway,
-                          );
+                          savedOk = await SupabaseService()
+                              .updateDonorLocationPreferences(
+                                donorId: donorId,
+                                city: rawCity,
+                                area: finalArea,
+                                travelRadiusKm: tempRadius,
+                                isAway: tempAway,
+                              );
                         }
 
                         if (!savedOk) {
-                          if (ctx.mounted) setSheetState(() => isSaving = false);
+                          if (ctx.mounted)
+                            setSheetState(() => isSaving = false);
                           if (context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
-                                content: Text('Could not save preferences to database. Please try again.'),
+                                content: Text(
+                                  'Could not save preferences to database. Please try again.',
+                                ),
                                 backgroundColor: BrandColors.statusError,
                               ),
                             );
@@ -273,7 +322,9 @@ void showDonorProfileLocationSheet({
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
-                              content: Text('Location & regional alert preferences updated!'),
+                              content: Text(
+                                'Location & regional alert preferences updated!',
+                              ),
                               duration: Duration(seconds: 2),
                               backgroundColor: BrandColors.statusSuccess,
                             ),
@@ -291,4 +342,3 @@ void showDonorProfileLocationSheet({
     areaController.dispose();
   });
 }
-

@@ -3,6 +3,7 @@
 // Modern Minimal DPDP Act Right-to-be-Forgotten & Erasure Requests Desk
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
@@ -11,10 +12,7 @@ import '../../../shared/widgets/app_empty_state.dart';
 class DPDPRegistryView extends StatelessWidget {
   final List<Map<String, dynamic>> dpdpRequests;
 
-  const DPDPRegistryView({
-    super.key,
-    required this.dpdpRequests,
-  });
+  const DPDPRegistryView({super.key, required this.dpdpRequests});
 
   @override
   Widget build(BuildContext context) {
@@ -50,7 +48,7 @@ class DPDPRegistryView extends StatelessWidget {
           const SizedBox(height: 16),
           if (dpdpRequests.isEmpty)
             const AppEmptyState(
-              icon: CupertinoIcons.checkmark_shield_fill,
+              icon: Iconsax.shield_tick5,
               title: 'No pending DPDP requests',
               description:
                   'Right-to-be-forgotten and data correction requests will appear here.',
@@ -58,8 +56,9 @@ class DPDPRegistryView extends StatelessWidget {
           else
             ...dpdpRequests.map((d) {
               final rawId = (d['id'] ?? '').toString();
-              final shortId =
-                  rawId.length > 6 ? rawId.substring(0, 6) : (rawId.isEmpty ? 'pending' : rawId);
+              final shortId = rawId.length > 6
+                  ? rawId.substring(0, 6)
+                  : (rawId.isEmpty ? 'pending' : rawId);
               final statusRaw = (d['status'] ?? 'processed').toString();
               final statusLower = statusRaw.toLowerCase();
               final isProcessed =
@@ -71,7 +70,10 @@ class DPDPRegistryView extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: BrandColors.surfaceSoft,
                   borderRadius: BorderRadius.circular(BrandColors.radiusCard),
-                  border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+                  border: Border.all(
+                    color: BrandColors.borderSubtle,
+                    width: 1.0,
+                  ),
                 ),
                 child: Row(
                   children: [
@@ -82,7 +84,7 @@ class DPDPRegistryView extends StatelessWidget {
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(
-                        CupertinoIcons.person_crop_circle_badge_minus,
+                        Iconsax.user_minus,
                         size: 16,
                         color: BrandColors.statusError,
                       ),
@@ -120,13 +122,16 @@ class DPDPRegistryView extends StatelessWidget {
                     const SizedBox(width: 10),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 4),
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
                         color: isProcessed
                             ? BrandColors.statusSuccessTint
                             : BrandColors.statusWarningTint,
-                        borderRadius:
-                            BorderRadius.circular(BrandColors.radiusPill),
+                        borderRadius: BorderRadius.circular(
+                          BrandColors.radiusPill,
+                        ),
                       ),
                       child: Text(
                         statusRaw.isEmpty

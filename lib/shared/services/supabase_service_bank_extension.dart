@@ -15,13 +15,12 @@ extension SupabaseServiceBankExtension on SupabaseService {
     required double lng,
     String? bloodGroup,
     String component = 'whole_blood',
-  }) =>
-      BloodBankService().getNearestBanks(
-        lat: lat,
-        lng: lng,
-        bloodGroup: bloodGroup,
-        component: component,
-      );
+  }) => BloodBankService().getNearestBanks(
+    lat: lat,
+    lng: lng,
+    bloodGroup: bloodGroup,
+    component: component,
+  );
 
   Future<void> cacheBloodBanks(List<BloodBankModel> banks) =>
       BloodBankService().cacheBloodBanks(banks);
@@ -32,23 +31,18 @@ extension SupabaseServiceBankExtension on SupabaseService {
   Future<Map<String, int>> getBankStock({
     String? bankId,
     String component = 'whole_blood',
-  }) =>
-      BloodBankService().getBankStock(bankId: bankId, component: component);
+  }) => BloodBankService().getBankStock(bankId: bankId, component: component);
 
-  Future<int> setBankStock(
-    List<Map<String, dynamic>> rows, {
-    String? bankId,
-  }) =>
+  Future<int> setBankStock(List<Map<String, dynamic>> rows, {String? bankId}) =>
       BloodBankService().setBankStock(rows, bankId: bankId);
 
   Future<Map<String, dynamic>> confirmBankDonation({
     required String code,
     String? donorLast4,
-  }) =>
-      BloodBankService().confirmBankDonation(
-        code: code,
-        donorLast4: donorLast4,
-      );
+  }) => BloodBankService().confirmBankDonation(
+    code: code,
+    donorLast4: donorLast4,
+  );
 
   Future<List<Map<String, dynamic>>> getBanks() =>
       BloodBankService().getBanks();
@@ -57,11 +51,9 @@ extension SupabaseServiceBankExtension on SupabaseService {
   Future<void> cacheCamps(List<CampModel> camps) =>
       CampService().cacheCamps(camps);
 
-  Future<List<CampModel>> getCachedCamps() =>
-      CampService().getCachedCamps();
+  Future<List<CampModel>> getCachedCamps() => CampService().getCachedCamps();
 
-  Future<List<CampModel>> getCamps() =>
-      CampService().getCamps();
+  Future<List<CampModel>> getCamps() => CampService().getCamps();
 
   Future<bool> joinCamp({required String campId, String? donorId}) =>
       CampService().joinCamp(campId: campId, donorId: donorId);
@@ -87,25 +79,23 @@ extension SupabaseServiceBankExtension on SupabaseService {
     String? directionsUrl,
     String? coordinatorName,
     String? coordinatorPhone,
-  }) =>
-      CampService().createCamp(
-        bankId: bankId,
-        title: title,
-        venue: venue,
-        area: area,
-        city: city,
-        startsAt: startsAt,
-        endsAt: endsAt,
-        capacity: capacity,
-        lat: lat,
-        lng: lng,
-        targetRadiusKm: targetRadiusKm,
-        directionsUrl: directionsUrl,
-        coordinatorName: coordinatorName,
-        coordinatorPhone: coordinatorPhone,
-      );
+  }) => CampService().createCamp(
+    bankId: bankId,
+    title: title,
+    venue: venue,
+    area: area,
+    city: city,
+    startsAt: startsAt,
+    endsAt: endsAt,
+    capacity: capacity,
+    lat: lat,
+    lng: lng,
+    targetRadiusKm: targetRadiusKm,
+    directionsUrl: directionsUrl,
+    coordinatorName: coordinatorName,
+    coordinatorPhone: coordinatorPhone,
+  );
 
   Future<Set<String>> getDonorJoinedCampIds(String donorId) =>
       CampService().getDonorJoinedCampIds(donorId);
 }
-

@@ -27,8 +27,10 @@ class AdminDirectorySubRouter {
     required void Function(CampModel camp) onCampSelectedForBroadcast,
     required void Function(CampModel newCamp) onCampCreated,
     required void Function(String group, int delta) onAdjustStock,
-    required void Function(String donorId, String currentState) onToggleDonorPause,
-    required void Function(String phone, bool currentBlocked) onToggleRequesterBlock,
+    required void Function(String donorId, String currentState)
+    onToggleDonorPause,
+    required void Function(String phone, bool currentBlocked)
+    onToggleRequesterBlock,
     required void Function(String message) onShowToast,
   }) {
     switch (activePage) {
@@ -60,18 +62,14 @@ class AdminDirectorySubRouter {
           onShowToast: onShowToast,
         );
       case 'hospitals_list':
-        return HospitalsRegistryView(
-          hospitalsList: hospitalsList,
-        );
+        return HospitalsRegistryView(hospitalsList: hospitalsList);
       case 'requester_shield':
         return RequesterShieldView(
           requestersList: requestersList,
           onToggleRequesterBlock: onToggleRequesterBlock,
         );
       case 'community_partners':
-        return CommunityPartnersView(
-          partnersList: partnersList,
-        );
+        return CommunityPartnersView(partnersList: partnersList);
       default:
         return null;
     }

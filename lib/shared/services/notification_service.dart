@@ -93,8 +93,7 @@ class NotificationService {
             item['is_read'] = true;
           }
         }
-        await prefs.setString(
-            'local_notifications_cache', jsonEncode(decoded));
+        await prefs.setString('local_notifications_cache', jsonEncode(decoded));
         localUpdated = true;
       }
     } catch (_) {}

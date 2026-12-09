@@ -3,6 +3,7 @@
 // Modern Minimal Blood Centers Directory & Interactive 8-Group Stock Matrix
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/models/blood_bank_model.dart';
@@ -76,8 +77,10 @@ class BloodBanksStockView extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 5,
+                ),
                 decoration: BoxDecoration(
                   color: BrandColors.accentTint,
                   borderRadius: BorderRadius.circular(BrandColors.radiusPill),
@@ -108,19 +111,27 @@ class BloodBanksStockView extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: BrandColors.surfaceSoft,
                   borderRadius: BorderRadius.circular(BrandColors.radiusCard),
-                  border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+                  border: Border.all(
+                    color: BrandColors.borderSubtle,
+                    width: 1.0,
+                  ),
                 ),
                 child: Column(
                   children: [
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 4),
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
                         color: BrandColors.background,
-                        borderRadius:
-                            BorderRadius.circular(BrandColors.radiusPill),
+                        borderRadius: BorderRadius.circular(
+                          BrandColors.radiusPill,
+                        ),
                         border: Border.all(
-                            color: BrandColors.borderSubtle, width: 1.0),
+                          color: BrandColors.borderSubtle,
+                          width: 1.0,
+                        ),
                       ),
                       child: Text(
                         group,
@@ -155,13 +166,18 @@ class BloodBanksStockView extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         IconButton(
-                          icon: const Icon(CupertinoIcons.minus_circle, size: 22),
+                          icon: const Icon(
+                            Iconsax.minus_square,
+                            size: 22,
+                          ),
                           color: BrandColors.textSecondary,
                           onPressed: () => onAdjustStock(group, -1),
                         ),
                         IconButton(
-                          icon: const Icon(CupertinoIcons.add_circled_solid,
-                              size: 22),
+                          icon: const Icon(
+                            Iconsax.add_circle5,
+                            size: 22,
+                          ),
                           color: BrandColors.primaryAction,
                           onPressed: () => onAdjustStock(group, 1),
                         ),

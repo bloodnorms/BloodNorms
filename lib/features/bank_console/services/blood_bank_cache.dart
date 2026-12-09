@@ -15,21 +15,23 @@ class BloodBankCache {
     try {
       final prefs = await SharedPreferences.getInstance();
       final list = banks
-          .map((b) => {
-                'id': b.id,
-                'name': b.name,
-                'address': b.address,
-                'city': b.city,
-                'phones': b.phones,
-                'is_24x7': b.is24x7,
-                'distance_km': b.distanceKm,
-                'stock_units': b.stockUnits,
-                'stock_freshness': b.stockFreshness,
-                'trust_score': b.trustScore,
-                'trust_label': b.trustLabel,
-                'lat': b.latitude,
-                'lng': b.longitude,
-              })
+          .map(
+            (b) => {
+              'id': b.id,
+              'name': b.name,
+              'address': b.address,
+              'city': b.city,
+              'phones': b.phones,
+              'is_24x7': b.is24x7,
+              'distance_km': b.distanceKm,
+              'stock_units': b.stockUnits,
+              'stock_freshness': b.stockFreshness,
+              'trust_score': b.trustScore,
+              'trust_label': b.trustLabel,
+              'lat': b.latitude,
+              'lng': b.longitude,
+            },
+          )
           .toList();
       await prefs.setString(_cachedBanksKey, jsonEncode(list));
     } catch (e) {
@@ -44,8 +46,10 @@ class BloodBankCache {
       if (raw != null && raw.isNotEmpty) {
         final decoded = jsonDecode(raw) as List;
         return decoded
-            .map((item) =>
-                BloodBankModel.fromJson(Map<String, dynamic>.from(item)))
+            .map(
+              (item) =>
+                  BloodBankModel.fromJson(Map<String, dynamic>.from(item)),
+            )
             .toList();
       }
     } catch (e) {

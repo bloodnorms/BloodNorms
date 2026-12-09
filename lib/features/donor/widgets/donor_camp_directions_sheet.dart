@@ -3,6 +3,7 @@
 // Modal sheet showing distance and GPS directions to a donation camp
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -33,16 +34,33 @@ void showDonorCampDirectionsSheet({
             children: [
               Container(
                 padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(color: BrandColors.redTint, borderRadius: BorderRadius.circular(10)),
-                child: const Icon(CupertinoIcons.location_solid, color: BrandColors.red, size: 24),
+                decoration: BoxDecoration(
+                  color: BrandColors.redTint,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Iconsax.location,
+                  color: BrandColors.red,
+                  size: 24,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(camp.venue, style: BrandTypography.title2(color: BrandColors.textPrimary)),
-                    Text('${camp.area}, ${camp.city} (${camp.pincode})', style: BrandTypography.caption(color: BrandColors.textSecondary)),
+                    Text(
+                      camp.venue,
+                      style: BrandTypography.title2(
+                        color: BrandColors.textPrimary,
+                      ),
+                    ),
+                    Text(
+                      '${camp.area}, ${camp.city} (${camp.pincode})',
+                      style: BrandTypography.caption(
+                        color: BrandColors.textSecondary,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -61,22 +79,48 @@ void showDonorCampDirectionsSheet({
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text('Distance from your location:', style: TextStyle(fontFamily: BrandTypography.fontFamily, fontSize: 12, color: BrandColors.textSecondary)),
-                    Text('~${distKm.toStringAsFixed(1)} KM', style: const TextStyle(fontFamily: BrandTypography.fontFamily, fontSize: 13, fontWeight: FontWeight.bold, color: BrandColors.textPrimary)),
+                    const Text(
+                      'Distance from your location:',
+                      style: TextStyle(
+                        fontFamily: BrandTypography.fontFamily,
+                        fontSize: 12,
+                        color: BrandColors.textSecondary,
+                      ),
+                    ),
+                    Text(
+                      '~${distKm.toStringAsFixed(1)} KM',
+                      style: const TextStyle(
+                        fontFamily: BrandTypography.fontFamily,
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        color: BrandColors.textPrimary,
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 6),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text('Travel Zone Status:', style: TextStyle(fontFamily: BrandTypography.fontFamily, fontSize: 12, color: BrandColors.textSecondary)),
+                    const Text(
+                      'Travel Zone Status:',
+                      style: TextStyle(
+                        fontFamily: BrandTypography.fontFamily,
+                        fontSize: 12,
+                        color: BrandColors.textSecondary,
+                      ),
+                    ),
                     Text(
-                      distKm <= donorTravelRadius ? '✓ Within Your Travel Limit' : '⚠️ Outside Travel Limit',
+                      distKm <= donorTravelRadius
+                          ? '✓ Within Your Travel Limit'
+                          : '⚠️ Outside Travel Limit',
                       style: TextStyle(
                         fontFamily: BrandTypography.fontFamily,
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
-                        color: distKm <= donorTravelRadius ? BrandColors.green : const Color(0xFFD97706),
+                        color: distKm <= donorTravelRadius
+                            ? BrandColors.green
+                            : const Color(0xFFD97706),
                       ),
                     ),
                   ],
@@ -86,8 +130,23 @@ void showDonorCampDirectionsSheet({
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('Camp Coordinator:', style: TextStyle(fontFamily: BrandTypography.fontFamily, fontSize: 12, color: BrandColors.textSecondary)),
-                      Text('${camp.coordinatorName} (${camp.coordinatorPhone ?? ""})', style: const TextStyle(fontFamily: BrandTypography.fontFamily, fontSize: 12, fontWeight: FontWeight.bold, color: BrandColors.textPrimary)),
+                      const Text(
+                        'Camp Coordinator:',
+                        style: TextStyle(
+                          fontFamily: BrandTypography.fontFamily,
+                          fontSize: 12,
+                          color: BrandColors.textSecondary,
+                        ),
+                      ),
+                      Text(
+                        '${camp.coordinatorName} (${camp.coordinatorPhone ?? ""})',
+                        style: const TextStyle(
+                          fontFamily: BrandTypography.fontFamily,
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: BrandColors.textPrimary,
+                        ),
+                      ),
                     ],
                   ),
                 ],
@@ -97,7 +156,7 @@ void showDonorCampDirectionsSheet({
           const SizedBox(height: 16),
           ActionButton(
             label: 'OPEN IN MAPS',
-            icon: CupertinoIcons.map_fill,
+            icon: Iconsax.map_1,
             variant: ActionButtonVariant.primary,
             onPressed: () async {
               Navigator.pop(ctx);
@@ -112,7 +171,9 @@ void showDonorCampDirectionsSheet({
               } else if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
-                    content: Text('Could not open Maps application on this device.'),
+                    content: Text(
+                      'Could not open Maps application on this device.',
+                    ),
                     behavior: SnackBarBehavior.floating,
                   ),
                 );
@@ -124,4 +185,3 @@ void showDonorCampDirectionsSheet({
     ),
   );
 }
-

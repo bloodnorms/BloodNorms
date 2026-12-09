@@ -3,6 +3,7 @@
 // Modern Minimal Requester Fraud Prevention & Abuse Shield Registry View
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
@@ -53,7 +54,7 @@ class RequesterShieldView extends StatelessWidget {
           const SizedBox(height: 16),
           if (requestersList.isEmpty)
             const AppEmptyState(
-              icon: CupertinoIcons.shield_lefthalf_fill,
+              icon: Iconsax.shield_tick,
               title: 'No requester risk flags',
               description:
                   'Flagged requesters and risk scores will appear here once requests arrive.',
@@ -71,7 +72,10 @@ class RequesterShieldView extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: BrandColors.surfaceSoft,
                   borderRadius: BorderRadius.circular(BrandColors.radiusCard),
-                  border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+                  border: Border.all(
+                    color: BrandColors.borderSubtle,
+                    width: 1.0,
+                  ),
                 ),
                 child: Row(
                   children: [
@@ -85,8 +89,8 @@ class RequesterShieldView extends StatelessWidget {
                       ),
                       child: Icon(
                         isBlocked
-                            ? CupertinoIcons.nosign
-                            : CupertinoIcons.device_phone_portrait,
+                            ? Iconsax.forbidden_2
+                            : Iconsax.mobile,
                         size: 16,
                         color: isBlocked
                             ? BrandColors.statusError

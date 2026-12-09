@@ -3,6 +3,7 @@
 // Interactive Map matching pure reference with Hospital beacon & donor pins
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -38,7 +39,9 @@ class LiveTrackingMapView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final agreed = donors.where((d) => d.isAccepted).toList();
-    final waiting = donors.where((d) => !d.isAccepted && !d.isDeclined).toList();
+    final waiting = donors
+        .where((d) => !d.isAccepted && !d.isDeclined)
+        .toList();
 
     return SizedBox(
       height: 260,
@@ -47,10 +50,7 @@ class LiveTrackingMapView extends StatelessWidget {
         children: [
           FlutterMap(
             mapController: mapController,
-            options: MapOptions(
-              initialCenter: centerPoint,
-              initialZoom: 13.2,
-            ),
+            options: MapOptions(initialCenter: centerPoint, initialZoom: 13.2),
             children: [
               TileLayer(
                 urlTemplate: LocationService.osmTileUrl,
@@ -85,75 +85,86 @@ class LiveTrackingMapView extends StatelessWidget {
                   ...nearbyBanks
                       .where((b) => b.latitude != null && b.longitude != null)
                       .map((b) {
-                    return Marker(
-                      point: LatLng(b.lat, b.lng),
-                      width: 34,
-                      height: 34,
-                      child: GestureDetector(
-                        onTap: () => onTapBank?.call(b),
-                        child: Tooltip(
-                          message: '${b.name} (${b.distanceKm.toStringAsFixed(1)} km)',
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              shape: BoxShape.circle,
-                              border: Border.all(color: BrandColors.statusError, width: 1.5),
-                            ),
-                            child: const Center(
-                              child: Icon(
-                                CupertinoIcons.building_2_fill,
-                                size: 16,
-                                color: BrandColors.statusError,
+                        return Marker(
+                          point: LatLng(b.lat, b.lng),
+                          width: 34,
+                          height: 34,
+                          child: GestureDetector(
+                            onTap: () => onTapBank?.call(b),
+                            child: Tooltip(
+                              message:
+                                  '${b.name} (${b.distanceKm.toStringAsFixed(1)} km)',
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: BrandColors.statusError,
+                                    width: 1.5,
+                                  ),
+                                ),
+                                child: const Center(
+                                  child: Icon(
+                                    Iconsax.building_4,
+                                    size: 16,
+                                    color: BrandColors.statusError,
+                                  ),
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      ),
-                    );
-                  }),
+                        );
+                      }),
                   // Donor markers (bright/clear once accepted; faded person pins while waiting)
                   ...donors
-                      .where((d) =>
-                          !d.isDeclined &&
-                          d.latitude != null &&
-                          d.longitude != null)
+                      .where(
+                        (d) =>
+                            !d.isDeclined &&
+                            d.latitude != null &&
+                            d.longitude != null,
+                      )
                       .map((d) {
-                    final isAcc = d.isAccepted;
-                    final distLabel = d.distanceBand.replaceAll('< ', '').replaceAll(' away', '').trim();
-                    final markerPin = Container(
-                      decoration: BoxDecoration(
-                        color: isAcc
-                            ? const Color(0xFF10B981)
-                            : const Color(0xFF6B7280),
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: isAcc ? Colors.white : const Color(0xFFE5E7EB),
-                          width: isAcc ? 2.5 : 1.5,
-                        ),
-                      ),
-                      child: Icon(
-                        CupertinoIcons.person_fill,
-                        size: isAcc ? 18 : 15,
-                        color: Colors.white,
-                      ),
-                    );
-                    return Marker(
-                      point: LatLng(d.lat, d.lng),
-                      width: isAcc ? 32 : 26,
-                      height: isAcc ? 32 : 26,
-                      child: GestureDetector(
-                        onTap: () => onCallDonor(d),
-                        child: Tooltip(
-                          message: isAcc
-                              ? '${d.firstName} (${d.bloodGroup}) · $distLabel — Confirmed'
-                              : '${d.firstName} (${d.bloodGroup}) · $distLabel — Waiting to accept',
-                          child: isAcc
-                              ? markerPin
-                              : Opacity(opacity: 0.45, child: markerPin),
-                        ),
-                      ),
-                    );
-                  }),
+                        final isAcc = d.isAccepted;
+                        final distLabel = d.distanceBand
+                            .replaceAll('< ', '')
+                            .replaceAll(' away', '')
+                            .trim();
+                        final markerPin = Container(
+                          decoration: BoxDecoration(
+                            color: isAcc
+                                ? const Color(0xFF10B981)
+                                : const Color(0xFF6B7280),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: isAcc
+                                  ? Colors.white
+                                  : const Color(0xFFE5E7EB),
+                              width: isAcc ? 2.5 : 1.5,
+                            ),
+                          ),
+                          child: Icon(
+                            Iconsax.user5,
+                            size: isAcc ? 18 : 15,
+                            color: Colors.white,
+                          ),
+                        );
+                        return Marker(
+                          point: LatLng(d.lat, d.lng),
+                          width: isAcc ? 32 : 26,
+                          height: isAcc ? 32 : 26,
+                          child: GestureDetector(
+                            onTap: () => onCallDonor(d),
+                            child: Tooltip(
+                              message: isAcc
+                                  ? '${d.firstName} (${d.bloodGroup}) · $distLabel — Confirmed'
+                                  : '${d.firstName} (${d.bloodGroup}) · $distLabel — Waiting to accept',
+                              child: isAcc
+                                  ? markerPin
+                                  : Opacity(opacity: 0.45, child: markerPin),
+                            ),
+                          ),
+                        );
+                      }),
                 ],
               ),
             ],
@@ -166,17 +177,23 @@ class LiveTrackingMapView extends StatelessWidget {
               right: 20,
               child: Center(
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(BrandColors.radiusPill),
-                    border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+                    border: Border.all(
+                      color: BrandColors.borderSubtle,
+                      width: 1.0,
+                    ),
                   ),
                   child: Text(
                     agreed.isNotEmpty
                         ? (agreed.length == 1
-                            ? '${agreed.first.firstName} accepted your request'
-                            : '${agreed.length} of $needUnits accepted')
+                              ? '${agreed.first.firstName} accepted your request'
+                              : '${agreed.length} of $needUnits accepted')
                         : '${waiting.length} matching ${waiting.length == 1 ? 'donor' : 'donors'} nearby · awaiting response',
                     style: const TextStyle(
                       fontFamily: BrandTypography.fontFamily,
@@ -194,7 +211,11 @@ class LiveTrackingMapView extends StatelessWidget {
             left: 10,
             child: Row(
               children: [
-                Icon(CupertinoIcons.globe, size: 13, color: Colors.black.withOpacity(0.45)),
+                Icon(
+                  Iconsax.global,
+                  size: 13,
+                  color: Colors.black.withOpacity(0.45),
+                ),
                 const SizedBox(width: 4),
                 Text(
                   '© OpenStreetMap',

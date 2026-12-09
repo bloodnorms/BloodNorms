@@ -3,6 +3,7 @@
 // Clean, minimal modal sheet shown when blood group is unknown
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -15,7 +16,9 @@ void showBloodGroupHelpSheet(BuildContext context) {
     context: context,
     backgroundColor: Colors.white,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(BrandColors.radiusDialog)),
+      borderRadius: BorderRadius.vertical(
+        top: Radius.circular(BrandColors.radiusDialog),
+      ),
     ),
     builder: (ctx) => SafeArea(
       child: Padding(
@@ -31,10 +34,13 @@ void showBloodGroupHelpSheet(BuildContext context) {
                   decoration: BoxDecoration(
                     color: BrandColors.surfaceSoft,
                     shape: BoxShape.circle,
-                    border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+                    border: Border.all(
+                      color: BrandColors.borderSubtle,
+                      width: 1.0,
+                    ),
                   ),
                   child: const Icon(
-                    CupertinoIcons.question_circle,
+                    Iconsax.info_circle,
                     color: BrandColors.accent,
                     size: 22,
                   ),

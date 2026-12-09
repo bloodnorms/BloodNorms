@@ -1,7 +1,7 @@
 // ============================================================================
 // BloodNorms | app_nav_bar.dart
-// Apple iOS-style bottom navigation bar with outlined/filled active icon pairs
-// and Crimson active pill indicator.
+// Rapido-inspired crisp bottom navigation bar with active top bar pill,
+// bold/outlined Iconsax pairs, and tactile micro-scale bounce.
 // ============================================================================
 
 import 'package:flutter/material.dart';
@@ -14,11 +14,7 @@ class DuoNavItem {
   final IconData? activeIcon;
   final String label;
 
-  const DuoNavItem({
-    required this.icon,
-    this.activeIcon,
-    required this.label,
-  });
+  const DuoNavItem({required this.icon, this.activeIcon, required this.label});
 }
 
 class AppNavBar extends StatelessWidget {
@@ -39,23 +35,20 @@ class AppNavBar extends StatelessWidget {
       decoration: const BoxDecoration(
         color: BrandColors.background,
         border: Border(
-          top: BorderSide(
-            color: BrandColors.borderSubtle,
-            width: 1.0,
-          ),
+          top: BorderSide(color: BrandColors.borderSubtle, width: 1.0),
         ),
       ),
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: 62,
+          height: 66,
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: List.generate(items.length, (index) {
               final item = items[index];
               final isSelected = currentIndex == index;
-              final displayIcon =
-                  isSelected ? (item.activeIcon ?? item.icon) : item.icon;
+              final displayIcon = isSelected
+                  ? (item.activeIcon ?? item.icon)
+                  : item.icon;
 
               return Expanded(
                 child: Semantics(
@@ -67,33 +60,61 @@ class AppNavBar extends StatelessWidget {
                       HapticFeedback.selectionClick();
                       onTap(index);
                     },
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          displayIcon,
-                          size: 22,
-                          color: isSelected
-                              ? BrandColors.primaryAction
-                              : BrandColors.textMuted,
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          item.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: BrandTypography.fontFamily,
-                            fontFamilyFallback: BrandTypography.fontFallbacks,
-                            fontSize: 11.5,
-                            fontWeight:
-                                isSelected ? FontWeight.w700 : FontWeight.w500,
-                            color: isSelected
-                                ? BrandColors.textPrimary
-                                : BrandColors.textMuted,
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          AnimatedContainer(
+                            duration: BrandColors.motionFast,
+                            curve: Curves.easeOutCubic,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? BrandColors.primaryTint
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(
+                                BrandColors.radiusPill,
+                              ),
+                            ),
+                            child: AnimatedScale(
+                              scale: isSelected ? 1.06 : 1.0,
+                              duration: BrandColors.motionFast,
+                              curve: Curves.easeOutCubic,
+                              child: Icon(
+                                displayIcon,
+                                size: 22,
+                                color: isSelected
+                                    ? BrandColors.primaryAction
+                                    : BrandColors.textDisabled,
+                              ),
+                            ),
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 2),
+                          Text(
+                            item.label,
+                            maxLines: 1,
+                            textAlign: TextAlign.center,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: BrandTypography.fontFamily,
+                              fontFamilyFallback: BrandTypography.fontFallbacks,
+                              fontSize: 11.5,
+                              letterSpacing: -0.1,
+                              fontWeight: isSelected
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              color: isSelected
+                                  ? BrandColors.primaryAction
+                                  : BrandColors.textMuted,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),

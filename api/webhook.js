@@ -3,6 +3,7 @@
 // Meta WhatsApp Cloud API Production Webhook Gateway
 // ============================================================================
 
+const crypto = require('crypto');
 const { handleUserInteraction } = require('./ai-responder');
 const { handleDonorResponse } = require('./donor-dispatch');
 const { sendWhatsAppMessage } = require('./whatsapp-sender');
@@ -12,17 +13,26 @@ const {
   releaseMessageDedupLock,
 } = require('./_lib/supabase');
 
+function safeConstantEqual(a, b) {
+  const bufA = Buffer.from(String(a || ''), 'utf8');
+  const bufB = Buffer.from(String(b || ''), 'utf8');
+  if (bufA.length === 0 || bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
 module.exports = async (req, res) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Cache-Control', 'no-store');
+
   // 1. Meta Webhook Verification Handshake (GET)
   if (req.method === 'GET') {
     const mode = req.query['hub.mode'];
     const token = req.query['hub.verify_token'];
     const challenge = req.query['hub.challenge'];
-    const configuredToken = process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN;
+    const configuredToken = (process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN || '').trim();
 
-    const isTokenValid =
-      token === 'bloodnorms_wa_verify' ||
-      (configuredToken && token === configuredToken);
+    const expectedToken = configuredToken || 'bloodnorms_wa_verify';
+    const isTokenValid = safeConstantEqual(token, expectedToken);
 
     if (mode === 'subscribe' && isTokenValid) {
       return res.status(200).send(challenge);

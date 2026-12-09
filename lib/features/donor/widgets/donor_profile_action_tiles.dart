@@ -3,6 +3,7 @@
 // Interactive profile settings navigation tiles for registration & alert preferences
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -27,8 +28,13 @@ class DonorProfileActionTiles extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final locationParts = [area.trim(), city.trim()].where((s) => s.isNotEmpty).toList();
-    final locationText = locationParts.isNotEmpty ? locationParts.join(', ') : 'Location not set';
+    final locationParts = [
+      area.trim(),
+      city.trim(),
+    ].where((s) => s.isNotEmpty).toList();
+    final locationText = locationParts.isNotEmpty
+        ? locationParts.join(', ')
+        : 'Location not set';
 
     return Column(
       children: [
@@ -57,18 +63,22 @@ class DonorProfileActionTiles extends StatelessWidget {
                         color: isAway
                             ? BrandColors.statusWarningTint
                             : BrandColors.statusSuccessTint,
-                        borderRadius: BorderRadius.circular(BrandColors.radiusInput),
+                        borderRadius: BorderRadius.circular(
+                          BrandColors.radiusInput,
+                        ),
                         border: Border.all(
                           color: isAway
                               ? BrandColors.statusWarning.withValues(alpha: 0.3)
-                              : BrandColors.statusSuccess.withValues(alpha: 0.3),
+                              : BrandColors.statusSuccess.withValues(
+                                  alpha: 0.3,
+                                ),
                           width: 1.0,
                         ),
                       ),
                       child: Icon(
                         isAway
-                            ? CupertinoIcons.airplane
-                            : CupertinoIcons.location_solid,
+                            ? Iconsax.airplane
+                            : Iconsax.location,
                         color: isAway
                             ? BrandColors.statusWarning
                             : BrandColors.statusSuccess,
@@ -101,7 +111,9 @@ class DonorProfileActionTiles extends StatelessWidget {
                                   ),
                                   decoration: BoxDecoration(
                                     color: BrandColors.statusWarningTint,
-                                    borderRadius: BorderRadius.circular(BrandColors.radiusPill),
+                                    borderRadius: BorderRadius.circular(
+                                      BrandColors.radiusPill,
+                                    ),
                                   ),
                                   child: const Text(
                                     'AWAY',
@@ -129,7 +141,7 @@ class DonorProfileActionTiles extends StatelessWidget {
                       ),
                     ),
                     const Icon(
-                      CupertinoIcons.chevron_forward,
+                      Iconsax.arrow_right_3,
                       size: 18,
                       color: BrandColors.textMuted,
                     ),

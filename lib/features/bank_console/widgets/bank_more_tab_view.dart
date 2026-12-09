@@ -3,6 +3,7 @@
 // Blood Bank Console: More Info & Team Settings Tab
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -19,15 +20,19 @@ class BankMoreTabView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bankName = selectedBank?['name']?.toString() ?? 'No Blood Bank Selected';
+    final bankName =
+        selectedBank?['name']?.toString() ?? 'No Blood Bank Selected';
     final city = selectedBank?['city']?.toString() ?? '';
     final is24x7 = selectedBank?['is_24x7'] == true;
     final hoursLabel = selectedBank == null
         ? 'Select a bank on the Stock tab'
-        : (is24x7 ? 'Open 24 Hours · 7 Days' : 'Standard daytime blood bank hours');
+        : (is24x7
+              ? 'Open 24 Hours · 7 Days'
+              : 'Standard daytime blood bank hours');
     final rawTrust = selectedBank?['trust_score'];
     final trustScore = (rawTrust is num) ? rawTrust.toInt() : null;
-    final trustLabel = selectedBank?['trust_label']?.toString() ??
+    final trustLabel =
+        selectedBank?['trust_label']?.toString() ??
         (trustScore != null && trustScore >= 75 ? 'RELIABLE' : 'UNRATED');
 
     return Scaffold(
@@ -40,10 +45,18 @@ class BankMoreTabView extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           children: [
-            Text(bankName, style: BrandTypography.title(color: BrandColors.textPrimary)),
+            Text(
+              bankName,
+              style: BrandTypography.title(color: BrandColors.textPrimary),
+            ),
             if (city.isNotEmpty) ...[
               const SizedBox(height: 4),
-              Text(city, style: BrandTypography.subhead(color: BrandColors.textSecondary)),
+              Text(
+                city,
+                style: BrandTypography.subhead(
+                  color: BrandColors.textSecondary,
+                ),
+              ),
             ],
             const SizedBox(height: 20),
             Container(
@@ -64,21 +77,34 @@ class BankMoreTabView extends StatelessWidget {
                           height: 40,
                           decoration: BoxDecoration(
                             color: BrandColors.statusSuccessTint,
-                            borderRadius: BorderRadius.circular(BrandColors.radiusSmall),
+                            borderRadius: BorderRadius.circular(
+                              BrandColors.radiusSmall,
+                            ),
                           ),
-                          child: const Icon(CupertinoIcons.clock_fill,
-                              color: BrandColors.statusSuccess, size: 20),
+                          child: const Icon(
+                            Iconsax.clock,
+                            color: BrandColors.statusSuccess,
+                            size: 20,
+                          ),
                         ),
                         const SizedBox(width: 14),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Operating Hours',
-                                  style: BrandTypography.title3(color: BrandColors.textPrimary)),
+                              Text(
+                                'Operating Hours',
+                                style: BrandTypography.title3(
+                                  color: BrandColors.textPrimary,
+                                ),
+                              ),
                               const SizedBox(height: 2),
-                              Text(hoursLabel,
-                                  style: BrandTypography.caption(color: BrandColors.textSecondary)),
+                              Text(
+                                hoursLabel,
+                                style: BrandTypography.caption(
+                                  color: BrandColors.textSecondary,
+                                ),
+                              ),
                             ],
                           ),
                         ),
@@ -95,22 +121,33 @@ class BankMoreTabView extends StatelessWidget {
                           height: 40,
                           decoration: BoxDecoration(
                             color: BrandColors.primaryTint,
-                            borderRadius: BorderRadius.circular(BrandColors.radiusSmall),
+                            borderRadius: BorderRadius.circular(
+                              BrandColors.radiusSmall,
+                            ),
                           ),
-                          child: const Icon(CupertinoIcons.shield_lefthalf_fill,
-                              color: BrandColors.primaryAction, size: 20),
+                          child: const Icon(
+                            Iconsax.shield_tick,
+                            color: BrandColors.primaryAction,
+                            size: 20,
+                          ),
                         ),
                         const SizedBox(width: 14),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Staff Session Security',
-                                  style: BrandTypography.title3(color: BrandColors.textPrimary)),
+                              Text(
+                                'Staff Session Security',
+                                style: BrandTypography.title3(
+                                  color: BrandColors.textPrimary,
+                                ),
+                              ),
                               const SizedBox(height: 2),
                               Text(
                                 'Protected by WhatsApp OTP via Staff Access Portal',
-                                style: BrandTypography.caption(color: BrandColors.textSecondary),
+                                style: BrandTypography.caption(
+                                  color: BrandColors.textSecondary,
+                                ),
                               ),
                             ],
                           ),
@@ -130,10 +167,12 @@ class BankMoreTabView extends StatelessWidget {
                             color: trustScore != null
                                 ? BrandColors.statusSuccessTint
                                 : BrandColors.surfaceSoft,
-                            borderRadius: BorderRadius.circular(BrandColors.radiusSmall),
+                            borderRadius: BorderRadius.circular(
+                              BrandColors.radiusSmall,
+                            ),
                           ),
                           child: Icon(
-                            CupertinoIcons.checkmark_seal_fill,
+                            Iconsax.verify5,
                             color: trustScore != null
                                 ? BrandColors.statusSuccess
                                 : BrandColors.textMuted,
@@ -145,25 +184,36 @@ class BankMoreTabView extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Bank Trust Score',
-                                  style: BrandTypography.title3(color: BrandColors.textPrimary)),
+                              Text(
+                                'Bank Trust Score',
+                                style: BrandTypography.title3(
+                                  color: BrandColors.textPrimary,
+                                ),
+                              ),
                               const SizedBox(height: 2),
                               Text(
                                 trustScore != null
                                     ? 'Score: $trustScore ($trustLabel)'
                                     : 'No rating recorded yet',
-                                style: BrandTypography.caption(color: BrandColors.textSecondary),
+                                style: BrandTypography.caption(
+                                  color: BrandColors.textSecondary,
+                                ),
                               ),
                             ],
                           ),
                         ),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
                           decoration: BoxDecoration(
                             color: trustScore != null
                                 ? BrandColors.statusSuccessTint
                                 : BrandColors.surfaceSoft,
-                            borderRadius: BorderRadius.circular(BrandColors.radiusPill),
+                            borderRadius: BorderRadius.circular(
+                              BrandColors.radiusPill,
+                            ),
                           ),
                           child: Text(
                             trustLabel.toUpperCase(),
@@ -186,7 +236,7 @@ class BankMoreTabView extends StatelessWidget {
             const SizedBox(height: 24),
             AppPillButton(
               label: 'Sign Out Staff Session',
-              icon: CupertinoIcons.lock_fill,
+              icon: Iconsax.lock_1,
               variant: AppPillButtonVariant.destructive,
               isFullWidth: true,
               onPressed: () async {

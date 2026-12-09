@@ -3,6 +3,7 @@
 // Interactive OpenStreetMap widget showing user location and nearby blood banks
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -66,10 +67,13 @@ class BanksMapWidget extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: BrandColors.statusErrorTint,
                           shape: BoxShape.circle,
-                          border: Border.all(color: BrandColors.statusError, width: 2.0),
+                          border: Border.all(
+                            color: BrandColors.statusError,
+                            width: 2.0,
+                          ),
                         ),
                         child: const Icon(
-                          CupertinoIcons.location_fill,
+                          Iconsax.location,
                           size: 18,
                           color: BrandColors.statusError,
                         ),
@@ -79,44 +83,54 @@ class BanksMapWidget extends StatelessWidget {
                   ...banks
                       .asMap()
                       .entries
-                      .where((e) => e.value.latitude != null && e.value.longitude != null)
+                      .where(
+                        (e) =>
+                            e.value.latitude != null &&
+                            e.value.longitude != null,
+                      )
                       .map((entry) {
-                    final index = entry.key;
-                    final b = entry.value;
-                    final isSel = selectedBankIndex == index;
+                        final index = entry.key;
+                        final b = entry.value;
+                        final isSel = selectedBankIndex == index;
 
-                    return Marker(
-                      point: LatLng(b.lat, b.lng),
-                      width: 44,
-                      height: 44,
-                      child: GestureDetector(
-                        onTap: () {
-                          onBankSelected(index);
-                          try {
-                            mapController.move(LatLng(b.lat, b.lng), 14.0);
-                          } catch (_) {}
-                        },
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: isSel ? BrandColors.primaryAction : BrandColors.background,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: isSel ? BrandColors.primaryAction : BrandColors.borderSubtle,
-                              width: 1.5,
+                        return Marker(
+                          point: LatLng(b.lat, b.lng),
+                          width: 44,
+                          height: 44,
+                          child: GestureDetector(
+                            onTap: () {
+                              onBankSelected(index);
+                              try {
+                                mapController.move(LatLng(b.lat, b.lng), 14.0);
+                              } catch (_) {}
+                            },
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: isSel
+                                    ? BrandColors.primaryAction
+                                    : BrandColors.background,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: isSel
+                                      ? BrandColors.primaryAction
+                                      : BrandColors.borderSubtle,
+                                  width: 1.5,
+                                ),
+                                boxShadow: BrandColors.shadowCardHover,
+                              ),
+                              child: Center(
+                                child: Icon(
+                                  Iconsax.add_circle5,
+                                  size: 20,
+                                  color: isSel
+                                      ? Colors.white
+                                      : BrandColors.statusError,
+                                ),
+                              ),
                             ),
-                            boxShadow: BrandColors.shadowCardHover,
                           ),
-                          child: Center(
-                            child: Icon(
-                              CupertinoIcons.plus_circle_fill,
-                              size: 20,
-                              color: isSel ? Colors.white : BrandColors.statusError,
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                  }),
+                        );
+                      }),
                 ],
               ),
             ],
@@ -135,7 +149,11 @@ class BanksMapWidget extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: const [
-                  Icon(CupertinoIcons.hand_raised_fill, size: 13, color: BrandColors.textSecondary),
+                  Icon(
+                    Iconsax.people,
+                    size: 13,
+                    color: BrandColors.textSecondary,
+                  ),
                   SizedBox(width: 4),
                   Text(
                     'Interactive map',

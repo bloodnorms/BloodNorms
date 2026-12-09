@@ -3,6 +3,7 @@
 // Verified Camp Attendee Roster Sheet for Bank Console
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/services/supabase_service.dart';
@@ -34,26 +35,39 @@ void showCampRosterSheet({
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Camp Attendee Roster',
-                      style: BrandTypography.title2(color: BrandColors.textPrimary)),
+                  Text(
+                    'Camp Attendee Roster',
+                    style: BrandTypography.title2(
+                      color: BrandColors.textPrimary,
+                    ),
+                  ),
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: BrandColors.redTint,
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: Text('${attendees.length} Verified',
-                        style: const TextStyle(
-                            color: BrandColors.red,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold)),
+                    child: Text(
+                      '${attendees.length} Verified',
+                      style: const TextStyle(
+                        color: BrandColors.red,
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                   ),
                 ],
               ),
               const SizedBox(height: 6),
-              Text(camp.title,
-                  style: BrandTypography.caption(color: BrandColors.textSecondary)),
+              Text(
+                camp.title,
+                style: BrandTypography.caption(
+                  color: BrandColors.textSecondary,
+                ),
+              ),
               const SizedBox(height: 16),
               if (snapshot.hasError)
                 Container(
@@ -65,15 +79,21 @@ void showCampRosterSheet({
                   child: Center(
                     child: Text(
                       'Could not load checked-in roster.',
-                      style: BrandTypography.body(color: BrandColors.statusError),
+                      style: BrandTypography.body(
+                        color: BrandColors.statusError,
+                      ),
                     ),
                   ),
                 )
               else if (snapshot.connectionState == ConnectionState.waiting)
                 const Center(
-                    child: Padding(
-                        padding: EdgeInsets.all(24),
-                        child: CircularProgressIndicator(color: BrandColors.primaryAction)))
+                  child: Padding(
+                    padding: EdgeInsets.all(24),
+                    child: CircularProgressIndicator(
+                      color: BrandColors.primaryAction,
+                    ),
+                  ),
+                )
               else if (attendees.isEmpty)
                 Container(
                   padding: const EdgeInsets.all(20),
@@ -86,7 +106,9 @@ void showCampRosterSheet({
                     child: Text(
                       'No attendees checked in yet.\nTap "CHECK-IN" to verify arriving donors.',
                       textAlign: TextAlign.center,
-                      style: BrandTypography.body(color: BrandColors.textSecondary),
+                      style: BrandTypography.body(
+                        color: BrandColors.textSecondary,
+                      ),
                     ),
                   ),
                 )
@@ -100,7 +122,8 @@ void showCampRosterSheet({
                     itemBuilder: (ctx, i) {
                       final att = attendees[i];
                       final donor = att['donors'] as Map<String, dynamic>?;
-                      final name = donor?['first_name']?.toString() ??
+                      final name =
+                          donor?['first_name']?.toString() ??
                           att['phone']?.toString() ??
                           'Checked-in Donor';
                       final group = donor?['blood_group']?.toString() ?? '—';
@@ -109,20 +132,31 @@ void showCampRosterSheet({
                         contentPadding: EdgeInsets.zero,
                         leading: const CircleAvatar(
                           backgroundColor: BrandColors.greenTint,
-                          child:
-                              Icon(CupertinoIcons.checkmark, color: BrandColors.green),
+                          child: Icon(
+                            Iconsax.tick_circle,
+                            color: BrandColors.green,
+                          ),
                         ),
-                        title: Text(name,
-                            style: BrandTypography.title3(
-                                color: BrandColors.textPrimary)),
-                        subtitle: Text('$group · $units unit donated',
-                            style: BrandTypography.caption(
-                                color: BrandColors.textSecondary)),
-                        trailing: const Text('VERIFIED',
-                            style: TextStyle(
-                                color: BrandColors.green,
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold)),
+                        title: Text(
+                          name,
+                          style: BrandTypography.title3(
+                            color: BrandColors.textPrimary,
+                          ),
+                        ),
+                        subtitle: Text(
+                          '$group · $units unit donated',
+                          style: BrandTypography.caption(
+                            color: BrandColors.textSecondary,
+                          ),
+                        ),
+                        trailing: const Text(
+                          'VERIFIED',
+                          style: TextStyle(
+                            color: BrandColors.green,
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                       );
                     },
                   ),

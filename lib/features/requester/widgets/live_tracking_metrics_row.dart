@@ -3,6 +3,7 @@
 // Metrics badge row for live request tracking (Contacted, Agreed, Needed)
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -20,7 +21,13 @@ class LiveTrackingMetricsRow extends StatelessWidget {
     required this.needUnits,
   });
 
-  Widget _buildMetricPill(IconData icon, String label, String value, Color color, Color bg) {
+  Widget _buildMetricPill(
+    IconData icon,
+    String label,
+    String value,
+    Color color,
+    Color bg,
+  ) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
       decoration: BoxDecoration(
@@ -67,15 +74,33 @@ class LiveTrackingMetricsRow extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: _buildMetricPill(CupertinoIcons.person_2, 'CONTACTED', '$contactedCount', BrandColors.textPrimary, BrandColors.surfaceSoft),
+          child: _buildMetricPill(
+            Iconsax.profile_2user5,
+            'CONTACTED',
+            '$contactedCount',
+            BrandColors.brandInk,
+            BrandColors.surfaceSoft,
+          ),
         ),
         const SizedBox(width: 8),
         Expanded(
-          child: _buildMetricPill(CupertinoIcons.checkmark_circle, 'AGREED', '$acceptedCount', BrandColors.statusSuccess, BrandColors.statusSuccessTint),
+          child: _buildMetricPill(
+            Iconsax.tick_circle5,
+            'AGREED',
+            '$acceptedCount',
+            BrandColors.statusSuccess,
+            BrandColors.statusSuccessTint,
+          ),
         ),
         const SizedBox(width: 8),
         Expanded(
-          child: _buildMetricPill(CupertinoIcons.drop, 'NEEDED', '$needUnits', BrandColors.statusError, BrandColors.statusErrorTint),
+          child: _buildMetricPill(
+            Iconsax.drop3,
+            'NEEDED',
+            '$needUnits',
+            BrandColors.statusError,
+            BrandColors.statusErrorTint,
+          ),
         ),
       ],
     );

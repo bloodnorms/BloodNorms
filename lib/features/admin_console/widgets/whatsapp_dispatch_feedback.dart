@@ -37,7 +37,9 @@ class WhatsAppDispatchFeedback extends StatelessWidget {
               ),
             ),
             SizedBox(width: 12),
-            Text('Connecting to Meta Graph API v19.0 and dispatching message...'),
+            Text(
+              'Connecting to Meta Graph API v19.0 and dispatching message...',
+            ),
           ],
         ),
       );

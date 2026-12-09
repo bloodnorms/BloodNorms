@@ -3,6 +3,7 @@
 // Schedule Blood Drive Dialog for Blood Bank Console
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/services/supabase_service.dart';
@@ -31,7 +32,8 @@ void showScheduleCampDialog({
       builder: (ctx, setDialogState) => AlertDialog(
         backgroundColor: BrandColors.background,
         shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(BrandColors.radiusDialog)),
+          borderRadius: BorderRadius.circular(BrandColors.radiusDialog),
+        ),
         title: Row(
           children: [
             Container(
@@ -40,13 +42,18 @@ void showScheduleCampDialog({
                 color: BrandColors.primaryTint,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Icon(CupertinoIcons.location_fill,
-                  color: BrandColors.primaryAction, size: 20),
+              child: const Icon(
+                Iconsax.location,
+                color: BrandColors.primaryAction,
+                size: 20,
+              ),
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: Text('Schedule Blood Drive',
-                  style: BrandTypography.title3(color: BrandColors.textPrimary)),
+              child: Text(
+                'Schedule Blood Drive',
+                style: BrandTypography.title3(color: BrandColors.textPrimary),
+              ),
             ),
           ],
         ),
@@ -62,7 +69,9 @@ void showScheduleCampDialog({
                   border: OutlineInputBorder(),
                 ),
                 style: const TextStyle(
-                    fontFamily: BrandTypography.fontFamily, fontSize: 13),
+                  fontFamily: BrandTypography.fontFamily,
+                  fontSize: 13,
+                ),
               ),
               const SizedBox(height: 12),
               TextField(
@@ -73,7 +82,9 @@ void showScheduleCampDialog({
                   border: OutlineInputBorder(),
                 ),
                 style: const TextStyle(
-                    fontFamily: BrandTypography.fontFamily, fontSize: 13),
+                  fontFamily: BrandTypography.fontFamily,
+                  fontSize: 13,
+                ),
               ),
               const SizedBox(height: 12),
               Row(
@@ -82,22 +93,28 @@ void showScheduleCampDialog({
                     child: DropdownButtonFormField<String>(
                       initialValue: selectedCity,
                       decoration: const InputDecoration(
-                          labelText: 'City', border: OutlineInputBorder()),
-                      items: [
-                        'Hyderabad',
-                        'Bengaluru',
-                        'Chennai',
-                        'Mumbai',
-                        'Delhi',
-                        'Kolkata',
-                        'Pune',
-                        'Visakhapatnam',
-                        'Vijayawada',
-                        'Kakinada',
-                        'Rajahmundry',
-                      ]
-                          .map((c) => DropdownMenuItem(value: c, child: Text(c)))
-                          .toList(),
+                        labelText: 'City',
+                        border: OutlineInputBorder(),
+                      ),
+                      items:
+                          [
+                                'Hyderabad',
+                                'Bengaluru',
+                                'Chennai',
+                                'Mumbai',
+                                'Delhi',
+                                'Kolkata',
+                                'Pune',
+                                'Visakhapatnam',
+                                'Vijayawada',
+                                'Kakinada',
+                                'Rajahmundry',
+                              ]
+                              .map(
+                                (c) =>
+                                    DropdownMenuItem(value: c, child: Text(c)),
+                              )
+                              .toList(),
                       onChanged: (v) =>
                           setDialogState(() => selectedCity = v ?? 'Hyderabad'),
                     ),
@@ -112,7 +129,9 @@ void showScheduleCampDialog({
                         border: OutlineInputBorder(),
                       ),
                       style: const TextStyle(
-                          fontFamily: BrandTypography.fontFamily, fontSize: 13),
+                        fontFamily: BrandTypography.fontFamily,
+                        fontSize: 13,
+                      ),
                     ),
                   ),
                 ],
@@ -124,11 +143,19 @@ void showScheduleCampDialog({
                     child: DropdownButtonFormField<int>(
                       initialValue: capacity,
                       decoration: const InputDecoration(
-                          labelText: 'Target Capacity', border: OutlineInputBorder()),
+                        labelText: 'Target Capacity',
+                        border: OutlineInputBorder(),
+                      ),
                       items: [50, 100, 150, 200, 300, 500]
-                          .map((c) => DropdownMenuItem(value: c, child: Text('$c Units')))
+                          .map(
+                            (c) => DropdownMenuItem(
+                              value: c,
+                              child: Text('$c Units'),
+                            ),
+                          )
                           .toList(),
-                      onChanged: (v) => setDialogState(() => capacity = v ?? 100),
+                      onChanged: (v) =>
+                          setDialogState(() => capacity = v ?? 100),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -136,12 +163,19 @@ void showScheduleCampDialog({
                     child: DropdownButtonFormField<double>(
                       initialValue: radiusKm,
                       decoration: const InputDecoration(
-                          labelText: 'Target Radius', border: OutlineInputBorder()),
+                        labelText: 'Target Radius',
+                        border: OutlineInputBorder(),
+                      ),
                       items: [5.0, 10.0, 15.0, 25.0]
-                          .map((r) => DropdownMenuItem(
-                              value: r, child: Text('${r.toInt()} KM')))
+                          .map(
+                            (r) => DropdownMenuItem(
+                              value: r,
+                              child: Text('${r.toInt()} KM'),
+                            ),
+                          )
                           .toList(),
-                      onChanged: (v) => setDialogState(() => radiusKm = v ?? 10.0),
+                      onChanged: (v) =>
+                          setDialogState(() => radiusKm = v ?? 10.0),
                     ),
                   ),
                 ],
@@ -163,10 +197,13 @@ void showScheduleCampDialog({
         actions: [
           TextButton(
             onPressed: isSaving ? null : () => Navigator.pop(ctx),
-            child: const Text('Cancel',
-                style: TextStyle(
-                    fontFamily: BrandTypography.fontFamily,
-                    color: BrandColors.textSecondary)),
+            child: const Text(
+              'Cancel',
+              style: TextStyle(
+                fontFamily: BrandTypography.fontFamily,
+                color: BrandColors.textSecondary,
+              ),
+            ),
           ),
           AppPillButton(
             label: 'Schedule Drive',
@@ -179,7 +216,9 @@ void showScheduleCampDialog({
                     final title = titleCtrl.text.trim();
                     final venue = venueCtrl.text.trim();
                     final area = areaCtrl.text.trim();
-                    if (title.length < 3 || venue.length < 2 || area.length < 2) {
+                    if (title.length < 3 ||
+                        venue.length < 2 ||
+                        area.length < 2) {
                       setDialogState(() {
                         errorMsg = 'Enter valid title, venue, and locality.';
                       });
@@ -189,8 +228,9 @@ void showScheduleCampDialog({
                       isSaving = true;
                       errorMsg = null;
                     });
-                    final startsAt =
-                        DateTime.now().add(const Duration(days: 3, hours: 9));
+                    final startsAt = DateTime.now().add(
+                      const Duration(days: 3, hours: 9),
+                    );
                     final endsAt = startsAt.add(const Duration(hours: 6));
 
                     final ok = await SupabaseService().createCamp(

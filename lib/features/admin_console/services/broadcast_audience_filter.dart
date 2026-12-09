@@ -31,14 +31,16 @@ Map<String, dynamic> computeAudienceFromDonors({
     }
 
     final dCity = d['city']?.toString() ?? '';
-    final dArea = d['area']?.toString() ??
+    final dArea =
+        d['area']?.toString() ??
         (dCity.isNotEmpty ? dCity : 'Unspecified Area');
     final dLat = (d['lat'] as num?)?.toDouble();
     final dLng = (d['lng'] as num?)?.toDouble();
     final maxRad = (d['travel_radius_km'] as num?)?.toDouble() ?? 15.0;
     final isAway = d['is_away'] == true;
 
-    final double? distKm = (effectiveLat != null &&
+    final double? distKm =
+        (effectiveLat != null &&
             effectiveLng != null &&
             dLat != null &&
             dLng != null)
@@ -129,8 +131,9 @@ Map<String, dynamic> computeAudienceFromDonors({
       'id': d['id'],
       'name': d['full_name'],
       'blood_group': d['blood_group'],
-      'distance_km':
-          distKm != null ? double.parse(distKm.toStringAsFixed(1)) : 0.0,
+      'distance_km': distKm != null
+          ? double.parse(distKm.toStringAsFixed(1))
+          : 0.0,
       'city': dCity,
       'area': dArea,
       'travel_radius_km': maxRad,
@@ -138,7 +141,9 @@ Map<String, dynamic> computeAudienceFromDonors({
   }
 
   final unitRate = channel == 'sms' ? 0.28 : 0.85;
-  final totalCost = double.parse((eligible.length * unitRate).toStringAsFixed(2));
+  final totalCost = double.parse(
+    (eligible.length * unitRate).toStringAsFixed(2),
+  );
 
   return {
     'camp_id': campId,

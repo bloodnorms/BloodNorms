@@ -4,6 +4,7 @@
 // Showcases tokens, pill buttons, stat cards, segmented pickers, and states
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -18,10 +19,12 @@ class DesignComponentGalleryView extends StatefulWidget {
   const DesignComponentGalleryView({super.key});
 
   @override
-  State<DesignComponentGalleryView> createState() => _DesignComponentGalleryViewState();
+  State<DesignComponentGalleryView> createState() =>
+      _DesignComponentGalleryViewState();
 }
 
-class _DesignComponentGalleryViewState extends State<DesignComponentGalleryView> {
+class _DesignComponentGalleryViewState
+    extends State<DesignComponentGalleryView> {
   String _selectedSegment = 'donors';
 
   @override
@@ -63,25 +66,25 @@ class _DesignComponentGalleryViewState extends State<DesignComponentGalleryView>
             children: [
               AppPillButton(
                 label: 'Primary action',
-                icon: CupertinoIcons.checkmark,
+                icon: Iconsax.tick_circle,
                 variant: AppPillButtonVariant.primary,
                 onPressed: () {},
               ),
               AppPillButton(
                 label: 'Secondary outline',
-                icon: CupertinoIcons.refresh,
+                icon: Iconsax.refresh,
                 variant: AppPillButtonVariant.secondary,
                 onPressed: () {},
               ),
               AppPillButton(
                 label: 'Tonal accent',
-                icon: CupertinoIcons.bolt_fill,
+                icon: Iconsax.flash_1,
                 variant: AppPillButtonVariant.tonal,
                 onPressed: () {},
               ),
               AppPillButton(
                 label: 'Destructive',
-                icon: CupertinoIcons.trash,
+                icon: Iconsax.trash,
                 variant: AppPillButtonVariant.destructive,
                 onPressed: () {},
               ),
@@ -105,9 +108,21 @@ class _DesignComponentGalleryViewState extends State<DesignComponentGalleryView>
             selectedValue: _selectedSegment,
             onValueChanged: (val) => setState(() => _selectedSegment = val),
             items: const [
-              SegmentItem(value: 'donors', label: 'Donors', icon: CupertinoIcons.person_2),
-              SegmentItem(value: 'camps', label: 'Camps', icon: CupertinoIcons.calendar_today),
-              SegmentItem(value: 'centers', label: 'Blood Centers', icon: CupertinoIcons.plus_circle),
+              SegmentItem(
+                value: 'donors',
+                label: 'Donors',
+                icon: Iconsax.profile_2user,
+              ),
+              SegmentItem(
+                value: 'camps',
+                label: 'Camps',
+                icon: Iconsax.calendar_1,
+              ),
+              SegmentItem(
+                value: 'centers',
+                label: 'Blood Centers',
+                icon: Iconsax.add_circle,
+              ),
             ],
           ),
           const SizedBox(height: 24),
@@ -124,7 +139,7 @@ class _DesignComponentGalleryViewState extends State<DesignComponentGalleryView>
                   label: 'Registered donors',
                   value: '1,420',
                   subtitle: '+12% this month',
-                  icon: CupertinoIcons.person_2,
+                  icon: Iconsax.profile_2user,
                 ),
               ),
               SizedBox(width: 14),
@@ -133,7 +148,7 @@ class _DesignComponentGalleryViewState extends State<DesignComponentGalleryView>
                   label: 'Emergency match rate',
                   value: '98.4%',
                   subtitle: '< 4 min average',
-                  icon: CupertinoIcons.speedometer,
+                  icon: Iconsax.speedometer,
                 ),
               ),
             ],
@@ -142,9 +157,10 @@ class _DesignComponentGalleryViewState extends State<DesignComponentGalleryView>
           _buildSectionTitle('Empty State'),
           const SizedBox(height: 12),
           const AppEmptyState(
-            icon: CupertinoIcons.heart,
+            icon: Iconsax.heart,
             title: 'No pending requests',
-            description: 'All blood donation requests have been fulfilled and verified.',
+            description:
+                'All blood donation requests have been fulfilled and verified.',
           ),
         ],
       ),
@@ -163,4 +179,3 @@ class _DesignComponentGalleryViewState extends State<DesignComponentGalleryView>
     );
   }
 }
-

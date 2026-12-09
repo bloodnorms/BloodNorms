@@ -11,13 +11,7 @@ import 'package:flutter/services.dart';
 import '../theme/brand_colors.dart';
 import '../theme/brand_typography.dart';
 
-enum AppPillButtonVariant {
-  primary,
-  secondary,
-  tonal,
-  destructive,
-  text,
-}
+enum AppPillButtonVariant { primary, secondary, tonal, destructive, text }
 
 /// Tactile, accessible iOS-style pill-shaped button.
 class AppPillButton extends StatefulWidget {
@@ -28,6 +22,7 @@ class AppPillButton extends StatefulWidget {
   final bool isLoading;
   final bool isFullWidth;
   final double height;
+  final double? borderRadius;
 
   const AppPillButton({
     super.key,
@@ -39,6 +34,7 @@ class AppPillButton extends StatefulWidget {
     this.isLoading = false,
     this.isFullWidth = false,
     this.height = 46.0,
+    this.borderRadius,
   }) : label = label ?? text ?? '';
 
   @override
@@ -121,31 +117,42 @@ class _AppPillButtonState extends State<AppPillButton> {
             widget.label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: BrandTypography.button(color: textColor).copyWith(fontSize: 15),
+            style: BrandTypography.button(
+              color: textColor,
+            ).copyWith(fontSize: 15),
           ),
         ),
       ],
     );
 
-    final effectiveHeight =
-        widget.height < BrandColors.minTouchTarget ? BrandColors.minTouchTarget : widget.height;
+    final effectiveHeight = widget.height < BrandColors.minTouchTarget
+        ? BrandColors.minTouchTarget
+        : widget.height;
+
+    final effectiveRadius = widget.borderRadius ?? BrandColors.radiusPill;
 
     return AnimatedScale(
       scale: _isPressed ? 0.97 : 1.0,
-      duration: const Duration(milliseconds: 110),
+      duration: BrandColors.motionFast,
       curve: Curves.easeOutCubic,
       child: Container(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(BrandColors.radiusButton),
+          borderRadius: BorderRadius.circular(effectiveRadius),
+          boxShadow:
+              widget.variant == AppPillButtonVariant.primary &&
+                  widget.onPressed != null &&
+                  !widget.isLoading
+              ? BrandColors.shadowCrimson
+              : null,
         ),
         child: Material(
           color: bgColor,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(BrandColors.radiusButton),
+            borderRadius: BorderRadius.circular(effectiveRadius),
             side: borderSide,
           ),
           child: InkWell(
-            borderRadius: BorderRadius.circular(BrandColors.radiusButton),
+            borderRadius: BorderRadius.circular(effectiveRadius),
             onTap: widget.isLoading
                 ? null
                 : () {
@@ -169,4 +176,3 @@ class _AppPillButtonState extends State<AppPillButton> {
     );
   }
 }
-

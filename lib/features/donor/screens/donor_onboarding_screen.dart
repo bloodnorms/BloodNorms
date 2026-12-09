@@ -4,6 +4,7 @@
 // Features circular back button, pill chips, rounded input fields, and dual action bar
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -13,6 +14,7 @@ import '../../../shared/services/supabase_service.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
 import '../../../shared/widgets/app_pill_button.dart';
+import '../../../shared/widgets/rapido_motion.dart';
 import '../services/donor_auth_service.dart';
 import '../services/donor_onboarding_service.dart';
 import '../services/donor_service.dart';
@@ -45,8 +47,10 @@ class _DonorOnboardingScreenState extends State<DonorOnboardingScreen> {
   BloodGroup? _bloodGroup = BloodGroup.oPositive;
   bool _plateletsWilling = true;
   final List<bool> _consents = [true, true, true, true, true, true];
-  final List<bool> _healthClearList =
-      List<bool>.filled(OnboardingHealthStep.allQuestions.length, true);
+  final List<bool> _healthClearList = List<bool>.filled(
+    OnboardingHealthStep.allQuestions.length,
+    true,
+  );
   int _travelLimitKm = 10;
   String _selectedCity = '';
   double? _gpsLat;
@@ -84,9 +88,16 @@ class _DonorOnboardingScreenState extends State<DonorOnboardingScreen> {
       if (pos != null && mounted) {
         _gpsLat = pos.latitude;
         _gpsLng = pos.longitude;
-        final label = await LocationService.reverseGeocode(pos.latitude, pos.longitude);
+        final label = await LocationService.reverseGeocode(
+          pos.latitude,
+          pos.longitude,
+        );
         if (mounted && label != null && label.isNotEmpty) {
-          final parts = label.split(',').map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
+          final parts = label
+              .split(',')
+              .map((s) => s.trim())
+              .where((s) => s.isNotEmpty)
+              .toList();
           if (parts.length >= 2) {
             _areaController.text = parts.first;
             _cityController.text = parts.last;
@@ -97,7 +108,9 @@ class _DonorOnboardingScreenState extends State<DonorOnboardingScreen> {
           }
         }
       } else if (mounted) {
-        _showError('Unable to read GPS right now. Please type your city and area manually.');
+        _showError(
+          'Unable to read GPS right now. Please type your city and area manually.',
+        );
       }
     } finally {
       if (mounted) setState(() => _isDetectingGps = false);
@@ -109,7 +122,7 @@ class _DonorOnboardingScreenState extends State<DonorOnboardingScreen> {
       SnackBar(
         content: Row(
           children: [
-            const Icon(CupertinoIcons.exclamationmark_circle_fill, color: Colors.white, size: 20),
+            const Icon(Iconsax.danger, color: Colors.white, size: 20),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -133,9 +146,13 @@ class _DonorOnboardingScreenState extends State<DonorOnboardingScreen> {
 
   Future<void> _nextStep() async {
     if (_step == 0) {
-      final tail10 = DonorAuthService.extractValidIndianTail10(_phoneController.text);
+      final tail10 = DonorAuthService.extractValidIndianTail10(
+        _phoneController.text,
+      );
       if (tail10 == null) {
-        return _showError('Please enter a valid 10-digit Indian mobile number (starts with 6–9).');
+        return _showError(
+          'Please enter a valid 10-digit Indian mobile number (starts with 6–9).',
+        );
       }
 
       // Check without revealing PII; if already registered, require WhatsApp OTP sign-in.
@@ -143,49 +160,54 @@ class _DonorOnboardingScreenState extends State<DonorOnboardingScreen> {
       final isRegistered = await DonorService().isPhoneRegistered(tail10);
       if (mounted) setState(() => _isSubmitting = false);
       if (isRegistered && mounted) {
-        final verifyNow = await showDialog<bool>(
+        final verifyNow = await showIosBottomSheet<bool>(
           context: context,
-          builder: (ctx) => AlertDialog(
-            backgroundColor: BrandColors.background,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(BrandColors.radiusDialog),
-            ),
-            title: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: BrandColors.primaryTint,
-                    borderRadius: BorderRadius.circular(10),
+          builder: (ctx) => Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  const RapidoIconBadge(
+                    icon: Iconsax.security_safe5,
+                    iconColor: BrandColors.primaryAction,
+                    bgColor: BrandColors.primaryTint,
+                    size: 40,
+                    iconSize: 20,
+                    radius: 12,
                   ),
-                  child: const Icon(
-                    CupertinoIcons.lock_shield_fill,
-                    color: BrandColors.primaryAction,
-                    size: 20,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'Number Already Registered',
+                      style: BrandTypography.title2(
+                        color: BrandColors.brandInk,
+                      ),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                const Expanded(
-                  child: Text(
-                    'Number Already Registered',
-                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
-                  ),
-                ),
-              ],
-            ),
-            content: Text(
-              'A donor profile already exists for this mobile number. To protect your privacy, verify via WhatsApp OTP to sign in.',
-              style: BrandTypography.body(color: BrandColors.textSecondary),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Use Another Number'),
+                ],
               ),
+              const SizedBox(height: 14),
+              Text(
+                'A donor profile already exists for this mobile number. To protect your privacy, verify via WhatsApp OTP to sign in.',
+                style: BrandTypography.body(color: BrandColors.textSecondary),
+              ),
+              const SizedBox(height: 22),
               AppPillButton(
                 label: 'Verify via WhatsApp OTP',
-                icon: CupertinoIcons.paperplane_fill,
+                icon: Iconsax.send_25,
+                variant: AppPillButtonVariant.primary,
+                isFullWidth: true,
+                height: 48,
                 onPressed: () => Navigator.pop(ctx, true),
+              ),
+              const SizedBox(height: 10),
+              AppPillButton(
+                label: 'Use Another Number',
+                variant: AppPillButtonVariant.secondary,
+                isFullWidth: true,
+                height: 46,
+                onPressed: () => Navigator.pop(ctx, false),
               ),
             ],
           ),
@@ -198,26 +220,42 @@ class _DonorOnboardingScreenState extends State<DonorOnboardingScreen> {
     } else if (_step == 1) {
       final email = _emailController.text.trim();
       if (email.isNotEmpty && !DonorAuthService.emailRegex.hasMatch(email)) {
-        return _showError('Please enter a valid email address or leave it blank.');
+        return _showError(
+          'Please enter a valid email address or leave it blank.',
+        );
       }
     } else if (_step == 2) {
-      if (_consents.any((c) => !c)) return _showError('Please review and accept all donor terms to continue.');
+      if (_consents.any((c) => !c))
+        return _showError(
+          'Please review and accept all donor terms to continue.',
+        );
     } else if (_step == 3) {
       final name = _nameController.text.trim();
-      if (name.length < 2) return _showError('Please enter your full legal name (at least 2 characters).');
+      if (name.length < 2)
+        return _showError(
+          'Please enter your full legal name (at least 2 characters).',
+        );
       final age = int.tryParse(_ageController.text.trim());
       if (age == null || age < 18 || age > 65) {
-        return _showError('Donors must be aged 18 to 65 per clinical guidelines.');
+        return _showError(
+          'Donors must be aged 18 to 65 per clinical guidelines.',
+        );
       }
       final w = double.tryParse(_weightController.text.trim());
       if (w == null || w < 45 || w > 220) {
-        return _showError('Donors must weigh 45 to 220 kg per clinical guidelines.');
+        return _showError(
+          'Donors must weigh 45 to 220 kg per clinical guidelines.',
+        );
       }
     } else if (_step == 4) {
-      if (_bloodGroup == null) return _showError('Please select your blood group.');
+      if (_bloodGroup == null)
+        return _showError('Please select your blood group.');
     } else if (_step == 6) {
-      final chosenCity = _cityController.text.trim().isNotEmpty ? _cityController.text.trim() : _selectedCity.trim();
-      if (chosenCity.isEmpty) return _showError('Please enter your city or tap Use GPS.');
+      final chosenCity = _cityController.text.trim().isNotEmpty
+          ? _cityController.text.trim()
+          : _selectedCity.trim();
+      if (chosenCity.isEmpty)
+        return _showError('Please enter your city or tap Use GPS.');
       _selectedCity = chosenCity;
     }
 
@@ -225,7 +263,9 @@ class _DonorOnboardingScreenState extends State<DonorOnboardingScreen> {
       if (_step == 6) {
         setState(() => _isSubmitting = true);
         final visibleQs = OnboardingHealthStep.questionsForGender(_gender);
-        final isHealthClear = visibleQs.every((q) => _healthClearList[q.storageIndex]);
+        final isHealthClear = visibleQs.every(
+          (q) => _healthClearList[q.storageIndex],
+        );
         final parsedAge = int.tryParse(_ageController.text.trim()) ?? 25;
         final savedId = await DonorOnboardingService.registerAndPersist(
           fullName: _nameController.text,
@@ -237,7 +277,8 @@ class _DonorOnboardingScreenState extends State<DonorOnboardingScreen> {
           plateletsOk: _plateletsWilling,
           healthClear: isHealthClear,
           healthAnswers: {
-            for (final q in visibleQs) 'q_${q.storageIndex + 1}_clear': _healthClearList[q.storageIndex],
+            for (final q in visibleQs)
+              'q_${q.storageIndex + 1}_clear': _healthClearList[q.storageIndex],
             'gender': _gender,
           },
           consentsAccepted: _consents.every((c) => c),
@@ -305,7 +346,7 @@ class _DonorOnboardingScreenState extends State<DonorOnboardingScreen> {
                         border: Border.all(color: BrandColors.borderSubtle),
                       ),
                       child: const Icon(
-                        CupertinoIcons.back,
+                        Iconsax.arrow_left_2,
                         size: 18,
                         color: BrandColors.textPrimary,
                       ),
@@ -318,11 +359,16 @@ class _DonorOnboardingScreenState extends State<DonorOnboardingScreen> {
                     textAlign: TextAlign.center,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: BrandTypography.title(color: BrandColors.textPrimary),
+                    style: BrandTypography.title(
+                      color: BrandColors.textPrimary,
+                    ),
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
                   decoration: BoxDecoration(
                     color: BrandColors.primaryTint,
                     borderRadius: BorderRadius.circular(BrandColors.radiusPill),
@@ -330,8 +376,9 @@ class _DonorOnboardingScreenState extends State<DonorOnboardingScreen> {
                   ),
                   child: Text(
                     '${_step + 1}/8',
-                    style: BrandTypography.label(color: BrandColors.primaryDark)
-                        .copyWith(fontWeight: FontWeight.w700),
+                    style: BrandTypography.label(
+                      color: BrandColors.primaryDark,
+                    ).copyWith(fontWeight: FontWeight.w700),
                   ),
                 ),
               ],
@@ -346,14 +393,19 @@ class _DonorOnboardingScreenState extends State<DonorOnboardingScreen> {
               value: progress,
               minHeight: 3,
               backgroundColor: BrandColors.surfaceMuted,
-              valueColor: const AlwaysStoppedAnimation<Color>(BrandColors.primaryAction),
+              valueColor: const AlwaysStoppedAnimation<Color>(
+                BrandColors.primaryAction,
+              ),
             ),
             Expanded(
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 560),
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 20,
+                    ),
                     child: _buildCurrentStep(),
                   ),
                 ),

@@ -38,7 +38,13 @@ void showDataExportResultDialog({
           children: [
             Text('File: $filename', style: const TextStyle(fontSize: 12)),
             const SizedBox(height: 4),
-            Text('Watermark: $watermarkHash', style: const TextStyle(fontSize: 12, color: BrandColors.textSecondary)),
+            Text(
+              'Watermark: $watermarkHash',
+              style: const TextStyle(
+                fontSize: 12,
+                color: BrandColors.textSecondary,
+              ),
+            ),
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(12),
@@ -75,4 +81,3 @@ void showDataExportResultDialog({
     ),
   );
 }
-

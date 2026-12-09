@@ -3,6 +3,7 @@
 // Modern Minimal Regional Broadcast Campaign History View
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -12,10 +13,7 @@ import '../../../shared/widgets/app_empty_state.dart';
 class BroadcastHistoryView extends StatelessWidget {
   final List<Map<String, dynamic>> broadcastHistory;
 
-  const BroadcastHistoryView({
-    super.key,
-    required this.broadcastHistory,
-  });
+  const BroadcastHistoryView({super.key, required this.broadcastHistory});
 
   @override
   Widget build(BuildContext context) {
@@ -28,9 +26,10 @@ class BroadcastHistoryView extends StatelessWidget {
       ),
       child: broadcastHistory.isEmpty
           ? const AppEmptyState(
-              icon: CupertinoIcons.clock,
+              icon: Iconsax.clock,
               title: 'No broadcast history recorded',
-              description: 'Past campaign dispatches and delivery reports will appear here.',
+              description:
+                  'Past campaign dispatches and delivery reports will appear here.',
             )
           : ListView.separated(
               shrinkWrap: true,
@@ -40,11 +39,17 @@ class BroadcastHistoryView extends StatelessWidget {
               itemBuilder: (ctx, i) {
                 final b = broadcastHistory[i];
                 return Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
                   decoration: BoxDecoration(
                     color: BrandColors.surfaceSoft,
                     borderRadius: BorderRadius.circular(BrandColors.radiusCard),
-                    border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+                    border: Border.all(
+                      color: BrandColors.borderSubtle,
+                      width: 1.0,
+                    ),
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -58,7 +63,7 @@ class BroadcastHistoryView extends StatelessWidget {
                               shape: BoxShape.circle,
                             ),
                             child: const Icon(
-                              CupertinoIcons.paperplane_fill,
+                              Iconsax.send_2,
                               size: 16,
                               color: BrandColors.statusSuccess,
                             ),
@@ -90,10 +95,15 @@ class BroadcastHistoryView extends StatelessWidget {
                         ],
                       ),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: BrandColors.surfaceMuted,
-                          borderRadius: BorderRadius.circular(BrandColors.radiusPill),
+                          borderRadius: BorderRadius.circular(
+                            BrandColors.radiusPill,
+                          ),
                         ),
                         child: Text(
                           '₹${b['cost_inr']} INR',

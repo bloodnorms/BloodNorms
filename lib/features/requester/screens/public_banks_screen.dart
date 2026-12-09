@@ -3,6 +3,7 @@
 // Pan-India Public Blood Banks Directory (/b) with Live Search & OSM Discovery
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -85,8 +86,10 @@ class _PublicBanksScreenState extends State<PublicBanksScreen> {
       if (pos != null && mounted) {
         _centerLat = pos.latitude;
         _centerLng = pos.longitude;
-        final label =
-            await LocationService.reverseGeocode(pos.latitude, pos.longitude);
+        final label = await LocationService.reverseGeocode(
+          pos.latitude,
+          pos.longitude,
+        );
         if (mounted && label != null) {
           _activeCityLabel = label;
         }
@@ -152,8 +155,10 @@ class _PublicBanksScreenState extends State<PublicBanksScreen> {
         setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-              content: Text(
-                  'Could not locate "$q" in India. Try city name or pincode.')),
+            content: Text(
+              'Could not locate "$q" in India. Try city name or pincode.',
+            ),
+          ),
         );
       }
     } catch (_) {
@@ -174,7 +179,9 @@ class _PublicBanksScreenState extends State<PublicBanksScreen> {
   }
 
   Future<void> _launchWhatsApp() async {
-    final uri = Uri.parse('https://wa.me/${AppConstants.whatsappBotPhone}?text=Hi');
+    final uri = Uri.parse(
+      'https://wa.me/${AppConstants.whatsappBotPhone}?text=Hi',
+    );
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     }
@@ -187,10 +194,7 @@ class _PublicBanksScreenState extends State<PublicBanksScreen> {
 
     return Scaffold(
       backgroundColor: BrandColors.surfaceSoft,
-      appBar: ScreenHeader(
-        title: loc.t('banks.title'),
-        showBackButton: true,
-      ),
+      appBar: ScreenHeader(title: loc.t('banks.title'), showBackButton: true),
       body: SafeArea(
         child: Column(
           children: [
@@ -199,9 +203,12 @@ class _PublicBanksScreenState extends State<PublicBanksScreen> {
               child: AppTextField(
                 controller: _searchController,
                 hintText: 'Search city, hospital, or 6-digit pincode...',
-                prefixIcon: CupertinoIcons.search,
+                prefixIcon: Iconsax.search_normal_1,
                 suffix: IconButton(
-                  icon: const Icon(CupertinoIcons.location_fill, color: BrandColors.primaryAction),
+                  icon: const Icon(
+                    Iconsax.location,
+                    color: BrandColors.primaryAction,
+                  ),
                   onPressed: _initLocationAndFetch,
                 ),
                 onSubmitted: _searchCityOrPincode,
@@ -209,13 +216,21 @@ class _PublicBanksScreenState extends State<PublicBanksScreen> {
             ),
             Expanded(
               child: _isLoading
-                  ? const Center(child: CircularProgressIndicator(color: BrandColors.primaryAction))
+                  ? const Center(
+                      child: CircularProgressIndicator(
+                        color: BrandColors.primaryAction,
+                      ),
+                    )
                   : ListView(
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 12,
+                      ),
                       children: [
                         const SpeechBubble(
-                          icon: CupertinoIcons.building_2_fill,
-                          text: 'Live pan-India blood bank directory. Call before you travel to confirm real-time stock.',
+                          icon: Iconsax.building_4,
+                          text:
+                              'Live pan-India blood bank directory. Call before you travel to confirm real-time stock.',
                         ),
                         const SizedBox(height: 16),
                         PublicBanksMapWidget(
@@ -225,16 +240,24 @@ class _PublicBanksScreenState extends State<PublicBanksScreen> {
                           selectedBankIndex: _selectedBankIndex,
                           initialZoom: _isCentroid ? 4.8 : 12.5,
                           showCenterPin: !_isCentroid,
-                          onBankSelected: (idx) => setState(() => _selectedBankIndex = idx),
+                          onBankSelected: (idx) =>
+                              setState(() => _selectedBankIndex = idx),
                         ),
                         const SizedBox(height: 20),
-                        Text(loc.t('banks.title'), style: BrandTypography.title2(color: BrandColors.textPrimary)),
+                        Text(
+                          loc.t('banks.title'),
+                          style: BrandTypography.title2(
+                            color: BrandColors.textPrimary,
+                          ),
+                        ),
                         const SizedBox(height: 4),
                         Text(
                           _banks.isEmpty
                               ? 'No listed blood banks near $_activeCityLabel'
                               : 'Blood banks near $_activeCityLabel (${_banks.length})',
-                          style: BrandTypography.subhead(color: BrandColors.textSecondary),
+                          style: BrandTypography.subhead(
+                            color: BrandColors.textSecondary,
+                          ),
                         ),
                         const SizedBox(height: 16),
                         if (_loadError != null)
@@ -242,15 +265,20 @@ class _PublicBanksScreenState extends State<PublicBanksScreen> {
                             padding: const EdgeInsets.all(20),
                             decoration: BoxDecoration(
                               color: BrandColors.background,
-                              borderRadius:
-                                  BorderRadius.circular(BrandColors.radiusCard),
-                              border:
-                                  Border.all(color: BrandColors.borderSubtle),
+                              borderRadius: BorderRadius.circular(
+                                BrandColors.radiusCard,
+                              ),
+                              border: Border.all(
+                                color: BrandColors.borderSubtle,
+                              ),
                             ),
                             child: Column(
                               children: [
-                                const Icon(CupertinoIcons.wifi_slash,
-                                    size: 32, color: BrandColors.statusError),
+                                const Icon(
+                                  Iconsax.wifi_square,
+                                  size: 32,
+                                  color: BrandColors.statusError,
+                                ),
                                 const SizedBox(height: 10),
                                 Text(
                                   _loadError!,
@@ -264,7 +292,7 @@ class _PublicBanksScreenState extends State<PublicBanksScreen> {
                                 const SizedBox(height: 12),
                                 AppPillButton(
                                   label: 'Retry',
-                                  icon: CupertinoIcons.refresh,
+                                  icon: Iconsax.refresh,
                                   variant: AppPillButtonVariant.secondary,
                                   onPressed: _fetchBanks,
                                 ),
@@ -276,8 +304,12 @@ class _PublicBanksScreenState extends State<PublicBanksScreen> {
                             padding: const EdgeInsets.all(20),
                             decoration: BoxDecoration(
                               color: BrandColors.background,
-                              borderRadius: BorderRadius.circular(BrandColors.radiusCard),
-                              border: Border.all(color: BrandColors.borderSubtle),
+                              borderRadius: BorderRadius.circular(
+                                BrandColors.radiusCard,
+                              ),
+                              border: Border.all(
+                                color: BrandColors.borderSubtle,
+                              ),
                             ),
                             child: const Text(
                               'No blood banks listed near this area yet. Tap "Need Blood" below to mobilize nearby volunteer donors via WhatsApp & Call.',
@@ -307,7 +339,9 @@ class _PublicBanksScreenState extends State<PublicBanksScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
               decoration: const BoxDecoration(
                 color: BrandColors.background,
-                border: Border(top: BorderSide(color: BrandColors.borderSubtle, width: 1.0)),
+                border: Border(
+                  top: BorderSide(color: BrandColors.borderSubtle, width: 1.0),
+                ),
               ),
               child: SafeArea(
                 top: false,
@@ -317,7 +351,7 @@ class _PublicBanksScreenState extends State<PublicBanksScreen> {
                       flex: 3,
                       child: AppPillButton(
                         label: 'Need Blood',
-                        icon: CupertinoIcons.drop,
+                        icon: Iconsax.drop3,
                         variant: AppPillButtonVariant.primary,
                         isFullWidth: true,
                         onPressed: () => context.push('/group'),
@@ -328,7 +362,7 @@ class _PublicBanksScreenState extends State<PublicBanksScreen> {
                       flex: 2,
                       child: AppPillButton(
                         label: 'WhatsApp',
-                        icon: CupertinoIcons.chat_bubble,
+                        icon: Iconsax.message5,
                         variant: AppPillButtonVariant.secondary,
                         isFullWidth: true,
                         onPressed: _launchWhatsApp,

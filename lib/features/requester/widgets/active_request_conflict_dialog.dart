@@ -3,71 +3,74 @@
 // Conflict dialog when user initiates a new emergency while another is active
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
+import '../../../shared/widgets/app_pill_button.dart';
+import '../../../shared/widgets/rapido_motion.dart';
 import '../providers/request_flow_provider.dart';
 
 void showActiveRequestConflictDialog(
   BuildContext context,
   Map<String, dynamic> activeRequest,
 ) {
-  showDialog(
+  showIosBottomSheet(
     context: context,
-    builder: (ctx) => AlertDialog(
-      backgroundColor: Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      title: const Text(
-        'Active Search in Progress',
-        style: TextStyle(
-          fontFamily: BrandTypography.fontFamily,
-          fontWeight: FontWeight.bold,
-          color: Color(0xFF1F2937),
+    builder: (ctx) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            const RapidoIconBadge(
+              icon: Iconsax.radar_25,
+              iconColor: BrandColors.statusError,
+              bgColor: BrandColors.statusErrorTint,
+              size: 42,
+              iconSize: 21,
+              radius: 12,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Active Search in Progress',
+                style: BrandTypography.title2(color: BrandColors.brandInk),
+              ),
+            ),
+          ],
         ),
-      ),
-      content: Text(
-        'You currently have an active emergency blood search for ${activeRequest['blood_group']} at ${activeRequest['hospital_name']}.\n\nWould you like to continue tracking it, or start a new request?',
-        style: const TextStyle(
-          fontFamily: BrandTypography.fontFamily,
-          color: Color(0xFF4B5563),
-          fontSize: 14,
+        const SizedBox(height: 14),
+        Text(
+          'You currently have an active emergency blood search for ${activeRequest['blood_group']} at ${activeRequest['hospital_name']}.\n\nWould you like to continue tracking it, or start a new request?',
+          style: BrandTypography.body(
+            color: BrandColors.textSecondary,
+          ).copyWith(height: 1.45),
         ),
-      ),
-      actions: [
-        TextButton(
+        const SizedBox(height: 22),
+        AppPillButton(
+          label: 'View Active Search',
+          icon: Iconsax.radar_25,
+          variant: AppPillButtonVariant.primary,
+          isFullWidth: true,
+          height: 48,
+          onPressed: () {
+            Navigator.pop(ctx);
+            context.push('/live/${activeRequest['id']}');
+          },
+        ),
+        const SizedBox(height: 10),
+        AppPillButton(
+          label: 'Start New Request',
+          variant: AppPillButtonVariant.secondary,
+          isFullWidth: true,
+          height: 46,
           onPressed: () {
             Navigator.pop(ctx);
             globalRequestFlow.reset();
             context.push('/group');
           },
-          child: const Text(
-            'START NEW',
-            style: TextStyle(
-              fontFamily: BrandTypography.fontFamily,
-              fontWeight: FontWeight.bold,
-              color: Color(0xFFE52E2E),
-            ),
-          ),
-        ),
-        ElevatedButton(
-          onPressed: () {
-            Navigator.pop(ctx);
-            context.push('/live/${activeRequest['id']}');
-          },
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFFE52E2E),
-            foregroundColor: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
-          ),
-          child: const Text(
-            'VIEW ACTIVE',
-            style: TextStyle(
-              fontFamily: BrandTypography.fontFamily,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
         ),
       ],
     ),

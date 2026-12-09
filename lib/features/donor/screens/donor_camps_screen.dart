@@ -27,8 +27,16 @@ class DonorCampsScreen extends StatefulWidget {
 
 class _DonorCampsScreenState extends State<DonorCampsScreen> {
   static const _supportedCities = [
-    'All', 'Hyderabad', 'Bengaluru', 'Chennai', 'Mumbai', 'Delhi',
-    'Visakhapatnam', 'Vijayawada', 'Kakinada', 'Rajahmundry',
+    'All',
+    'Hyderabad',
+    'Bengaluru',
+    'Chennai',
+    'Mumbai',
+    'Delhi',
+    'Visakhapatnam',
+    'Vijayawada',
+    'Kakinada',
+    'Rajahmundry',
   ];
 
   final Set<String> _joinedCampIds = {};
@@ -75,7 +83,8 @@ class _DonorCampsScreenState extends State<DonorCampsScreen> {
           _allCamps = results;
           _signupCounts = counts;
           _selectedCity = cityPref.isNotEmpty ? cityPref : 'All';
-          _donorTravelRadius = (locPrefs['travel_radius_km'] as num?)?.toDouble() ?? 15.0;
+          _donorTravelRadius =
+              (locPrefs['travel_radius_km'] as num?)?.toDouble() ?? 15.0;
           _isAway = locPrefs['is_away'] == true;
           _joinedCampIds.clear();
           _joinedCampIds.addAll(joined);
@@ -83,7 +92,9 @@ class _DonorCampsScreenState extends State<DonorCampsScreen> {
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _loadError = 'Unable to load blood camps. Pull down to retry.');
+        setState(
+          () => _loadError = 'Unable to load blood camps. Pull down to retry.',
+        );
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -139,7 +150,9 @@ class _DonorCampsScreenState extends State<DonorCampsScreen> {
       });
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Could not update camp registration. Please try again.'),
+          content: Text(
+            'Could not update camp registration. Please try again.',
+          ),
           backgroundColor: BrandColors.statusError,
           behavior: SnackBarBehavior.floating,
         ),
@@ -176,19 +189,35 @@ class _DonorCampsScreenState extends State<DonorCampsScreen> {
   }
 
   List<Map<String, dynamic>> _getFilteredCamps() {
-    return _allCamps.map((camp) => {
-      'camp': camp,
-      'distance': SupabaseService().calculateHaversineDistanceKm(_donorLat, _donorLng, camp.lat, camp.lng),
-    }).where((item) {
-      final camp = item['camp'] as CampModel;
-      final dist = item['distance'] as double;
-      final matchesCity = _selectedCity == 'All' || camp.city.toLowerCase() == _selectedCity.toLowerCase();
-      final withinRadius = (_selectedCity == 'All' &&
-              _donorLat == AppConstants.defaultLat &&
-              _donorLng == AppConstants.defaultLng) ||
-          (dist <= _selectedRadiusKm);
-      return matchesCity && withinRadius;
-    }).toList()..sort((a, b) => (a['distance'] as double).compareTo(b['distance'] as double));
+    return _allCamps
+        .map(
+          (camp) => {
+            'camp': camp,
+            'distance': SupabaseService().calculateHaversineDistanceKm(
+              _donorLat,
+              _donorLng,
+              camp.lat,
+              camp.lng,
+            ),
+          },
+        )
+        .where((item) {
+          final camp = item['camp'] as CampModel;
+          final dist = item['distance'] as double;
+          final matchesCity =
+              _selectedCity == 'All' ||
+              camp.city.toLowerCase() == _selectedCity.toLowerCase();
+          final withinRadius =
+              (_selectedCity == 'All' &&
+                  _donorLat == AppConstants.defaultLat &&
+                  _donorLng == AppConstants.defaultLng) ||
+              (dist <= _selectedRadiusKm);
+          return matchesCity && withinRadius;
+        })
+        .toList()
+      ..sort(
+        (a, b) => (a['distance'] as double).compareTo(b['distance'] as double),
+      );
   }
 
   @override
@@ -197,7 +226,10 @@ class _DonorCampsScreenState extends State<DonorCampsScreen> {
 
     return Scaffold(
       backgroundColor: BrandColors.surfaceSoft,
-      appBar: const ScreenHeader(title: 'Donation Camps', showBackButton: false),
+      appBar: const ScreenHeader(
+        title: 'Donation Camps',
+        showBackButton: false,
+      ),
       body: SafeArea(
         child: RefreshIndicator(
           color: BrandColors.primaryAction,
@@ -213,18 +245,34 @@ class _DonorCampsScreenState extends State<DonorCampsScreen> {
                 onRadiusChanged: (r) => setState(() => _selectedRadiusKm = r),
               ),
               const SizedBox(height: 16),
-              Text('Upcoming Drives (${filtered.length})', style: BrandTypography.title(color: BrandColors.textPrimary)),
+              Text(
+                'Upcoming Drives (${filtered.length})',
+                style: BrandTypography.title(color: BrandColors.textPrimary),
+              ),
               const SizedBox(height: 14),
               if (_isLoading)
-                const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: BrandColors.red)))
+                const Padding(
+                  padding: EdgeInsets.all(40),
+                  child: Center(
+                    child: CircularProgressIndicator(color: BrandColors.red),
+                  ),
+                )
               else if (_loadError != null)
                 Padding(
                   padding: const EdgeInsets.all(24),
                   child: Column(
                     children: [
-                      Text(_loadError!, style: BrandTypography.body(color: BrandColors.statusError)),
+                      Text(
+                        _loadError!,
+                        style: BrandTypography.body(
+                          color: BrandColors.statusError,
+                        ),
+                      ),
                       const SizedBox(height: 12),
-                      TextButton(onPressed: _loadDonorLocationAndCamps, child: const Text('Retry')),
+                      TextButton(
+                        onPressed: _loadDonorLocationAndCamps,
+                        child: const Text('Retry'),
+                      ),
                     ],
                   ),
                 )

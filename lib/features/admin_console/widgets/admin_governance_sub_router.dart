@@ -37,9 +37,7 @@ class AdminGovernanceSubRouter {
           onShowToast: onShowToast,
         );
       case 'dpdp_registry':
-        return DPDPRegistryView(
-          dpdpRequests: dpdpRequests,
-        );
+        return DPDPRegistryView(dpdpRequests: dpdpRequests);
       case 'settings_killswitch':
         return KillswitchSettingsView(
           killSwitchActive: killSwitchActive,
@@ -48,13 +46,9 @@ class AdminGovernanceSubRouter {
       case 'settings_algorithm':
         return const AlgorithmSettingsView();
       case 'settings_safety':
-        return SafetyDeskView(
-          safetyIncidents: safetyIncidents,
-        );
+        return SafetyDeskView(safetyIncidents: safetyIncidents);
       case 'settings_audit':
-        return AuditLogsView(
-          auditLogs: auditLogs,
-        );
+        return AuditLogsView(auditLogs: auditLogs);
       default:
         return null;
     }

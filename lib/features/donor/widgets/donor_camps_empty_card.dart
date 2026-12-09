@@ -3,6 +3,7 @@
 // Empty state card when no donation drives match the selected region and radius
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -33,7 +34,11 @@ class DonorCampsEmptyCard extends StatelessWidget {
       ),
       child: Column(
         children: [
-          const Icon(CupertinoIcons.compass, size: 40, color: BrandColors.textSecondary),
+          const Icon(
+            Iconsax.discover_1,
+            size: 40,
+            color: BrandColors.textSecondary,
+          ),
           const SizedBox(height: 12),
           Text(
             'No voluntary blood drives found in $selectedCity within ${selectedRadiusKm.toInt()} km.',
@@ -43,7 +48,7 @@ class DonorCampsEmptyCard extends StatelessWidget {
           const SizedBox(height: 16),
           AppPillButton(
             onPressed: onViewAll,
-            icon: CupertinoIcons.globe,
+            icon: Iconsax.global,
             text: 'View All Regional Drives',
             variant: AppPillButtonVariant.secondary,
             height: 44,

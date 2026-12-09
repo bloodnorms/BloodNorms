@@ -5,6 +5,7 @@
 
 import 'dart:math';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../shared/constants/blood_groups.dart';
 import '../../../shared/models/request_alert_model.dart';
@@ -12,6 +13,7 @@ import '../../../shared/services/backend_dispatch_client.dart';
 import '../../../shared/services/supabase_service.dart';
 import '../../../shared/utils/geo_utils.dart';
 import '../../../shared/utils/phone_utils.dart';
+import 'donor_auth_service.dart';
 
 class DonorAlertService {
   static final DonorAlertService _instance = DonorAlertService._internal();
@@ -33,7 +35,8 @@ class DonorAlertService {
     if (client != null) {
       try {
         final selfPhones = <String>[
-          if (excludePhone != null && excludePhone.trim().isNotEmpty) excludePhone.trim(),
+          if (excludePhone != null && excludePhone.trim().isNotEmpty)
+            excludePhone.trim(),
         ];
 
         final res = await client
@@ -65,8 +68,14 @@ class DonorAlertService {
                 .eq('donor_id', donorId);
             for (final row in rc) {
               final st = row['status']?.toString() ?? '';
-              if (['accepted', 'on_the_way', 'arrived', 'donated', 'declined', 'ineligible']
-                  .contains(st)) {
+              if ([
+                'accepted',
+                'on_the_way',
+                'arrived',
+                'donated',
+                'declined',
+                'ineligible',
+              ].contains(st)) {
                 final rid = row['request_id']?.toString();
                 if (rid != null) respondedRequestIds.add(rid);
               }
@@ -98,7 +107,12 @@ class DonorAlertService {
           final model = RequestAlertModel.fromJson(map);
           double distKm = 0.0;
           if (hasGeo) {
-            distKm = calculateHaversineDistanceKm(lat, lng, model.lat, model.lng);
+            distKm = calculateHaversineDistanceKm(
+              lat,
+              lng,
+              model.lat,
+              model.lng,
+            );
             if (distKm > capKm) continue;
           }
           matched.add((distKm: distKm, model: model));
@@ -120,6 +134,17 @@ class DonorAlertService {
     required String requestId,
     required String donorId,
   }) async {
+    if (!DonorAuthService.isValidUuid(requestId) ||
+        !DonorAuthService.isValidUuid(donorId)) {
+      return null;
+    }
+    final isAuthed = await DonorAuthService.isAuthenticated();
+    if (!isAuthed) return null;
+    final prefs = await SharedPreferences.getInstance();
+    final sessionDonorId =
+        prefs.getString(DonorAuthService.kDonorIdKey)?.trim() ?? '';
+    if (sessionDonorId != donorId.trim()) return null;
+
     final client = _client;
     if (client != null) {
       try {
@@ -130,8 +155,14 @@ class DonorAlertService {
             .eq('id', requestId)
             .maybeSingle();
         final reqStatus = reqCheck?['status']?.toString() ?? '';
-        final reqAccepted = (reqCheck?['donors_accepted'] as num?)?.toInt() ?? 0;
-        if (['fulfilled', 'cancelled', 'expired', 'enough_donors'].contains(reqStatus) ||
+        final reqAccepted =
+            (reqCheck?['donors_accepted'] as num?)?.toInt() ?? 0;
+        if ([
+              'fulfilled',
+              'cancelled',
+              'expired',
+              'enough_donors',
+            ].contains(reqStatus) ||
             reqAccepted >= 3) {
           return null;
         }
@@ -142,7 +173,10 @@ class DonorAlertService {
             .maybeSingle();
         final rPhone = reqCheck?['requester_phone']?.toString();
         if (PhoneUtils.isSamePhone(rPhone, donorCheck?['phone']?.toString()) ||
-            PhoneUtils.isSamePhone(rPhone, donorCheck?['whatsapp_number']?.toString())) {
+            PhoneUtils.isSamePhone(
+              rPhone,
+              donorCheck?['whatsapp_number']?.toString(),
+            )) {
           return null;
         }
 
@@ -154,13 +188,16 @@ class DonorAlertService {
             .maybeSingle();
 
         if (existing != null && existing['donation_code'] != null) {
-          await client.from('request_contacts').update({
-            'status': 'accepted',
-            'final_status': 'accepted',
-            'confirmed_channel': 'app',
-            'accepted_at': DateTime.now().toIso8601String(),
-            'decided_at': DateTime.now().toIso8601String(),
-          }).eq('id', existing['id']);
+          await client
+              .from('request_contacts')
+              .update({
+                'status': 'accepted',
+                'final_status': 'accepted',
+                'confirmed_channel': 'app',
+                'accepted_at': DateTime.now().toIso8601String(),
+                'decided_at': DateTime.now().toIso8601String(),
+              })
+              .eq('id', existing['id']);
           await BackendDispatchClient.triggerAcceptSync(requestId, donorId);
           return existing['donation_code'].toString();
         }
@@ -185,10 +222,13 @@ class DonorAlertService {
             .eq('id', requestId)
             .maybeSingle();
         final current = (req?['donors_accepted'] as num?)?.toInt() ?? 0;
-        await client.from('requests').update({
-          'donors_accepted': current + 1,
-          'updated_at': DateTime.now().toIso8601String(),
-        }).eq('id', requestId);
+        await client
+            .from('requests')
+            .update({
+              'donors_accepted': current + 1,
+              'updated_at': DateTime.now().toIso8601String(),
+            })
+            .eq('id', requestId);
 
         await BackendDispatchClient.triggerAcceptSync(requestId, donorId);
         return code;
@@ -207,15 +247,25 @@ class DonorAlertService {
         final combined = <Map<String, dynamic>>[];
         final contacts = await client
             .from('request_contacts')
-            .select('id, donation_code, accepted_at, donated_at, status, requests(hospital_name, hospital_area, blood_group)')
+            .select(
+              'id, donation_code, accepted_at, donated_at, status, requests(hospital_name, hospital_area, blood_group)',
+            )
             .eq('donor_id', donorId)
-            .inFilter('status', ['accepted', 'on_the_way', 'arrived', 'donated', 'completed'])
+            .inFilter('status', [
+              'accepted',
+              'on_the_way',
+              'arrived',
+              'donated',
+              'completed',
+            ])
             .order('accepted_at', ascending: false);
         combined.addAll(List<Map<String, dynamic>>.from(contacts));
 
         final donations = await client
             .from('donations')
-            .select('id, code, confirmed_at, blood_group, units, requests(hospital_name, hospital_area)')
+            .select(
+              'id, code, confirmed_at, blood_group, units, requests(hospital_name, hospital_area)',
+            )
             .eq('donor_id', donorId)
             .order('confirmed_at', ascending: false);
         final seenCodes = combined

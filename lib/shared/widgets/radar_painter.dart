@@ -10,10 +10,7 @@ class DuoRadarPainter extends CustomPainter {
   final double animationValue;
   final double ringKm;
 
-  DuoRadarPainter({
-    required this.animationValue,
-    required this.ringKm,
-  });
+  DuoRadarPainter({required this.animationValue, required this.ringKm});
 
   @override
   void paint(Canvas canvas, Size size) {

@@ -3,13 +3,14 @@
 // Certificate of Lifetime Honor appreciation dialog for verified milestone badges
 // ============================================================================
 
-import 'package:flutter/cupertino.dart';
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../shared/services/supabase_service.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
 import '../../../shared/widgets/app_pill_button.dart';
+import '../../../shared/widgets/rapido_motion.dart';
 
 void showDonorBadgeCertificateDialog({
   required BuildContext context,
@@ -24,38 +25,20 @@ void showDonorBadgeCertificateDialog({
       : 'UNLINKED';
   final certId = 'BN-${badge.badgeCode.toUpperCase()}-$suffix';
 
-  showDialog(
+  showIosBottomSheet(
     context: context,
-    builder: (ctx) => Dialog(
-      backgroundColor: Colors.transparent,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-      child: Container(
-        padding: const EdgeInsets.all(22),
-        decoration: BoxDecoration(
-          color: BrandColors.surface,
-          borderRadius: BorderRadius.circular(BrandColors.radiusDialog),
-          border: Border.all(color: BrandColors.primaryBorderTint, width: 1.5),
-          boxShadow: BrandColors.shadowFloating,
+    builder: (ctx) => Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        RapidoIconBadge(
+          icon: Iconsax.award5,
+          iconColor: BrandColors.primaryAction,
+          bgColor: BrandColors.primaryTint,
+          borderColor: BrandColors.primaryBorderTint,
+          size: 58,
+          iconSize: 28,
+          radius: 18,
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 58,
-              height: 58,
-              decoration: BoxDecoration(
-                color: BrandColors.primaryTint,
-                shape: BoxShape.circle,
-                border: Border.all(color: BrandColors.primaryBorderTint, width: 1.2),
-              ),
-              child: const Center(
-                child: Icon(
-                  CupertinoIcons.rosette,
-                  size: 28,
-                  color: BrandColors.primaryAction,
-                ),
-              ),
-            ),
             const SizedBox(height: 12),
             const Text(
               'BLOODNORMS VOLUNTARY DONOR RECOGNITION',
@@ -72,8 +55,9 @@ void showDonorBadgeCertificateDialog({
             Text(
               'CERTIFICATE OF APPRECIATION',
               textAlign: TextAlign.center,
-              style: BrandTypography.title2(color: BrandColors.textPrimary)
-                  .copyWith(letterSpacing: 0.4),
+              style: BrandTypography.title2(
+                color: BrandColors.textPrimary,
+              ).copyWith(letterSpacing: 0.4),
             ),
             const SizedBox(height: 12),
             const Divider(color: BrandColors.borderSubtle, thickness: 1.0),
@@ -107,7 +91,7 @@ void showDonorBadgeCertificateDialog({
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const Icon(
-                    CupertinoIcons.checkmark_seal_fill,
+                    Iconsax.verify5,
                     size: 18,
                     color: BrandColors.statusSuccess,
                   ),
@@ -129,11 +113,12 @@ void showDonorBadgeCertificateDialog({
             const SizedBox(height: 20),
             AppPillButton(
               text: 'Copy Verification Reference',
-              icon: CupertinoIcons.doc_on_clipboard,
+              icon: Iconsax.clipboard_text,
               variant: AppPillButtonVariant.primary,
               height: 48,
               onPressed: () async {
-                final summary = 'BloodNorms Donor Milestone: ${badge.badgeName} | Donor: $donorName ($bloodGroup) | Ref: $certId';
+                final summary =
+                    'BloodNorms Donor Milestone: ${badge.badgeName} | Donor: $donorName ($bloodGroup) | Ref: $certId';
                 await Clipboard.setData(ClipboardData(text: summary));
                 if (ctx.mounted) Navigator.pop(ctx);
                 if (context.mounted) {
@@ -141,7 +126,9 @@ void showDonorBadgeCertificateDialog({
                     SnackBar(
                       content: Text(
                         'Certificate reference $certId copied to clipboard.',
-                        style: const TextStyle(fontFamily: BrandTypography.fontFamily),
+                        style: const TextStyle(
+                          fontFamily: BrandTypography.fontFamily,
+                        ),
                       ),
                       backgroundColor: BrandColors.statusSuccess,
                     ),
@@ -156,9 +143,7 @@ void showDonorBadgeCertificateDialog({
               height: 44,
               onPressed: () => Navigator.pop(ctx),
             ),
-          ],
-        ),
-      ),
+      ],
     ),
   );
 }

@@ -4,6 +4,7 @@
 // Thin Screen Composing Modular Widgets, Sidebar, Header & Workspace Router
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -81,7 +82,8 @@ class _AdminConsoleScreenState extends State<AdminConsoleScreen> {
       showFourEyesApprovalDialog(
         context: context,
         recipientCount: res['eligible_count'] ?? 0,
-        onNavigateToApprovals: () => _controller.setActivePage('approvals_queue'),
+        onNavigateToApprovals: () =>
+            _controller.setActivePage('approvals_queue'),
       );
     }
   }
@@ -91,16 +93,19 @@ class _AdminConsoleScreenState extends State<AdminConsoleScreen> {
       context: context,
       onNavigate: _controller.setActivePage,
       onToggleKillswitch: () async {
-        final ok =
-            await _controller.toggleKillSwitch(!_controller.killSwitchActive);
+        final ok = await _controller.toggleKillSwitch(
+          !_controller.killSwitchActive,
+        );
         if (!mounted) return;
         if (!ok) {
           _showToast('Failed to update emergency killswitch in database');
           return;
         }
-        _showToast(_controller.killSwitchActive
-            ? 'Emergency killswitch activated'
-            : 'Platform operations restored to normal');
+        _showToast(
+          _controller.killSwitchActive
+              ? 'Emergency killswitch activated'
+              : 'Platform operations restored to normal',
+        );
       },
     );
   }
@@ -140,7 +145,9 @@ class _AdminConsoleScreenState extends State<AdminConsoleScreen> {
                         isPermanent: true,
                       ),
                       Expanded(
-                        child: _controller.isLoading ? loadingIndicator : mainCanvas,
+                        child: _controller.isLoading
+                            ? loadingIndicator
+                            : mainCanvas,
                       ),
                     ],
                   )
@@ -150,10 +157,15 @@ class _AdminConsoleScreenState extends State<AdminConsoleScreen> {
                       elevation: 0,
                       backgroundColor: BrandColors.background,
                       foregroundColor: BrandColors.textPrimary,
-                      iconTheme: const IconThemeData(color: BrandColors.textPrimary),
+                      iconTheme: const IconThemeData(
+                        color: BrandColors.textPrimary,
+                      ),
                       bottom: const PreferredSize(
                         preferredSize: Size.fromHeight(1.0),
-                        child: Divider(height: 1, color: BrandColors.borderSubtle),
+                        child: Divider(
+                          height: 1,
+                          color: BrandColors.borderSubtle,
+                        ),
                       ),
                       title: Text(
                         AdminHeader.getPageTitle(_controller.activePage),
@@ -166,14 +178,20 @@ class _AdminConsoleScreenState extends State<AdminConsoleScreen> {
                       ),
                       actions: [
                         IconButton(
-                          icon: const Icon(CupertinoIcons.arrow_2_circlepath, color: BrandColors.textSecondary),
+                          icon: const Icon(
+                            Iconsax.refresh,
+                            color: BrandColors.textSecondary,
+                          ),
                           onPressed: () {
                             _controller.loadAllAdminData();
                             _showToast('Synced with database');
                           },
                         ),
                         IconButton(
-                          icon: const Icon(CupertinoIcons.bolt_fill, color: BrandColors.accent),
+                          icon: const Icon(
+                            Iconsax.flash_1,
+                            color: BrandColors.accent,
+                          ),
                           onPressed: _openQuickActions,
                         ),
                       ],

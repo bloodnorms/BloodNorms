@@ -45,12 +45,15 @@ class AdminCostLedgerService {
     }
 
     try {
-      final res = await client.rpc('record_cost_event', params: {
-        'p_request_id': requestId,
-        'p_service_name': serviceName,
-        'p_units': units,
-        'p_meta': meta ?? {},
-      });
+      final res = await client.rpc(
+        'record_cost_event',
+        params: {
+          'p_request_id': requestId,
+          'p_service_name': serviceName,
+          'p_units': units,
+          'p_meta': meta ?? {},
+        },
+      );
       if (res is Map) {
         return Map<String, dynamic>.from(res);
       }
@@ -70,9 +73,10 @@ class AdminCostLedgerService {
 
     if (isInitialized && client != null) {
       try {
-        final res = await client.rpc('get_daily_spend_summary', params: {
-          'p_target_date': dateStr,
-        });
+        final res = await client.rpc(
+          'get_daily_spend_summary',
+          params: {'p_target_date': dateStr},
+        );
         if (res is Map) {
           return Map<String, dynamic>.from(res);
         }

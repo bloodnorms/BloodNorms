@@ -12,4 +12,3 @@ export 'donor_badge_model.dart';
 export 'donor_card_model.dart';
 export 'notification_model.dart';
 export 'request_alert_model.dart';
-

@@ -30,16 +30,22 @@ class PrescriptionSlipService {
     required String fileName,
   }) async {
     if (bytes.isEmpty || bytes.length > maxFileSizeBytes) {
-      debugPrint('uploadPrescriptionSlip rejected: size ${bytes.length} exceeds 5 MB limit or is empty.');
+      debugPrint(
+        'uploadPrescriptionSlip rejected: size ${bytes.length} exceeds 5 MB limit or is empty.',
+      );
       return null;
     }
 
     final cleanBase = fileName.trim().split(RegExp(r'[/\\]')).last;
     final dotIndex = cleanBase.lastIndexOf('.');
-    final ext = dotIndex > 0 ? cleanBase.substring(dotIndex + 1).toLowerCase() : '';
+    final ext = dotIndex > 0
+        ? cleanBase.substring(dotIndex + 1).toLowerCase()
+        : '';
     final mimeType = _allowedMimeTypes[ext];
     if (mimeType == null) {
-      debugPrint('uploadPrescriptionSlip rejected: unsupported file extension "$ext".');
+      debugPrint(
+        'uploadPrescriptionSlip rejected: unsupported file extension "$ext".',
+      );
       return null;
     }
 
@@ -51,7 +57,9 @@ class PrescriptionSlipService {
     final client = _client;
     if (client != null) {
       try {
-        await client.storage.from('slips').uploadBinary(
+        await client.storage
+            .from('slips')
+            .uploadBinary(
               path,
               bytes,
               fileOptions: FileOptions(contentType: mimeType, upsert: false),

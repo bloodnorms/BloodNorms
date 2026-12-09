@@ -3,6 +3,7 @@
 // Interactive card displaying incoming emergency blood request with Accept / Decline
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/models/request_alert_model.dart';
@@ -34,6 +35,7 @@ class DonorAlertCard extends StatelessWidget {
           color: BrandColors.background,
           borderRadius: BorderRadius.circular(BrandColors.radiusCard),
           border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+          boxShadow: BrandColors.shadowSubtle,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -42,7 +44,10 @@ class DonorAlertCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: BrandColors.statusErrorTint,
                     borderRadius: BorderRadius.circular(BrandColors.radiusPill),
@@ -58,16 +63,26 @@ class DonorAlertCard extends StatelessWidget {
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: BrandColors.surfaceSoft,
                     borderRadius: BorderRadius.circular(BrandColors.radiusPill),
-                    border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+                    border: Border.all(
+                      color: BrandColors.borderSubtle,
+                      width: 1.0,
+                    ),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(CupertinoIcons.location, size: 14, color: BrandColors.textSecondary),
+                      const Icon(
+                        Iconsax.location,
+                        size: 14,
+                        color: BrandColors.textSecondary,
+                      ),
                       const SizedBox(width: 4),
                       Text(
                         alert.hospitalArea.isNotEmpty
@@ -86,7 +101,10 @@ class DonorAlertCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 14),
-            Text(alert.hospitalName, style: BrandTypography.title2(color: BrandColors.textPrimary)),
+            Text(
+              alert.hospitalName,
+              style: BrandTypography.title2(color: BrandColors.textPrimary),
+            ),
             const SizedBox(height: 4),
             Text(
               '${alert.unitsNeeded} Unit ${alert.bloodGroup} ${alert.component.replaceAll('_', ' ')} needed for patient (${alert.patientFirstName})',
@@ -98,7 +116,7 @@ class DonorAlertCard extends StatelessWidget {
                 Expanded(
                   child: AppPillButton(
                     label: isAccepting ? 'Accepting...' : 'Accept',
-                    icon: CupertinoIcons.checkmark_circle,
+                    icon: Iconsax.tick_circle,
                     isLoading: isAccepting,
                     variant: AppPillButtonVariant.primary,
                     onPressed: isAccepting ? null : onAccept,

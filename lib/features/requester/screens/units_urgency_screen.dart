@@ -3,7 +3,7 @@
 // Units & Urgency selection screen — Thin Screen Composing Stepper & Pickers
 // ============================================================================
 
-import 'package:flutter/cupertino.dart';
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../../shared/constants/blood_groups.dart';
@@ -12,6 +12,7 @@ import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
 import '../../../shared/widgets/app_pill_button.dart';
 import '../../../shared/widgets/quantity_stepper.dart';
+import '../../../shared/widgets/rapido_motion.dart';
 import '../../../shared/widgets/screen_header.dart';
 import '../../../shared/widgets/segmented_picker.dart';
 import '../../../shared/widgets/speech_bubble.dart';
@@ -56,35 +57,54 @@ class _UnitsUrgencyScreenState extends State<UnitsUrgencyScreen> {
 
     return Scaffold(
       backgroundColor: BrandColors.surfaceSoft,
-      appBar: ScreenHeader(
-        title: loc.t('units.title'),
-        showBackButton: true,
-      ),
+      appBar: ScreenHeader(title: loc.t('units.title'), showBackButton: true),
       body: SafeArea(
         child: Column(
           children: [
+            const RapidoStepTracker(
+              currentStep: 2,
+              totalSteps: 5,
+              label: 'Units, urgency & blood component',
+            ),
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 16,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const SpeechBubble(
-                      icon: CupertinoIcons.timer,
-                      text: 'Specify how many units you need and when the blood is required.',
+                    const RapidoEntrance(
+                      index: 0,
+                      child: SpeechBubble(
+                        icon: Iconsax.timer_15,
+                        text:
+                            'Specify how many units you need and when the blood is required.',
+                      ),
                     ),
                     const SizedBox(height: 20),
                     Text(
                       'Units',
-                      style: BrandTypography.title2(color: BrandColors.textPrimary),
+                      style: BrandTypography.title2(
+                        color: BrandColors.textPrimary,
+                      ),
                     ),
                     const SizedBox(height: 12),
                     Container(
-                      padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 20,
+                        horizontal: 16,
+                      ),
                       decoration: BoxDecoration(
                         color: BrandColors.background,
-                        borderRadius: BorderRadius.circular(BrandColors.radiusCard),
-                        border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+                        borderRadius: BorderRadius.circular(
+                          BrandColors.radiusCard,
+                        ),
+                        border: Border.all(
+                          color: BrandColors.borderSubtle,
+                          width: 1.0,
+                        ),
                       ),
                       child: Center(
                         child: QuantityStepper(
@@ -101,7 +121,9 @@ class _UnitsUrgencyScreenState extends State<UnitsUrgencyScreen> {
                     const SizedBox(height: 24),
                     Text(
                       'Urgency Level',
-                      style: BrandTypography.title3(color: BrandColors.textPrimary),
+                      style: BrandTypography.title3(
+                        color: BrandColors.textPrimary,
+                      ),
                     ),
                     const SizedBox(height: 12),
                     SegmentedPicker<RequestUrgencyLevel>(
@@ -109,17 +131,17 @@ class _UnitsUrgencyScreenState extends State<UnitsUrgencyScreen> {
                         SegmentItem(
                           value: RequestUrgencyLevel.now,
                           label: 'NOW',
-                          icon: CupertinoIcons.bolt_fill,
+                          icon: Iconsax.flash_1,
                         ),
                         SegmentItem(
                           value: RequestUrgencyLevel.within6h,
                           label: '6 HOURS',
-                          icon: CupertinoIcons.clock,
+                          icon: Iconsax.clock,
                         ),
                         SegmentItem(
                           value: RequestUrgencyLevel.within24h,
                           label: '24 HOURS',
-                          icon: CupertinoIcons.calendar,
+                          icon: Iconsax.calendar_1,
                         ),
                       ],
                       selectedValue: _urgency,
@@ -132,7 +154,9 @@ class _UnitsUrgencyScreenState extends State<UnitsUrgencyScreen> {
                     const SizedBox(height: 24),
                     Text(
                       'Blood Component',
-                      style: BrandTypography.title3(color: BrandColors.textPrimary),
+                      style: BrandTypography.title3(
+                        color: BrandColors.textPrimary,
+                      ),
                     ),
                     const SizedBox(height: 12),
                     BloodComponentSelectorCard(
@@ -147,7 +171,9 @@ class _UnitsUrgencyScreenState extends State<UnitsUrgencyScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
               decoration: const BoxDecoration(
                 color: BrandColors.background,
-                border: Border(top: BorderSide(color: BrandColors.borderSubtle, width: 1.0)),
+                border: Border(
+                  top: BorderSide(color: BrandColors.borderSubtle, width: 1.0),
+                ),
               ),
               child: SafeArea(
                 top: false,

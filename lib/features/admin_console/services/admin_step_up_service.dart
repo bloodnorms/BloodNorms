@@ -26,12 +26,16 @@ class AdminStepUpSecurityService {
     }
 
     try {
-      final res = await client.rpc('verify_step_up_code',
-          params: {'p_code': cleanCode});
+      final res = await client.rpc(
+        'verify_step_up_code',
+        params: {'p_code': cleanCode},
+      );
       if (res is Map && res['ok'] == true) {
         final prefs = await SharedPreferences.getInstance();
         await prefs.setInt(
-            'last_step_up_timestamp', DateTime.now().millisecondsSinceEpoch);
+          'last_step_up_timestamp',
+          DateTime.now().millisecondsSinceEpoch,
+        );
         return true;
       }
     } catch (e) {
@@ -46,8 +50,9 @@ class AdminStepUpSecurityService {
       final prefs = await SharedPreferences.getInstance();
       final lastTs = prefs.getInt('last_step_up_timestamp');
       if (lastTs != null) {
-        final diff = DateTime.now()
-            .difference(DateTime.fromMillisecondsSinceEpoch(lastTs));
+        final diff = DateTime.now().difference(
+          DateTime.fromMillisecondsSinceEpoch(lastTs),
+        );
         return diff.inMinutes < 5;
       }
     } catch (_) {}
@@ -83,9 +88,10 @@ class AdminStepUpSecurityService {
     }
 
     try {
-      await client.from('admin_sessions').update({
-        'revoked_at': DateTime.now().toIso8601String(),
-      }).eq('id', sessionId);
+      await client
+          .from('admin_sessions')
+          .update({'revoked_at': DateTime.now().toIso8601String()})
+          .eq('id', sessionId);
       return true;
     } catch (e) {
       debugPrint('revokeAdminSession error: $e');
@@ -100,7 +106,7 @@ class AdminStepUpSecurityService {
     if (reason.trim().length < 10) {
       return {
         'ok': false,
-        'reason': 'Reason must be at least 10 characters long'
+        'reason': 'Reason must be at least 10 characters long',
       };
     }
 
@@ -109,7 +115,7 @@ class AdminStepUpSecurityService {
     if (!SupabaseService().isInitialized || client == null || userId == null) {
       return {
         'ok': false,
-        'reason': 'Authenticated Supabase admin session required.'
+        'reason': 'Authenticated Supabase admin session required.',
       };
     }
 
@@ -118,8 +124,9 @@ class AdminStepUpSecurityService {
       'user_id': userId,
       'reason': reason.trim(),
       'granted_at': DateTime.now().toIso8601String(),
-      'expires_at':
-          DateTime.now().add(const Duration(hours: 2)).toIso8601String(),
+      'expires_at': DateTime.now()
+          .add(const Duration(hours: 2))
+          .toIso8601String(),
     };
 
     try {
@@ -127,7 +134,10 @@ class AdminStepUpSecurityService {
       return {'ok': true, 'expires_in_hours': 2};
     } catch (e) {
       debugPrint('requestBreakGlassElevation error: $e');
-      return {'ok': false, 'reason': 'Unable to grant elevation: $e'};
+      return {
+        'ok': false,
+        'reason': 'Unable to grant elevation. Please retry or sign in again.',
+      };
     }
   }
 }

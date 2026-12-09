@@ -3,8 +3,8 @@
 // DPDP Act 2023 compliance dialogs (Data Export and Right to Erasure / Deletion)
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'dart:convert';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -12,6 +12,7 @@ import '../../../shared/services/supabase_service.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
 import '../../../shared/widgets/app_pill_button.dart';
+import '../../../shared/widgets/rapido_motion.dart';
 import '../services/donor_auth_service.dart';
 
 Future<void> showDonorExportDialog(
@@ -43,75 +44,65 @@ Future<void> showDonorExportDialog(
   final prettyJson = const JsonEncoder.withIndent('  ').convert(exportPayload);
   if (!context.mounted) return;
 
-  showDialog(
+  showIosBottomSheet(
     context: context,
-    builder: (ctx) => AlertDialog(
-      backgroundColor: BrandColors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(BrandColors.radiusDialog),
-        side: const BorderSide(color: BrandColors.borderSubtle, width: 1.0),
-      ),
-      title: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: BrandColors.primaryTint,
-              borderRadius: BorderRadius.circular(BrandColors.radiusSmall),
-            ),
-            child: const Icon(CupertinoIcons.doc_text_fill, color: BrandColors.primaryAction, size: 22),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              'Personal Data Export (JSON)',
-              style: BrandTypography.title3(color: BrandColors.textPrimary),
-            ),
-          ),
-        ],
-      ),
-      content: SizedBox(
-        width: 420,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+    builder: (ctx) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
           children: [
-            Text(
-              'Your personal donor records for $donorName prepared from Supabase under DPDP Act 2023:',
-              style: BrandTypography.caption(color: BrandColors.textSecondary),
+            const RapidoIconBadge(
+              icon: Iconsax.document_text5,
+              iconColor: BrandColors.primaryAction,
+              bgColor: BrandColors.primaryTint,
+              size: 40,
+              iconSize: 20,
+              radius: 12,
             ),
-            const SizedBox(height: 10),
-            Container(
-              constraints: const BoxConstraints(maxHeight: 190),
-              width: double.infinity,
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: BrandColors.surfaceSoft,
-                borderRadius: BorderRadius.circular(BrandColors.radiusSmall),
-                border: Border.all(color: BrandColors.borderSubtle),
-              ),
-              child: SingleChildScrollView(
-                child: SelectableText(
-                  prettyJson,
-                  style: const TextStyle(
-                    fontFamily: 'monospace',
-                    fontSize: 11,
-                    color: BrandColors.textPrimary,
-                  ),
-                ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Personal Data Export (JSON)',
+                style: BrandTypography.title2(color: BrandColors.brandInk),
               ),
             ),
           ],
         ),
-      ),
-      actions: [
+        const SizedBox(height: 12),
+        Text(
+          'Your personal donor records for $donorName prepared from Supabase under DPDP Act 2023:',
+          style: BrandTypography.caption(color: BrandColors.textSecondary),
+        ),
+        const SizedBox(height: 12),
+        Container(
+          constraints: const BoxConstraints(maxHeight: 200),
+          width: double.infinity,
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: BrandColors.surfaceSoft,
+            borderRadius: BorderRadius.circular(BrandColors.radiusSmall),
+            border: Border.all(color: BrandColors.borderSubtle),
+          ),
+          child: SingleChildScrollView(
+            child: SelectableText(
+              prettyJson,
+              style: const TextStyle(
+                fontFamily: 'monospace',
+                fontSize: 11,
+                color: BrandColors.brandInk,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 18),
         Row(
           children: [
             Expanded(
               child: AppPillButton(
                 text: 'Copy JSON',
-                height: 44,
-                icon: CupertinoIcons.doc_on_clipboard,
+                height: 48,
+                icon: Iconsax.clipboard_text,
                 variant: AppPillButtonVariant.tonal,
                 onPressed: () async {
                   await Clipboard.setData(ClipboardData(text: prettyJson));
@@ -119,7 +110,9 @@ Future<void> showDonorExportDialog(
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
-                        content: Text('Personal DPDP JSON copied to clipboard.'),
+                        content: Text(
+                          'Personal DPDP JSON copied to clipboard.',
+                        ),
                         backgroundColor: BrandColors.statusSuccess,
                       ),
                     );
@@ -131,7 +124,7 @@ Future<void> showDonorExportDialog(
             Expanded(
               child: AppPillButton(
                 text: 'Close',
-                height: 44,
+                height: 48,
                 variant: AppPillButtonVariant.secondary,
                 onPressed: () => Navigator.pop(ctx),
               ),
@@ -145,45 +138,46 @@ Future<void> showDonorExportDialog(
 
 void showDonorConfirmDeleteDialog(BuildContext context, String? donorId) {
   bool isDeleting = false;
-  showDialog(
+  showIosBottomSheet(
     context: context,
     builder: (ctx) => StatefulBuilder(
-      builder: (ctx, setDialogState) => AlertDialog(
-        backgroundColor: BrandColors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(BrandColors.radiusDialog),
-          side: const BorderSide(color: BrandColors.borderSubtle, width: 1.0),
-        ),
-        title: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: BrandColors.primaryTint,
-                borderRadius: BorderRadius.circular(BrandColors.radiusSmall),
+      builder: (ctx, setDialogState) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const RapidoIconBadge(
+                icon: Iconsax.trash5,
+                iconColor: BrandColors.primaryAction,
+                bgColor: BrandColors.primaryTint,
+                size: 40,
+                iconSize: 20,
+                radius: 12,
               ),
-              child: const Icon(CupertinoIcons.trash_fill, color: BrandColors.primaryAction, size: 22),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                'Delete Account?',
-                style: BrandTypography.title3(color: BrandColors.primaryAction),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Delete Account?',
+                  style: BrandTypography.title2(
+                    color: BrandColors.primaryAction,
+                  ),
+                ),
               ),
-            ),
-          ],
-        ),
-        content: Text(
-          'This will permanently erase your donor account from BloodNorms, remove your phone number, and stop all emergency alerts.',
-          style: BrandTypography.body(color: BrandColors.textSecondary),
-        ),
-        actions: [
+            ],
+          ),
+          const SizedBox(height: 14),
+          Text(
+            'This will permanently erase your donor account from BloodNorms, remove your phone number, and stop all emergency alerts.',
+            style: BrandTypography.body(color: BrandColors.textSecondary),
+          ),
+          const SizedBox(height: 22),
           Row(
             children: [
               Expanded(
                 child: AppPillButton(
                   text: 'Cancel',
-                  height: 44,
+                  height: 48,
                   variant: AppPillButtonVariant.secondary,
                   onPressed: isDeleting ? null : () => Navigator.pop(ctx),
                 ),
@@ -192,7 +186,7 @@ void showDonorConfirmDeleteDialog(BuildContext context, String? donorId) {
               Expanded(
                 child: AppPillButton(
                   text: 'Delete',
-                  height: 44,
+                  height: 48,
                   isLoading: isDeleting,
                   variant: AppPillButtonVariant.destructive,
                   onPressed: isDeleting
@@ -201,7 +195,9 @@ void showDonorConfirmDeleteDialog(BuildContext context, String? donorId) {
                           setDialogState(() => isDeleting = true);
                           bool deleted = true;
                           if (donorId != null && donorId.isNotEmpty) {
-                            deleted = await SupabaseService().deleteDonor(donorId);
+                            deleted = await SupabaseService().deleteDonor(
+                              donorId,
+                            );
                           }
                           if (!deleted) {
                             if (ctx.mounted) {
@@ -210,7 +206,9 @@ void showDonorConfirmDeleteDialog(BuildContext context, String? donorId) {
                             if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(
-                                  content: Text('Unable to erase donor record right now. Please try again.'),
+                                  content: Text(
+                                    'Unable to erase donor record right now. Please try again.',
+                                  ),
                                   backgroundColor: BrandColors.statusError,
                                 ),
                               );
@@ -223,7 +221,9 @@ void showDonorConfirmDeleteDialog(BuildContext context, String? donorId) {
                           if (context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
-                                content: Text('Donor account permanently deleted from BloodNorms.'),
+                                content: Text(
+                                  'Donor account permanently deleted from BloodNorms.',
+                                ),
                                 backgroundColor: BrandColors.primaryAction,
                               ),
                             );

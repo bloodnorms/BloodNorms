@@ -6,6 +6,7 @@
 // 3. Save to Supabase & auto-dispatch updated summary card back to WhatsApp
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -79,9 +80,13 @@ class _DonorEditVerifiedScreenState extends State<DonorEditVerifiedScreen> {
 
   Future<void> _sendOtp() async {
     final digits = _phoneCtrl.text.replaceAll(RegExp(r'\D'), '');
-    final tail10 = digits.length >= 10 ? digits.substring(digits.length - 10) : digits;
+    final tail10 = digits.length >= 10
+        ? digits.substring(digits.length - 10)
+        : digits;
     if (!RegExp(r'^[6-9]\d{9}$').hasMatch(tail10)) {
-      setState(() => _errorMsg = 'Please enter a valid 10-digit Indian mobile number.');
+      setState(
+        () => _errorMsg = 'Please enter a valid 10-digit Indian mobile number.',
+      );
       return;
     }
 
@@ -104,17 +109,23 @@ class _DonorEditVerifiedScreenState extends State<DonorEditVerifiedScreen> {
     setState(() {
       _busy = false;
       _stage = _EditPortalStage.enterOtp;
-      _maskedPhone = res.data['maskedPhone']?.toString() ?? '+91••••${tail10.substring(6)}';
+      _maskedPhone =
+          res.data['maskedPhone']?.toString() ??
+          '+91••••${tail10.substring(6)}';
       _infoMsg = 'A 6-digit OTP was sent to your WhatsApp ($_maskedPhone).';
     });
   }
 
   Future<void> _verifyOtp() async {
     final digits = _phoneCtrl.text.replaceAll(RegExp(r'\D'), '');
-    final tail10 = digits.length >= 10 ? digits.substring(digits.length - 10) : digits;
+    final tail10 = digits.length >= 10
+        ? digits.substring(digits.length - 10)
+        : digits;
     final otp = _otpCtrl.text.trim();
     if (!RegExp(r'^\d{6}$').hasMatch(otp)) {
-      setState(() => _errorMsg = 'Enter the exact 6-digit OTP sent to your WhatsApp.');
+      setState(
+        () => _errorMsg = 'Enter the exact 6-digit OTP sent to your WhatsApp.',
+      );
       return;
     }
 
@@ -179,7 +190,10 @@ class _DonorEditVerifiedScreenState extends State<DonorEditVerifiedScreen> {
     }
     final email = _emailCtrl.text.trim();
     if (email.isNotEmpty && !DonorAuthService.emailRegex.hasMatch(email)) {
-      setState(() => _errorMsg = 'Please enter a valid email address or leave it blank.');
+      setState(
+        () =>
+            _errorMsg = 'Please enter a valid email address or leave it blank.',
+      );
       return;
     }
     final token = _editToken;
@@ -227,7 +241,8 @@ class _DonorEditVerifiedScreenState extends State<DonorEditVerifiedScreen> {
       return;
     }
 
-    final savedDonor = (res.data['donor'] as Map?)?.cast<String, dynamic>() ?? {};
+    final savedDonor =
+        (res.data['donor'] as Map?)?.cast<String, dynamic>() ?? {};
     _populateFormFromDonor(savedDonor);
 
     // Sync verified session & local preferences so /donor Dashboard shows updated details immediately
@@ -250,7 +265,8 @@ class _DonorEditVerifiedScreenState extends State<DonorEditVerifiedScreen> {
       }
     }
 
-    final changed = (res.data['changedFields'] as List?)
+    final changed =
+        (res.data['changedFields'] as List?)
             ?.map((e) => e.toString())
             .toList() ??
         const <String>[];
@@ -283,7 +299,7 @@ class _DonorEditVerifiedScreenState extends State<DonorEditVerifiedScreen> {
                     bgColor: BrandColors.statusErrorTint,
                     borderColor: BrandColors.statusError,
                     textColor: BrandColors.statusError,
-                    icon: CupertinoIcons.exclamationmark_circle_fill,
+                    icon: Iconsax.danger,
                     message: _errorMsg!,
                   ),
                   const SizedBox(height: 16),
@@ -293,7 +309,7 @@ class _DonorEditVerifiedScreenState extends State<DonorEditVerifiedScreen> {
                     bgColor: BrandColors.accentTint,
                     borderColor: BrandColors.accent,
                     textColor: BrandColors.primaryAction,
-                    icon: CupertinoIcons.checkmark_shield_fill,
+                    icon: Iconsax.shield_tick5,
                     message: _infoMsg!,
                   ),
                   const SizedBox(height: 16),
@@ -301,7 +317,8 @@ class _DonorEditVerifiedScreenState extends State<DonorEditVerifiedScreen> {
                 if (_stage == _EditPortalStage.enterPhone) _buildPhoneStep(),
                 if (_stage == _EditPortalStage.enterOtp) _buildOtpStep(),
                 if (_stage == _EditPortalStage.editForm) _buildEditForm(),
-                if (_stage == _EditPortalStage.savedSuccess) _buildSuccessCard(),
+                if (_stage == _EditPortalStage.savedSuccess)
+                  _buildSuccessCard(),
               ],
             ),
           ),
@@ -326,26 +343,35 @@ class _DonorEditVerifiedScreenState extends State<DonorEditVerifiedScreen> {
           const SizedBox(height: 8),
           const Text(
             'Enter the mobile number registered in BloodNorms. We will send a 6-digit OTP to your WhatsApp so only you can edit your details.',
-            style: TextStyle(fontSize: 14, color: BrandColors.textSecondary, height: 1.45),
+            style: TextStyle(
+              fontSize: 14,
+              color: BrandColors.textSecondary,
+              height: 1.45,
+            ),
           ),
           const SizedBox(height: 18),
           TextField(
             controller: _phoneCtrl,
             keyboardType: TextInputType.phone,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(12)],
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(12),
+            ],
             decoration: InputDecoration(
               labelText: 'Mobile Number',
               hintText: '10-digit mobile (e.g. 9876543210)',
               prefixText: '+91 ',
               filled: true,
               fillColor: BrandColors.surfaceSoft,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
             ),
           ),
           const SizedBox(height: 20),
           AppPillButton(
             label: 'Send WhatsApp OTP',
-            icon: CupertinoIcons.lock,
+            icon: Iconsax.lock_1,
             isFullWidth: true,
             isLoading: _busy,
             onPressed: _busy ? null : _sendOtp,
@@ -371,25 +397,33 @@ class _DonorEditVerifiedScreenState extends State<DonorEditVerifiedScreen> {
           const SizedBox(height: 8),
           Text(
             'Enter the 6-digit code sent to WhatsApp (${_maskedPhone ?? ''}).',
-            style: const TextStyle(fontSize: 14, color: BrandColors.textSecondary),
+            style: const TextStyle(
+              fontSize: 14,
+              color: BrandColors.textSecondary,
+            ),
           ),
           const SizedBox(height: 18),
           TextField(
             controller: _otpCtrl,
             keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(6),
+            ],
             decoration: InputDecoration(
               labelText: '6-Digit Verification OTP',
               hintText: 'Enter 6 digits',
               filled: true,
               fillColor: BrandColors.surfaceSoft,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
             ),
           ),
           const SizedBox(height: 20),
           AppPillButton(
             label: 'Verify & Load My Details',
-            icon: CupertinoIcons.checkmark_circle,
+            icon: Iconsax.tick_circle,
             isFullWidth: true,
             isLoading: _busy,
             onPressed: _busy ? null : _verifyOtp,
@@ -402,11 +436,11 @@ class _DonorEditVerifiedScreenState extends State<DonorEditVerifiedScreen> {
                 onPressed: _busy
                     ? null
                     : () => setState(() {
-                          _stage = _EditPortalStage.enterPhone;
-                          _otpCtrl.clear();
-                          _errorMsg = null;
-                          _infoMsg = null;
-                        }),
+                        _stage = _EditPortalStage.enterPhone;
+                        _otpCtrl.clear();
+                        _errorMsg = null;
+                        _infoMsg = null;
+                      }),
                 child: const Text('Change Number'),
               ),
               TextButton(
@@ -427,7 +461,11 @@ class _DonorEditVerifiedScreenState extends State<DonorEditVerifiedScreen> {
         children: [
           Row(
             children: [
-              const Icon(CupertinoIcons.checkmark_seal_fill, color: BrandColors.statusSuccess, size: 20),
+              const Icon(
+                Iconsax.verify5,
+                color: BrandColors.statusSuccess,
+                size: 20,
+              ),
               const SizedBox(width: 8),
               Text(
                 'Verified: ${_maskedPhone ?? ''}',
@@ -447,13 +485,19 @@ class _DonorEditVerifiedScreenState extends State<DonorEditVerifiedScreen> {
               labelText: 'Full Name',
               filled: true,
               fillColor: BrandColors.surfaceSoft,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
             ),
           ),
           const SizedBox(height: 18),
           const Text(
             'Blood Group',
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: BrandColors.textPrimary),
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: BrandColors.textPrimary,
+            ),
           ),
           const SizedBox(height: 8),
           Wrap(
@@ -472,7 +516,11 @@ class _DonorEditVerifiedScreenState extends State<DonorEditVerifiedScreen> {
           const SizedBox(height: 18),
           const Text(
             'Gender',
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: BrandColors.textPrimary),
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: BrandColors.textPrimary,
+            ),
           ),
           const SizedBox(height: 8),
           Wrap(
@@ -497,12 +545,17 @@ class _DonorEditVerifiedScreenState extends State<DonorEditVerifiedScreen> {
                 child: TextField(
                   controller: _ageCtrl,
                   keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(2)],
+                  inputFormatters: [
+                    FilteringTextInputFormatter.digitsOnly,
+                    LengthLimitingTextInputFormatter(2),
+                  ],
                   decoration: InputDecoration(
                     labelText: 'Age (18–65)',
                     filled: true,
                     fillColor: BrandColors.surfaceSoft,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
                 ),
               ),
@@ -510,12 +563,16 @@ class _DonorEditVerifiedScreenState extends State<DonorEditVerifiedScreen> {
               Expanded(
                 child: TextField(
                   controller: _weightCtrl,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   decoration: InputDecoration(
                     labelText: 'Weight (kg ≥ 45)',
                     filled: true,
                     fillColor: BrandColors.surfaceSoft,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
                 ),
               ),
@@ -529,7 +586,9 @@ class _DonorEditVerifiedScreenState extends State<DonorEditVerifiedScreen> {
               labelText: 'Email (Optional)',
               filled: true,
               fillColor: BrandColors.surfaceSoft,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
             ),
           ),
           const SizedBox(height: 16),
@@ -542,7 +601,9 @@ class _DonorEditVerifiedScreenState extends State<DonorEditVerifiedScreen> {
                     labelText: 'Area / Locality',
                     filled: true,
                     fillColor: BrandColors.surfaceSoft,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
                 ),
               ),
@@ -554,7 +615,9 @@ class _DonorEditVerifiedScreenState extends State<DonorEditVerifiedScreen> {
                     labelText: 'City / District',
                     filled: true,
                     fillColor: BrandColors.surfaceSoft,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
                 ),
               ),
@@ -563,7 +626,11 @@ class _DonorEditVerifiedScreenState extends State<DonorEditVerifiedScreen> {
           const SizedBox(height: 18),
           const Text(
             'Maximum Travel Radius',
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: BrandColors.textPrimary),
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: BrandColors.textPrimary,
+            ),
           ),
           const SizedBox(height: 8),
           Wrap(
@@ -583,21 +650,27 @@ class _DonorEditVerifiedScreenState extends State<DonorEditVerifiedScreen> {
           SwitchListTile.adaptive(
             contentPadding: EdgeInsets.zero,
             title: const Text('Willing to Donate Platelets'),
-            subtitle: const Text('Help critical dengue & cancer patients nearby'),
+            subtitle: const Text(
+              'Help critical dengue & cancer patients nearby',
+            ),
             value: _plateletsOk,
             onChanged: (v) => setState(() => _plateletsOk = v),
           ),
           SwitchListTile.adaptive(
             contentPadding: EdgeInsets.zero,
             title: const Text('Active for Emergency Alerts'),
-            subtitle: Text(_alertsActive ? 'Receiving WhatsApp & Call alerts' : 'Paused (Away)'),
+            subtitle: Text(
+              _alertsActive
+                  ? 'Receiving WhatsApp & Call alerts'
+                  : 'Paused (Away)',
+            ),
             value: _alertsActive,
             onChanged: (v) => setState(() => _alertsActive = v),
           ),
           const SizedBox(height: 20),
           AppPillButton(
             label: 'Save Changes & Sync to WhatsApp',
-            icon: CupertinoIcons.arrow_down_doc_fill,
+            icon: Iconsax.document_download,
             isFullWidth: true,
             isLoading: _busy,
             onPressed: _busy ? null : _saveProfile,
@@ -608,9 +681,10 @@ class _DonorEditVerifiedScreenState extends State<DonorEditVerifiedScreen> {
   }
 
   Widget _buildSuccessCard() {
-    final locSummary = [_areaCtrl.text.trim(), _cityCtrl.text.trim()]
-        .where((s) => s.isNotEmpty)
-        .join(', ');
+    final locSummary = [
+      _areaCtrl.text.trim(),
+      _cityCtrl.text.trim(),
+    ].where((s) => s.isNotEmpty).join(', ');
     return _SectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -619,7 +693,7 @@ class _DonorEditVerifiedScreenState extends State<DonorEditVerifiedScreen> {
             bgColor: BrandColors.statusSuccessTint,
             borderColor: BrandColors.statusSuccess,
             textColor: BrandColors.statusSuccess,
-            icon: CupertinoIcons.checkmark_circle_fill,
+            icon: Iconsax.tick_circle,
             message: _whatsappNotified
                 ? 'Saved! Your updated profile card has been sent to your WhatsApp.'
                 : 'Your updated profile has been saved in BloodNorms!',
@@ -637,13 +711,26 @@ class _DonorEditVerifiedScreenState extends State<DonorEditVerifiedScreen> {
             const SizedBox(height: 12),
           ],
           _DetailRow('Full Name', _nameCtrl.text.trim()),
-          _DetailRow('Blood Group', '$_bloodGroup${_plateletsOk ? ' (+ Platelets)' : ''}'),
-          _DetailRow('Gender', '${_gender[0].toUpperCase()}${_gender.substring(1)}'),
-          _DetailRow('Age / Weight', '${_ageCtrl.text.trim()} yrs · ${_weightCtrl.text.trim()} kg'),
-          if (_emailCtrl.text.trim().isNotEmpty) _DetailRow('Email', _emailCtrl.text.trim()),
+          _DetailRow(
+            'Blood Group',
+            '$_bloodGroup${_plateletsOk ? ' (+ Platelets)' : ''}',
+          ),
+          _DetailRow(
+            'Gender',
+            '${_gender[0].toUpperCase()}${_gender.substring(1)}',
+          ),
+          _DetailRow(
+            'Age / Weight',
+            '${_ageCtrl.text.trim()} yrs · ${_weightCtrl.text.trim()} kg',
+          ),
+          if (_emailCtrl.text.trim().isNotEmpty)
+            _DetailRow('Email', _emailCtrl.text.trim()),
           _DetailRow('Location', locSummary.isNotEmpty ? locSummary : 'India'),
           _DetailRow('Travel Radius', '$_travelRadiusKm KM'),
-          _DetailRow('Alert Status', _alertsActive ? 'Active' : 'Paused / Away'),
+          _DetailRow(
+            'Alert Status',
+            _alertsActive ? 'Active' : 'Paused / Away',
+          ),
           const SizedBox(height: 20),
           AppPillButton(
             label: 'Edit Again',
@@ -654,7 +741,7 @@ class _DonorEditVerifiedScreenState extends State<DonorEditVerifiedScreen> {
           const SizedBox(height: 10),
           AppPillButton(
             label: 'Open Donor Dashboard',
-            icon: CupertinoIcons.square_grid_2x2,
+            icon: Iconsax.category,
             isFullWidth: true,
             onPressed: () => context.go('/donor'),
           ),
@@ -714,7 +801,11 @@ class _BannerCard extends StatelessWidget {
           Expanded(
             child: Text(
               message,
-              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: textColor),
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w500,
+                color: textColor,
+              ),
             ),
           ),
         ],
@@ -738,7 +829,10 @@ class _DetailRow extends StatelessWidget {
             width: 120,
             child: Text(
               label,
-              style: const TextStyle(fontSize: 13, color: BrandColors.textSecondary),
+              style: const TextStyle(
+                fontSize: 13,
+                color: BrandColors.textSecondary,
+              ),
             ),
           ),
           Expanded(

@@ -12,30 +12,35 @@ class WhatsAppConfigResolver {
     String? runtimeToken,
     String? runtimeWabaId,
   }) {
-    final phoneId = runtimePhoneId ??
+    final phoneId =
+        runtimePhoneId ??
         (dotenv.isInitialized
             ? dotenv.env['WHATSAPP_PHONE_NUMBER_ID']?.trim()
             : null) ??
         '';
 
-    final token = runtimeToken ??
+    final token =
+        runtimeToken ??
         (dotenv.isInitialized
             ? dotenv.env['WHATSAPP_ACCESS_TOKEN']?.trim()
             : null) ??
         '';
 
-    final wabaId = runtimeWabaId ??
+    final wabaId =
+        runtimeWabaId ??
         (dotenv.isInitialized
             ? dotenv.env['WHATSAPP_BUSINESS_ACCOUNT_ID']?.trim()
             : null) ??
         '';
 
-    final verify = (dotenv.isInitialized
+    final verify =
+        (dotenv.isInitialized
             ? dotenv.env['WHATSAPP_WEBHOOK_VERIFY_TOKEN']?.trim()
             : null) ??
         '';
 
-    final isLikelyMobile = phoneId.isNotEmpty &&
+    final isLikelyMobile =
+        phoneId.isNotEmpty &&
         (phoneId.length == 10 && RegExp(r'^[6-9]\d{9}$').hasMatch(phoneId));
 
     String masked = 'Not Set';
@@ -60,7 +65,8 @@ class WhatsAppConfigResolver {
   }
 
   static WhatsAppDispatchResult? checkConfiguration(
-      WhatsAppConfigSummary config) {
+    WhatsAppConfigSummary config,
+  ) {
     if (!config.isConfigured) {
       return WhatsAppDispatchResult(
         success: false,

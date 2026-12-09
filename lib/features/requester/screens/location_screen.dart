@@ -10,6 +10,7 @@ import '../../../shared/constants/app_constants.dart';
 import '../../../shared/i18n/app_localizations.dart';
 import '../../../shared/services/location_service.dart';
 import '../../../shared/theme/brand_colors.dart';
+import '../../../shared/widgets/rapido_motion.dart';
 import '../../../shared/widgets/screen_header.dart';
 import '../providers/request_flow_provider.dart';
 import '../widgets/location_confirm_bottom_bar.dart';
@@ -45,7 +46,10 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
   void initState() {
     super.initState();
     _mapController = MapController();
-    _currentPoint = LatLng(globalRequestFlow.state.lat, globalRequestFlow.state.lng);
+    _currentPoint = LatLng(
+      globalRequestFlow.state.lat,
+      globalRequestFlow.state.lng,
+    );
     _placeLabel = globalRequestFlow.state.placeLabel;
 
     // Auto-detect GPS when opening location picker without an already-pinned spot
@@ -84,11 +88,14 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
         });
         _safeMove(point, 14.0);
 
-        final resolved =
-            await LocationService.reverseGeocode(pos.latitude, pos.longitude);
+        final resolved = await LocationService.reverseGeocode(
+          pos.latitude,
+          pos.longitude,
+        );
         if (mounted) {
           setState(() {
-            _placeLabel = resolved ??
+            _placeLabel =
+                resolved ??
                 'GPS (${pos.latitude.toStringAsFixed(4)}, ${pos.longitude.toStringAsFixed(4)})';
           });
           globalRequestFlow.setLocation(
@@ -152,7 +159,8 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-                'No exact match found for "$clean". Try adding city or pincode.'),
+              'No exact match found for "$clean". Try adding city or pincode.',
+            ),
             duration: const Duration(seconds: 2),
           ),
         );
@@ -161,7 +169,9 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Location search failed. Check connection and try again.'),
+          content: Text(
+            'Location search failed. Check connection and try again.',
+          ),
           duration: Duration(seconds: 2),
         ),
       );
@@ -174,13 +184,15 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
 
     return Scaffold(
       backgroundColor: BrandColors.surfaceSoft,
-      appBar: ScreenHeader(
-        title: loc.t('loc.use'),
-        showBackButton: true,
-      ),
+      appBar: ScreenHeader(title: loc.t('loc.use'), showBackButton: true),
       body: SafeArea(
         child: Column(
           children: [
+            const RapidoStepTracker(
+              currentStep: 3,
+              totalSteps: 5,
+              label: 'Confirm hospital location or area',
+            ),
             LocationSearchHeader(
               searchController: _searchController,
               hintText: 'Search hospital, city, area, or 6-digit pincode',
@@ -199,11 +211,14 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
                     _currentPoint = point;
                     _placeLabel = 'Resolving OpenStreetMap address...';
                   });
-                  final resolved =
-                      await LocationService.reverseGeocode(point.latitude, point.longitude);
+                  final resolved = await LocationService.reverseGeocode(
+                    point.latitude,
+                    point.longitude,
+                  );
                   if (mounted) {
                     setState(() {
-                      _placeLabel = resolved ??
+                      _placeLabel =
+                          resolved ??
                           'Pinned: ${point.latitude.toStringAsFixed(4)}, ${point.longitude.toStringAsFixed(4)}';
                     });
                     globalRequestFlow.setLocation(

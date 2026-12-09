@@ -33,13 +33,19 @@ class DonorProfileBadgesSection extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('Milestones & Honors', style: BrandTypography.title3(color: BrandColors.textPrimary)),
+            Text(
+              'Milestones & Honors',
+              style: BrandTypography.title3(color: BrandColors.textPrimary),
+            ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
                 color: BrandColors.statusErrorTint,
                 borderRadius: BorderRadius.circular(BrandColors.radiusPill),
-                border: Border.all(color: BrandColors.statusError.withValues(alpha: 0.3), width: 1.0),
+                border: Border.all(
+                  color: BrandColors.statusError.withValues(alpha: 0.3),
+                  width: 1.0,
+                ),
               ),
               child: Text(
                 '$donationsCount DONATIONS',
@@ -66,12 +72,16 @@ class DonorProfileBadgesSection extends StatelessWidget {
             border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
           ),
           child: Column(
-            children: badges.map((badge) => DonorBadgeTile(
-              badge: badge,
-              donorName: donorName,
-              bloodGroup: bloodGroup,
-              donorId: donorId,
-            )).toList(),
+            children: badges
+                .map(
+                  (badge) => DonorBadgeTile(
+                    badge: badge,
+                    donorName: donorName,
+                    bloodGroup: bloodGroup,
+                    donorId: donorId,
+                  ),
+                )
+                .toList(),
           ),
         ),
       ],

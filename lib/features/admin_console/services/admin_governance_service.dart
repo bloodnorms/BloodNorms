@@ -33,13 +33,16 @@ class AdminGovernanceService {
     }
 
     try {
-      final res = await client.rpc('submit_approval_request', params: {
-        'p_action_type': actionType,
-        'p_target_entity': targetEntity,
-        'p_target_id': targetId,
-        'p_diff_payload': diffPayload,
-        'p_reason': reason,
-      });
+      final res = await client.rpc(
+        'submit_approval_request',
+        params: {
+          'p_action_type': actionType,
+          'p_target_entity': targetEntity,
+          'p_target_id': targetId,
+          'p_diff_payload': diffPayload,
+          'p_reason': reason,
+        },
+      );
       if (res != null) {
         return {
           'ok': true,
@@ -106,11 +109,14 @@ class AdminGovernanceService {
     }
 
     try {
-      final res = await client.rpc('decide_approval_request', params: {
-        'p_request_id': requestId,
-        'p_decision': decision,
-        'p_note': note,
-      });
+      final res = await client.rpc(
+        'decide_approval_request',
+        params: {
+          'p_request_id': requestId,
+          'p_decision': decision,
+          'p_note': note,
+        },
+      );
       if (res is Map) {
         return Map<String, dynamic>.from(res);
       }
@@ -144,6 +150,5 @@ class AdminGovernanceService {
   /// Request temporary Break-Glass elevation (max 2 hours, mandatory reason)
   Future<Map<String, dynamic>> requestBreakGlassElevation({
     required String reason,
-  }) =>
-      AdminStepUpSecurityService().requestBreakGlassElevation(reason: reason);
+  }) => AdminStepUpSecurityService().requestBreakGlassElevation(reason: reason);
 }

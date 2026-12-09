@@ -3,6 +3,7 @@
 // Modern Minimal Master Platform Killswitch & Emergency Circuit Breaker Desk
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -52,7 +53,7 @@ class KillswitchSettingsView extends StatelessWidget {
                   Row(
                     children: [
                       Icon(
-                        CupertinoIcons.power,
+                        Iconsax.logout,
                         color: killSwitchActive
                             ? BrandColors.statusError
                             : BrandColors.textPrimary,

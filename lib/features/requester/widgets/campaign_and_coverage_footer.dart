@@ -3,6 +3,7 @@
 // Voluntary Blood Donation Campaign Banner & Pan-India Coverage Footer
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -40,7 +41,7 @@ class _CampaignAndCoverageFooterState extends State<CampaignAndCoverageFooter> {
 
   static const List<_CampaignSlide> _slides = [
     _CampaignSlide(
-      icon: CupertinoIcons.heart_fill,
+      icon: Iconsax.heart5,
       bgColor: BrandColors.primaryTint,
       borderColor: BrandColors.primaryBorderTint,
       iconColor: BrandColors.primaryAction,
@@ -48,20 +49,22 @@ class _CampaignAndCoverageFooterState extends State<CampaignAndCoverageFooter> {
       subtitle: 'One drop of humanity. Give blood voluntarily, save lives.',
     ),
     _CampaignSlide(
-      icon: CupertinoIcons.shield_lefthalf_fill,
+      icon: Iconsax.shield_tick5,
       bgColor: BrandColors.accentTint,
       borderColor: Color(0x33007AFF),
       iconColor: BrandColors.accent,
       title: 'Privacy-First Masked Matching',
-      subtitle: 'Phones stay masked until a volunteer explicitly accepts your alert.',
+      subtitle:
+          'Phones stay masked until a volunteer explicitly accepts your alert.',
     ),
     _CampaignSlide(
-      icon: CupertinoIcons.waveform_path_ecg,
+      icon: Iconsax.activity5,
       bgColor: BrandColors.statusSuccessTint,
       borderColor: Color(0x3334C759),
       iconColor: BrandColors.statusSuccess,
       title: 'Blood Banks + Verified Donors',
-      subtitle: 'Check nearby public & partner blood banks first, then alert donors.',
+      subtitle:
+          'Check nearby public & partner blood banks first, then alert donors.',
     ),
   ];
 
@@ -76,7 +79,7 @@ class _CampaignAndCoverageFooterState extends State<CampaignAndCoverageFooter> {
     return Column(
       children: [
         SizedBox(
-          height: 82,
+          height: 92,
           child: PageView.builder(
             controller: _pageController,
             itemCount: _slides.length,
@@ -101,7 +104,11 @@ class _CampaignAndCoverageFooterState extends State<CampaignAndCoverageFooter> {
                         shape: BoxShape.circle,
                       ),
                       child: Center(
-                        child: Icon(slide.icon, size: 20, color: slide.iconColor),
+                        child: Icon(
+                          slide.icon,
+                          size: 20,
+                          color: slide.iconColor,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 14),
@@ -161,7 +168,7 @@ class _CampaignAndCoverageFooterState extends State<CampaignAndCoverageFooter> {
                 height: 5,
                 decoration: BoxDecoration(
                   color: isActive
-                      ? BrandColors.primaryAction
+                      ? BrandColors.brandInk
                       : BrandColors.borderStrong,
                   borderRadius: BorderRadius.circular(BrandColors.radiusPill),
                 ),
@@ -190,7 +197,7 @@ class _CampaignAndCoverageFooterState extends State<CampaignAndCoverageFooter> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      CupertinoIcons.globe,
+                      Iconsax.global,
                       size: 14,
                       color: BrandColors.primaryAction,
                     ),
@@ -214,7 +221,11 @@ class _CampaignAndCoverageFooterState extends State<CampaignAndCoverageFooter> {
               Text(
                 '#BloodNorms',
                 style: BrandTypography.display(color: BrandColors.textDisabled)
-                    .copyWith(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.8),
+                    .copyWith(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.8,
+                    ),
               ),
               const SizedBox(height: 6),
               const Text(

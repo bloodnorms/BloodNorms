@@ -3,6 +3,7 @@
 // Modal sheet allowing donor to choose active viewing city or all regions
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -29,14 +30,24 @@ void showDonorCampsCitySheet({
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Select Viewing City / Region', style: BrandTypography.title2(color: BrandColors.textPrimary)),
-              IconButton(icon: const Icon(CupertinoIcons.xmark), onPressed: () => Navigator.pop(ctx)),
+              Text(
+                'Select Viewing City / Region',
+                style: BrandTypography.title2(color: BrandColors.textPrimary),
+              ),
+              IconButton(
+                icon: const Icon(Iconsax.close_circle),
+                onPressed: () => Navigator.pop(ctx),
+              ),
             ],
           ),
           const SizedBox(height: 8),
           const Text(
             'View voluntary blood drives in your area or adjacent districts.',
-            style: TextStyle(fontFamily: BrandTypography.fontFamily, fontSize: 12, color: BrandColors.textSecondary),
+            style: TextStyle(
+              fontFamily: BrandTypography.fontFamily,
+              fontSize: 12,
+              color: BrandColors.textSecondary,
+            ),
           ),
           const SizedBox(height: 16),
           Wrap(
@@ -69,4 +80,3 @@ void showDonorCampsCitySheet({
     ),
   );
 }
-

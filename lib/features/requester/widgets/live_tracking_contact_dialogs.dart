@@ -3,44 +3,50 @@
 // Privacy notice and fallback contact dialogs for donor tracking
 // ============================================================================
 
-import 'package:flutter/cupertino.dart';
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
 import '../../../shared/widgets/app_pill_button.dart';
+import '../../../shared/widgets/rapido_motion.dart';
 
 void showDonorPrivacyNotice(BuildContext context, String name) {
-  showDialog(
+  showIosBottomSheet(
     context: context,
-    builder: (ctx) => AlertDialog(
-      backgroundColor: BrandColors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(BrandColors.radiusDialog),
-        side: const BorderSide(color: BrandColors.borderSubtle, width: 1.0),
-      ),
-      title: Row(
-        children: [
-          const Icon(
-            CupertinoIcons.lock_shield_fill,
-            color: BrandColors.primaryDark,
-            size: 24,
-          ),
-          const SizedBox(width: 8),
-          Text(
-            'Contact Details',
-            style: BrandTypography.title3(color: BrandColors.textPrimary),
-          ),
-        ],
-      ),
-      content: Text(
-        '$name has been sent an emergency alert. Their direct phone number will be displayed as soon as they confirm availability.',
-        style: BrandTypography.body(color: BrandColors.textSecondary),
-      ),
-      actions: [
+    builder: (ctx) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            const RapidoIconBadge(
+              icon: Iconsax.security_safe5,
+              iconColor: BrandColors.primaryDark,
+              bgColor: BrandColors.primaryTint,
+              size: 40,
+              iconSize: 20,
+              radius: 12,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Contact Details',
+                style: BrandTypography.title2(color: BrandColors.brandInk),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        Text(
+          '$name has been sent an emergency alert. Their direct phone number will be displayed as soon as they confirm availability.',
+          style: BrandTypography.body(color: BrandColors.textSecondary),
+        ),
+        const SizedBox(height: 22),
         AppPillButton(
           text: 'OK',
           variant: AppPillButtonVariant.primary,
-          height: 44,
+          isFullWidth: true,
+          height: 48,
           onPressed: () => Navigator.pop(ctx),
         ),
       ],
@@ -53,27 +59,42 @@ void showLiveTrackingPhoneFallback(
   String name,
   String phone,
 ) {
-  showDialog(
+  showIosBottomSheet(
     context: context,
-    builder: (ctx) => AlertDialog(
-      backgroundColor: BrandColors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(BrandColors.radiusDialog),
-        side: const BorderSide(color: BrandColors.borderSubtle, width: 1.0),
-      ),
-      title: Text(
-        'Call $name',
-        style: BrandTypography.title3(color: BrandColors.textPrimary),
-      ),
-      content: Text(
-        'Phone: $phone\n(Direct donor connection per emergency protocol)',
-        style: BrandTypography.body(color: BrandColors.textSecondary),
-      ),
-      actions: [
+    builder: (ctx) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            const RapidoIconBadge(
+              icon: Iconsax.call5,
+              iconColor: BrandColors.primaryAction,
+              bgColor: BrandColors.primaryTint,
+              size: 40,
+              iconSize: 20,
+              radius: 12,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Call $name',
+                style: BrandTypography.title2(color: BrandColors.brandInk),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        Text(
+          'Phone: $phone\n(Direct donor connection per emergency protocol)',
+          style: BrandTypography.body(color: BrandColors.textSecondary),
+        ),
+        const SizedBox(height: 22),
         AppPillButton(
           text: 'Close',
           variant: AppPillButtonVariant.primary,
-          height: 44,
+          isFullWidth: true,
+          height: 48,
           onPressed: () => Navigator.pop(ctx),
         ),
       ],

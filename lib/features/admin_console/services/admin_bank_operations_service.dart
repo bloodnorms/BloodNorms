@@ -23,13 +23,12 @@ class AdminBankOperationsService {
     required String bloodGroup,
     required int deltaUnits,
     String component = 'whole_blood',
-  }) =>
-      AdminBankStockService().adjustBankStockQuick(
-        bankId: bankId,
-        bloodGroup: bloodGroup,
-        deltaUnits: deltaUnits,
-        component: component,
-      );
+  }) => AdminBankStockService().adjustBankStockQuick(
+    bankId: bankId,
+    bloodGroup: bloodGroup,
+    deltaUnits: deltaUnits,
+    component: component,
+  );
 
   /// Update Blood Bank Meta
   Future<bool> updateBloodBank({
@@ -89,20 +88,24 @@ class AdminBankOperationsService {
 
     if (isInitialized && client != null) {
       try {
-        final res = await client.from('blood_banks').insert({
-          'name': name,
-          'address': address,
-          'phones': [phone],
-          'is_24x7': is24x7,
-          'trust_score': trustScore,
-          'contact_person': contactPerson,
-          'lat': effectiveLat,
-          'lng': effectiveLng,
-          'bank_type': 'hospital_blood_bank',
-          'hours': is24x7 ? '24 Hours' : '8:00 AM - 8:00 PM',
-          'created_at': DateTime.now().toIso8601String(),
-          'updated_at': DateTime.now().toIso8601String(),
-        }).select().single();
+        final res = await client
+            .from('blood_banks')
+            .insert({
+              'name': name,
+              'address': address,
+              'phones': [phone],
+              'is_24x7': is24x7,
+              'trust_score': trustScore,
+              'contact_person': contactPerson,
+              'lat': effectiveLat,
+              'lng': effectiveLng,
+              'bank_type': 'hospital_blood_bank',
+              'hours': is24x7 ? '24 Hours' : '8:00 AM - 8:00 PM',
+              'created_at': DateTime.now().toIso8601String(),
+              'updated_at': DateTime.now().toIso8601String(),
+            })
+            .select()
+            .single();
 
         final bankId = res['id']?.toString() ?? '';
         final groups = ['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'];
@@ -188,11 +191,10 @@ class AdminBankOperationsService {
     required String bloodGroup,
     required int units,
     String component = 'whole_blood',
-  }) =>
-      AdminBankStockService().setBankStockDirect(
-        bankId: bankId,
-        bloodGroup: bloodGroup,
-        units: units,
-        component: component,
-      );
+  }) => AdminBankStockService().setBankStockDirect(
+    bankId: bankId,
+    bloodGroup: bloodGroup,
+    units: units,
+    component: component,
+  );
 }

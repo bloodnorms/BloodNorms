@@ -3,12 +3,13 @@
 // Clean, minimal radar card component with expanding pulse rings and metric badges
 // ============================================================================
 
-import 'package:flutter/cupertino.dart';
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/material.dart';
 import '../theme/brand_colors.dart';
 import '../theme/brand_typography.dart';
 import 'donor_stat_badge.dart';
 import 'radar_painter.dart';
+import 'rapido_motion.dart';
 
 export 'donor_stat_badge.dart';
 export 'radar_painter.dart';
@@ -31,7 +32,8 @@ class DonorRadarCard extends StatefulWidget {
   State<DonorRadarCard> createState() => _DonorRadarCardState();
 }
 
-class _DonorRadarCardState extends State<DonorRadarCard> with SingleTickerProviderStateMixin {
+class _DonorRadarCardState extends State<DonorRadarCard>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _radarController;
 
   @override
@@ -80,32 +82,50 @@ class _DonorRadarCardState extends State<DonorRadarCard> with SingleTickerProvid
                   },
                 ),
                 // Center Radar Ping Pulse
-                Container(
-                  width: 18,
-                  height: 18,
-                  decoration: BoxDecoration(
-                    color: BrandColors.primaryDark,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 2.0),
-                  ),
+                const RapidoPulseBeacon(
+                  color: BrandColors.primaryAction,
+                  size: 34,
                 ),
                 Positioned(
                   bottom: 8,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: BrandColors.surfaceSoft,
-                      borderRadius: BorderRadius.circular(BrandColors.radiusPill),
-                      border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
                     ),
-                    child: Text(
-                      'SEARCHING ${widget.currentRingKm.toStringAsFixed(1)} KM',
-                      style: const TextStyle(
-                        fontFamily: BrandTypography.fontFamily,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: BrandColors.textPrimary,
+                    decoration: BoxDecoration(
+                      color: BrandColors.background,
+                      borderRadius: BorderRadius.circular(
+                        BrandColors.radiusPill,
                       ),
+                      border: Border.all(
+                        color: BrandColors.borderSubtle,
+                        width: 1.0,
+                      ),
+                      boxShadow: BrandColors.shadowSubtle,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: const BoxDecoration(
+                            color: BrandColors.primaryAction,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          'SEARCHING ${widget.currentRingKm.toStringAsFixed(1)} KM',
+                          style: const TextStyle(
+                            fontFamily: BrandTypography.fontFamily,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: BrandColors.brandInk,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -119,10 +139,10 @@ class _DonorRadarCardState extends State<DonorRadarCard> with SingleTickerProvid
             children: [
               Expanded(
                 child: DuoStatBadge(
-                  icon: CupertinoIcons.person_2,
+                  icon: Iconsax.profile_2user5,
                   label: 'CONTACTED',
                   value: '${widget.contactedCount}',
-                  color: BrandColors.textPrimary,
+                  color: BrandColors.brandInk,
                   bg: BrandColors.surfaceSoft,
                   border: BrandColors.borderSubtle,
                 ),
@@ -130,7 +150,7 @@ class _DonorRadarCardState extends State<DonorRadarCard> with SingleTickerProvid
               const SizedBox(width: 10),
               Expanded(
                 child: DuoStatBadge(
-                  icon: CupertinoIcons.checkmark_circle,
+                  icon: Iconsax.tick_circle5,
                   label: 'AGREED',
                   value: '${widget.acceptedCount}',
                   color: BrandColors.statusSuccess,
@@ -141,7 +161,7 @@ class _DonorRadarCardState extends State<DonorRadarCard> with SingleTickerProvid
               const SizedBox(width: 10),
               Expanded(
                 child: DuoStatBadge(
-                  icon: CupertinoIcons.drop,
+                  icon: Iconsax.drop3,
                   label: 'NEEDED',
                   value: '${widget.needUnits}',
                   color: BrandColors.statusError,

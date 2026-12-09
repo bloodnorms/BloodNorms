@@ -3,6 +3,7 @@
 // Card component displaying past verified blood donations and badge status
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -45,11 +46,18 @@ class DonorHistoryCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(hospital, style: BrandTypography.title3(color: BrandColors.textPrimary)),
+                Text(
+                  hospital,
+                  style: BrandTypography.title3(color: BrandColors.textPrimary),
+                ),
                 const SizedBox(height: 4),
                 Text(
-                  group.toLowerCase().contains('blood') ? '$date • $group' : '$date • $group',
-                  style: BrandTypography.caption(color: BrandColors.textSecondary),
+                  group.toLowerCase().contains('blood')
+                      ? '$date • $group'
+                      : '$date • $group',
+                  style: BrandTypography.caption(
+                    color: BrandColors.textSecondary,
+                  ),
                 ),
               ],
             ),
@@ -92,9 +100,16 @@ class DonorEmptyHistoryCard extends StatelessWidget {
       child: Center(
         child: Column(
           children: [
-            const Icon(CupertinoIcons.clock, size: 36, color: BrandColors.textSecondary),
+            const Icon(
+              Iconsax.clock,
+              size: 36,
+              color: BrandColors.textSecondary,
+            ),
             const SizedBox(height: 8),
-            Text('No Past Donations Yet', style: BrandTypography.title3(color: BrandColors.textPrimary)),
+            Text(
+              'No Past Donations Yet',
+              style: BrandTypography.title3(color: BrandColors.textPrimary),
+            ),
             const SizedBox(height: 4),
             Text(
               'When you complete a donation at a hospital or blood bank, your verified record will appear here.',

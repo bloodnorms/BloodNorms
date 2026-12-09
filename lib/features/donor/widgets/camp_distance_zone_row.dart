@@ -3,6 +3,7 @@
 // Distance indicator, travel zone badge, and directions action button for camp card
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -34,7 +35,7 @@ class CampDistanceZoneRow extends StatelessWidget {
           child: Row(
             children: [
               const Icon(
-                CupertinoIcons.location_fill,
+                Iconsax.location,
                 size: 12,
                 color: BrandColors.textSecondary,
               ),
@@ -55,7 +56,9 @@ class CampDistanceZoneRow extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
           decoration: BoxDecoration(
-            color: inTravelZone ? BrandColors.greenTint : const Color(0xFFFEF3C7),
+            color: inTravelZone
+                ? BrandColors.greenTint
+                : const Color(0xFFFEF3C7),
             borderRadius: BorderRadius.circular(6),
           ),
           child: Text(
@@ -77,7 +80,7 @@ class CampDistanceZoneRow extends StatelessWidget {
             child: Row(
               children: [
                 Icon(
-                  CupertinoIcons.location_fill,
+                  Iconsax.location,
                   size: 14,
                   color: BrandColors.red,
                 ),

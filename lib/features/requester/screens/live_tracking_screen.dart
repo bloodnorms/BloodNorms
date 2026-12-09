@@ -3,6 +3,7 @@
 // Live tracking screen matching pure reference with Map & Accepted Donors
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -99,7 +100,10 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
     }
   }
 
-  Future<void> _geocodeFallbackHospital(String hospitalName, String bloodGroup) async {
+  Future<void> _geocodeFallbackHospital(
+    String hospitalName,
+    String bloodGroup,
+  ) async {
     final clean = hospitalName.trim();
     if (clean.isEmpty ||
         clean == 'Hospital' ||
@@ -114,7 +118,8 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
   }
 
   void _syncMapAndBanksIfNeeded(double lat, double lng, String bloodGroup) {
-    final moved = _lastCenteredLat == null ||
+    final moved =
+        _lastCenteredLat == null ||
         (lat - _lastCenteredLat!).abs() > 0.0005 ||
         (lng - _lastCenteredLng!).abs() > 0.0005;
     if (moved) {
@@ -128,7 +133,8 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
       });
     }
 
-    final shouldReloadBanks = _loadedBanksLat == null ||
+    final shouldReloadBanks =
+        _loadedBanksLat == null ||
         (lat - _loadedBanksLat!).abs() > 0.002 ||
         (lng - _loadedBanksLng!).abs() > 0.002;
     if (shouldReloadBanks) {
@@ -136,7 +142,11 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
     }
   }
 
-  Future<void> _loadNearbyBanks(double lat, double lng, String bloodGroup) async {
+  Future<void> _loadNearbyBanks(
+    double lat,
+    double lng,
+    String bloodGroup,
+  ) async {
     if (_isCentroid(lat, lng)) return;
     _loadedBanksLat = lat;
     _loadedBanksLng = lng;
@@ -177,7 +187,10 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
 
   Future<void> _callDonor(DonorCardModel donor) async {
     final phone = donor.phone?.trim();
-    if (donor.isAccepted && donor.phoneRevealed && phone != null && phone.isNotEmpty) {
+    if (donor.isAccepted &&
+        donor.phoneRevealed &&
+        phone != null &&
+        phone.isNotEmpty) {
       final uri = Uri.parse('tel:${phone.replaceAll(' ', '')}');
       try {
         if (await canLaunchUrl(uri)) {
@@ -185,7 +198,8 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
           return;
         }
       } catch (_) {}
-      if (mounted) showLiveTrackingPhoneFallback(context, donor.firstName, phone);
+      if (mounted)
+        showLiveTrackingPhoneFallback(context, donor.firstName, phone);
     } else {
       showDonorPrivacyNotice(context, donor.firstName);
     }
@@ -200,7 +214,10 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(result['error']?.toString() ?? 'Invalid or expired donor pass code.'),
+          content: Text(
+            result['error']?.toString() ??
+                'Invalid or expired donor pass code.',
+          ),
           backgroundColor: BrandColors.statusError,
         ),
       );
@@ -220,7 +237,9 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Could not update request outcome. Check your connection and try again.'),
+          content: Text(
+            'Could not update request outcome. Check your connection and try again.',
+          ),
           backgroundColor: BrandColors.statusError,
         ),
       );
@@ -246,7 +265,9 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Failed to cancel request. Check your connection and try again.'),
+          content: Text(
+            'Failed to cancel request. Check your connection and try again.',
+          ),
           backgroundColor: BrandColors.statusError,
         ),
       );
@@ -285,7 +306,11 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
           ),
           IconButton(
             onPressed: () => context.go('/'),
-            icon: const Icon(CupertinoIcons.xmark, size: 20, color: BrandColors.textSecondary),
+            icon: const Icon(
+              Iconsax.close_circle,
+              size: 20,
+              color: BrandColors.textSecondary,
+            ),
           ),
         ],
       ),
@@ -308,7 +333,8 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
           padding: EdgeInsets.zero,
           children: [
             if (_showMap) ...[
-              if (_data.isLoading && _isCentroid(_data.hospitalLat, _data.hospitalLng))
+              if (_data.isLoading &&
+                  _isCentroid(_data.hospitalLat, _data.hospitalLng))
                 Container(
                   height: 260,
                   color: BrandColors.surfaceSoft,
@@ -316,11 +342,15 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const CircularProgressIndicator(color: BrandColors.primaryAction),
+                        const CircularProgressIndicator(
+                          color: BrandColors.primaryAction,
+                        ),
                         const SizedBox(height: 12),
                         Text(
                           'Locating hospital & nearby blood banks...',
-                          style: BrandTypography.caption(color: BrandColors.textSecondary),
+                          style: BrandTypography.caption(
+                            color: BrandColors.textSecondary,
+                          ),
                         ),
                       ],
                     ),
@@ -393,31 +423,41 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                   children: [
                     Text(
                       'Nearest Blood Banks',
-                      style: BrandTypography.title2(color: BrandColors.textPrimary),
+                      style: BrandTypography.title2(
+                        color: BrandColors.textPrimary,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       _banksLoading
                           ? 'Checking nearby blood banks via OpenStreetMap...'
                           : _nearbyBanks.isEmpty
-                              ? 'No listed blood banks near ${_data.hospitalName}'
-                              : 'Blood banks near ${_data.hospitalName} (${_nearbyBanks.length}) — call to verify stock',
-                      style: BrandTypography.subhead(color: BrandColors.textSecondary),
+                          ? 'No listed blood banks near ${_data.hospitalName}'
+                          : 'Blood banks near ${_data.hospitalName} (${_nearbyBanks.length}) — call to verify stock',
+                      style: BrandTypography.subhead(
+                        color: BrandColors.textSecondary,
+                      ),
                     ),
                     const SizedBox(height: 12),
                     if (_banksLoading)
                       const Padding(
                         padding: EdgeInsets.symmetric(vertical: 16),
                         child: Center(
-                          child: CircularProgressIndicator(color: BrandColors.primaryAction),
+                          child: CircularProgressIndicator(
+                            color: BrandColors.primaryAction,
+                          ),
                         ),
                       )
                     else
-                      ..._nearbyBanks.take(5).map((bank) => BankInventoryCard(
-                            bank: bank,
-                            isHighlighted: _selectedBankId == bank.id,
-                            onCall: () => _callBank(bank.phone),
-                          )),
+                      ..._nearbyBanks
+                          .take(5)
+                          .map(
+                            (bank) => BankInventoryCard(
+                              bank: bank,
+                              isHighlighted: _selectedBankId == bank.id,
+                              onCall: () => _callBank(bank.phone),
+                            ),
+                          ),
                   ],
                 ),
               ),

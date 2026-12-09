@@ -51,29 +51,19 @@ class AdminCommsSubRouter {
           onDispatch: onDispatchBroadcast,
         );
       case 'broadcast_audience':
-        return BroadcastAudienceView(
-          audiencePreview: audiencePreview,
-        );
+        return BroadcastAudienceView(audiencePreview: audiencePreview);
       case 'broadcast_history':
-        return BroadcastHistoryView(
-          broadcastHistory: broadcastHistory,
-        );
+        return BroadcastHistoryView(broadcastHistory: broadcastHistory);
       case 'voice_simulator':
-        return VoiceSimulatorView(
-          onShowToast: onShowToast,
-        );
+        return VoiceSimulatorView(onShowToast: onShowToast);
       case 'voice_prompts':
         return const VoicePromptsView();
       case 'voice_safety':
         return const VoiceSafetyView();
       case 'whatsapp_bot':
-        return WhatsAppBotView(
-          onShowToast: onShowToast,
-        );
+        return WhatsAppBotView(onShowToast: onShowToast);
       case 'whatsapp_templates':
-        return WhatsAppTemplatesView(
-          onShowToast: onShowToast,
-        );
+        return WhatsAppTemplatesView(onShowToast: onShowToast);
       case 'whatsapp_telecom':
         return const WhatsAppTelecomView();
       default:

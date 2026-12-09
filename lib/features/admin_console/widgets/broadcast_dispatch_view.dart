@@ -3,6 +3,7 @@
 // Modern Minimal Regional Broadcast Dispatch Workspace View
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -47,8 +48,10 @@ class BroadcastDispatchView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final eligible = (audiencePreview['eligible_count'] as num?)?.toInt() ?? 0;
-    final suppressed = (audiencePreview['suppressed_count'] as num?)?.toInt() ?? 0;
-    final cost = (audiencePreview['estimated_cost_inr'] as num?)?.toDouble() ?? 0.0;
+    final suppressed =
+        (audiencePreview['suppressed_count'] as num?)?.toInt() ?? 0;
+    final cost =
+        (audiencePreview['estimated_cost_inr'] as num?)?.toDouble() ?? 0.0;
 
     return Container(
       padding: const EdgeInsets.all(24),
@@ -65,38 +68,42 @@ class BroadcastDispatchView extends StatelessWidget {
               Expanded(
                 child: DropdownButtonFormField<String>(
                   decoration: const InputDecoration(labelText: 'Target city'),
-                  initialValue: const [
-                    'All',
-                    'Hyderabad',
-                    'Bengaluru',
-                    'Chennai',
-                    'Mumbai',
-                    'Delhi',
-                    'Kolkata',
-                    'Pune',
-                    'Visakhapatnam',
-                    'Vijayawada',
-                    'Kakinada',
-                    'Rajahmundry',
-                  ].contains(selectedTargetCity)
+                  initialValue:
+                      const [
+                        'All',
+                        'Hyderabad',
+                        'Bengaluru',
+                        'Chennai',
+                        'Mumbai',
+                        'Delhi',
+                        'Kolkata',
+                        'Pune',
+                        'Visakhapatnam',
+                        'Vijayawada',
+                        'Kakinada',
+                        'Rajahmundry',
+                      ].contains(selectedTargetCity)
                       ? selectedTargetCity
                       : 'All',
-                  items: [
-                    'All',
-                    'Hyderabad',
-                    'Bengaluru',
-                    'Chennai',
-                    'Mumbai',
-                    'Delhi',
-                    'Kolkata',
-                    'Pune',
-                    'Visakhapatnam',
-                    'Vijayawada',
-                    'Kakinada',
-                    'Rajahmundry',
-                  ]
-                      .map((c) => DropdownMenuItem(value: c, child: Text(c)))
-                      .toList(),
+                  items:
+                      [
+                            'All',
+                            'Hyderabad',
+                            'Bengaluru',
+                            'Chennai',
+                            'Mumbai',
+                            'Delhi',
+                            'Kolkata',
+                            'Pune',
+                            'Visakhapatnam',
+                            'Vijayawada',
+                            'Kakinada',
+                            'Rajahmundry',
+                          ]
+                          .map(
+                            (c) => DropdownMenuItem(value: c, child: Text(c)),
+                          )
+                          .toList(),
                   onChanged: (val) {
                     if (val != null) onCityChanged(val);
                   },
@@ -105,7 +112,9 @@ class BroadcastDispatchView extends StatelessWidget {
               const SizedBox(width: 16),
               Expanded(
                 child: DropdownButtonFormField<String>(
-                  decoration: const InputDecoration(labelText: 'Delivery channel'),
+                  decoration: const InputDecoration(
+                    labelText: 'Delivery channel',
+                  ),
                   initialValue: selectedChannel,
                   items: const [
                     DropdownMenuItem(
@@ -195,7 +204,7 @@ class BroadcastDispatchView extends StatelessWidget {
             alignment: Alignment.centerRight,
             child: AppPillButton(
               label: 'Dispatch broadcast',
-              icon: CupertinoIcons.paperplane_fill,
+              icon: Iconsax.send_2,
               variant: AppPillButtonVariant.primary,
               isLoading: isBroadcasting,
               onPressed: isBroadcasting ? null : onDispatch,

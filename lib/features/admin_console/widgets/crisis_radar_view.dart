@@ -3,6 +3,7 @@
 // Modern Minimal Live Crisis Radar Listing with Ring Widening & Resolution
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -33,9 +34,10 @@ class CrisisRadarView extends StatelessWidget {
       ),
       child: liveRequests.isEmpty
           ? const AppEmptyState(
-              icon: CupertinoIcons.dot_radiowaves_left_right,
+              icon: Iconsax.radar_2,
               title: 'No active crises on radar',
-              description: 'All emergency requests have been resolved or are currently standing by.',
+              description:
+                  'All emergency requests have been resolved or are currently standing by.',
             )
           : ListView.separated(
               shrinkWrap: true,
@@ -68,7 +70,10 @@ class CrisisRadarView extends StatelessWidget {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
                 decoration: BoxDecoration(
                   color: BrandColors.statusErrorTint,
                   borderRadius: BorderRadius.circular(BrandColors.radiusPill),
@@ -113,7 +118,11 @@ class CrisisRadarView extends StatelessWidget {
             children: [
               if (phone.isNotEmpty)
                 IconButton(
-                  icon: const Icon(CupertinoIcons.phone, size: 18, color: BrandColors.statusSuccess),
+                  icon: const Icon(
+                    Iconsax.call,
+                    size: 18,
+                    color: BrandColors.statusSuccess,
+                  ),
                   tooltip: 'Call requester',
                   onPressed: () async {
                     final uri = Uri.parse('tel:${phone.replaceAll(' ', '')}');
@@ -121,12 +130,20 @@ class CrisisRadarView extends StatelessWidget {
                   },
                 ),
               IconButton(
-                icon: const Icon(CupertinoIcons.compass_fill, size: 18, color: BrandColors.accent),
+                icon: const Icon(
+                  Iconsax.discover5,
+                  size: 18,
+                  color: BrandColors.accent,
+                ),
                 tooltip: 'Widen search (+2 km)',
                 onPressed: () => onWidenRequest(id, ringKm),
               ),
               IconButton(
-                icon: const Icon(CupertinoIcons.checkmark_circle, size: 18, color: BrandColors.statusSuccess),
+                icon: const Icon(
+                  Iconsax.tick_circle,
+                  size: 18,
+                  color: BrandColors.statusSuccess,
+                ),
                 tooltip: 'Resolve crisis',
                 onPressed: () => onCloseRequest(id),
               ),

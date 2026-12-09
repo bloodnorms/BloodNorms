@@ -243,7 +243,7 @@ async function cancelRingingCallsForRequest(requestId, exceptContactId = null) {
   const settled = await Promise.allSettled(
     targets.map(async (row) => {
       await cancelOrEndCall(row.call_sid).catch(() => {});
-      await sbFetch(`/rest/v1/request_contacts?id=eq.${row.id}`, {
+      await sbFetch(`/rest/v1/request_contacts?id=eq.${encodeURIComponent(row.id)}`, {
         method: 'PATCH',
         headers: { Prefer: 'return=minimal' },
         body: {
@@ -1121,6 +1121,12 @@ async function updatePatientDetails(requestId, patch) {
   });
 }
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function isValidUuid(value) {
+  return UUID_REGEX.test(String(value || '').trim());
+}
+
 /**
  * Vercel HTTP Serverless Endpoint: POST /api/donor-dispatch
  * Supports Flutter app requests: { action: 'dispatch' | 'widen' | 'stop' | 'sync_accept', requestId, contactId?, donorId?, radiusKm? }
@@ -1129,6 +1135,9 @@ async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Cache-Control', 'no-store');
 
   if (req.method === 'OPTIONS') {
     return res.status(204).end();
@@ -1139,11 +1148,11 @@ async function handler(req, res) {
 
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
-    const action = body.action || 'dispatch';
-    const requestId = body.requestId;
+    const action = String(body.action || 'dispatch').trim();
+    const requestId = String(body.requestId || '').trim();
 
-    if (!requestId) {
-      return res.status(400).json({ ok: false, error: 'Missing requestId' });
+    if (!isValidUuid(requestId)) {
+      return res.status(400).json({ ok: false, error: 'Valid requestId is required' });
     }
 
     if (action === 'stop') {
@@ -1157,8 +1166,12 @@ async function handler(req, res) {
     }
 
     if (action === 'sync_accept' && body.donorId) {
+      const donorId = String(body.donorId || '').trim();
+      if (!isValidUuid(donorId)) {
+        return res.status(400).json({ ok: false, error: 'Valid donorId is required' });
+      }
       const lookup = await sbFetch(
-        `/rest/v1/request_contacts?request_id=eq.${encodeURIComponent(requestId)}&donor_id=eq.${encodeURIComponent(body.donorId)}&select=id&limit=1`
+        `/rest/v1/request_contacts?request_id=eq.${encodeURIComponent(requestId)}&donor_id=eq.${encodeURIComponent(donorId)}&select=id&limit=1`
       );
       if (lookup.ok && Array.isArray(lookup.data) && lookup.data.length > 0) {
         const result = await confirmContactByChannel({
@@ -1176,7 +1189,7 @@ async function handler(req, res) {
     return res.status(200).json(result);
   } catch (err) {
     console.error('[donor-dispatch HTTP error]', err);
-    return res.status(500).json({ ok: false, error: String(err) });
+    return res.status(500).json({ ok: false, error: 'Internal server error' });
   }
 }
 

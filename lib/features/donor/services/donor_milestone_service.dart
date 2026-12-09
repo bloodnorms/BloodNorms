@@ -10,7 +10,8 @@ import '../../../shared/models/donor_badge_model.dart';
 import '../../../shared/services/supabase_service.dart';
 
 class DonorMilestoneService {
-  static final DonorMilestoneService _instance = DonorMilestoneService._internal();
+  static final DonorMilestoneService _instance =
+      DonorMilestoneService._internal();
   factory DonorMilestoneService() => _instance;
   DonorMilestoneService._internal();
 
@@ -110,22 +111,24 @@ class DonorMilestoneService {
         final raw = unlockedBadgesMap[code];
         unlockedAt =
             DateTime.tryParse(raw['unlocked_at']?.toString() ?? '') ??
-                DateTime.now();
+            DateTime.now();
         certUrl = raw['certificate_url']?.toString();
       }
 
-      badges.add(DonorBadgeModel(
-        id: unlockedBadgesMap[code]?['id']?.toString() ?? 'badge-$code',
-        donorId: donorId,
-        badgeCode: code,
-        badgeName: item['name'] as String,
-        description: item['desc'] as String,
-        unlockedAt: unlockedAt,
-        certificateUrl: certUrl,
-        isUnlocked: isEarned,
-        requiredDonations: req,
-        icon: item['icon'] as String,
-      ));
+      badges.add(
+        DonorBadgeModel(
+          id: unlockedBadgesMap[code]?['id']?.toString() ?? 'badge-$code',
+          donorId: donorId,
+          badgeCode: code,
+          badgeName: item['name'] as String,
+          description: item['desc'] as String,
+          unlockedAt: unlockedAt,
+          certificateUrl: certUrl,
+          isUnlocked: isEarned,
+          requiredDonations: req,
+          icon: item['icon'] as String,
+        ),
+      );
     }
 
     return badges;

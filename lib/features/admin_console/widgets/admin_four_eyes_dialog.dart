@@ -3,6 +3,7 @@
 // Modern Minimal Four-Eyes Governance Approval Dialog
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -24,7 +25,7 @@ void showFourEyesApprovalDialog({
       ),
       title: const Row(
         children: [
-          Icon(CupertinoIcons.folder, color: BrandColors.accent, size: 22),
+          Icon(Iconsax.folder, color: BrandColors.accent, size: 22),
           SizedBox(width: 10),
           Text(
             'Four-Eyes approval required',

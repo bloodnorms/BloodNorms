@@ -75,8 +75,12 @@ class CampModel {
       city: json['city']?.toString() ?? '',
       district: json['district']?.toString() ?? '',
       pincode: json['pincode']?.toString() ?? '',
-      startsAt: json['starts_at'] != null ? DateTime.tryParse(json['starts_at'].toString()) ?? DateTime.now() : DateTime.now(),
-      endsAt: json['ends_at'] != null ? DateTime.tryParse(json['ends_at'].toString()) ?? DateTime.now() : DateTime.now(),
+      startsAt: json['starts_at'] != null
+          ? DateTime.tryParse(json['starts_at'].toString()) ?? DateTime.now()
+          : DateTime.now(),
+      endsAt: json['ends_at'] != null
+          ? DateTime.tryParse(json['ends_at'].toString()) ?? DateTime.now()
+          : DateTime.now(),
       capacity: (json['capacity'] as num?)?.toInt() ?? 100,
       status: json['status']?.toString() ?? 'published',
       lat: (json['lat'] as num?)?.toDouble() ?? AppConstants.defaultLat,
@@ -115,4 +119,3 @@ class CampModel {
     };
   }
 }
-

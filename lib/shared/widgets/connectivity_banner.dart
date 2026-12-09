@@ -3,6 +3,7 @@
 // Top-of-screen offline & reconnect status banner
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/cupertino.dart';
@@ -15,10 +16,7 @@ import '../theme/brand_typography.dart';
 class ConnectivityBanner extends StatefulWidget {
   final Widget child;
 
-  const ConnectivityBanner({
-    super.key,
-    required this.child,
-  });
+  const ConnectivityBanner({super.key, required this.child});
 
   @override
   State<ConnectivityBanner> createState() => _ConnectivityBannerState();
@@ -34,7 +32,10 @@ class _ConnectivityBannerState extends State<ConnectivityBanner> {
   void initState() {
     super.initState();
     _checkConnection();
-    _pollTimer = Timer.periodic(const Duration(seconds: 20), (_) => _checkConnection());
+    _pollTimer = Timer.periodic(
+      const Duration(seconds: 20),
+      (_) => _checkConnection(),
+    );
   }
 
   @override
@@ -50,12 +51,9 @@ class _ConnectivityBannerState extends State<ConnectivityBanner> {
     bool isOnline = true;
     try {
       final uri = Uri.parse('${AppConstants.defaultSupabaseUrl}/rest/v1/');
-      final res = await http.get(
-        uri,
-        headers: {
-          'apikey': AppConstants.defaultSupabaseAnonKey,
-        },
-      ).timeout(const Duration(seconds: 4));
+      final res = await http
+          .get(uri, headers: {'apikey': AppConstants.defaultSupabaseAnonKey})
+          .timeout(const Duration(seconds: 4));
       isOnline = res.statusCode > 0 && res.statusCode < 500;
     } catch (_) {
       // On web, CORS policies can block REST root probes even when online.
@@ -93,13 +91,25 @@ class _ConnectivityBannerState extends State<ConnectivityBanner> {
             child: SafeArea(
               bottom: false,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
-                  border: Border(bottom: BorderSide(color: Colors.black.withValues(alpha: 0.1), width: 1.0)),
+                  border: Border(
+                    bottom: BorderSide(
+                      color: Colors.black.withValues(alpha: 0.1),
+                      width: 1.0,
+                    ),
+                  ),
                 ),
                 child: Row(
                   children: [
-                    const Icon(CupertinoIcons.wifi_slash, color: Colors.white, size: 18),
+                    const Icon(
+                      Iconsax.wifi_square,
+                      color: Colors.white,
+                      size: 18,
+                    ),
                     const SizedBox(width: 10),
                     const Expanded(
                       child: Text(
@@ -115,9 +125,16 @@ class _ConnectivityBannerState extends State<ConnectivityBanner> {
                     TextButton(
                       onPressed: _checkConnection,
                       style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 4,
+                        ),
                         backgroundColor: Colors.white.withValues(alpha: 0.2),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(BrandColors.radiusPill)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(
+                            BrandColors.radiusPill,
+                          ),
+                        ),
                       ),
                       child: const Text(
                         'RETRY',
@@ -140,14 +157,26 @@ class _ConnectivityBannerState extends State<ConnectivityBanner> {
             child: SafeArea(
               bottom: false,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
-                  border: Border(bottom: BorderSide(color: Colors.black.withValues(alpha: 0.1), width: 1.0)),
+                  border: Border(
+                    bottom: BorderSide(
+                      color: Colors.black.withValues(alpha: 0.1),
+                      width: 1.0,
+                    ),
+                  ),
                 ),
                 child: const Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(CupertinoIcons.checkmark_seal_fill, color: Colors.white, size: 18),
+                    Icon(
+                      Iconsax.verify5,
+                      color: Colors.white,
+                      size: 18,
+                    ),
                     SizedBox(width: 8),
                     Text(
                       'Back Online · Realtime connection restored',

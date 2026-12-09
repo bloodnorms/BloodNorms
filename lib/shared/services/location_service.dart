@@ -33,8 +33,10 @@ class PlaceSearchResult {
 }
 
 class LocationService {
-  static const String osmTileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-  static const String osmUserAgent = 'BloodNorms-Emergency-Finder/1.0 (ops@bloodnorms.org)';
+  static const String osmTileUrl =
+      'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+  static const String osmUserAgent =
+      'BloodNorms-Emergency-Finder/1.0 (ops@bloodnorms.org)';
   static const String _overpassUrl = 'https://overpass-api.de/api/interpreter';
 
   /// Get current GPS coordinates from the device
@@ -63,9 +65,9 @@ class LocationService {
   }
 
   static Map<String, String> _osmHeaders() => {
-        if (!kIsWeb) 'User-Agent': osmUserAgent,
-        'Accept': 'application/json',
-      };
+    if (!kIsWeb) 'User-Agent': osmUserAgent,
+    'Accept': 'application/json',
+  };
 
   /// Search OpenStreetMap Nominatim for any place, hospital, city, or pincode in India.
   /// Returns empty list honestly if nothing matches.
@@ -94,8 +96,16 @@ class LocationService {
               if (lat == null || lng == null) return null;
               final addr = item['address'] as Map<String, dynamic>?;
               final postcode = addr?['postcode']?.toString();
-              final city = addr?['city'] ?? addr?['town'] ?? addr?['district'] ?? addr?['state'];
-              final locality = addr?['neighbourhood'] ?? addr?['suburb'] ?? addr?['residential'] ?? addr?['hospital'];
+              final city =
+                  addr?['city'] ??
+                  addr?['town'] ??
+                  addr?['district'] ??
+                  addr?['state'];
+              final locality =
+                  addr?['neighbourhood'] ??
+                  addr?['suburb'] ??
+                  addr?['residential'] ??
+                  addr?['hospital'];
 
               return PlaceSearchResult(
                 displayName: item['display_name']?.toString() ?? trimmed,
@@ -162,20 +172,28 @@ class LocationService {
         final addr = data['address'] as Map<String, dynamic>?;
 
         if (addr != null) {
-          final locality = addr['neighbourhood'] ??
+          final locality =
+              addr['neighbourhood'] ??
               addr['suburb'] ??
               addr['residential'] ??
               addr['road'] ??
               addr['village'];
 
-          final city = addr['city'] ?? addr['town'] ?? addr['district'] ?? addr['state_district'];
+          final city =
+              addr['city'] ??
+              addr['town'] ??
+              addr['district'] ??
+              addr['state_district'];
           final state = addr['state'];
           final postcode = addr['postcode'];
 
           final parts = <String>[];
-          if (locality != null && locality.toString().isNotEmpty) parts.add(locality.toString());
-          if (city != null && city.toString().isNotEmpty) parts.add(city.toString());
-          if (state != null && state.toString().isNotEmpty) parts.add(state.toString());
+          if (locality != null && locality.toString().isNotEmpty)
+            parts.add(locality.toString());
+          if (city != null && city.toString().isNotEmpty)
+            parts.add(city.toString());
+          if (state != null && state.toString().isNotEmpty)
+            parts.add(state.toString());
 
           String formatted = parts.join(', ');
           if (postcode != null && postcode.toString().isNotEmpty) {
@@ -227,7 +245,10 @@ class LocationService {
         final decoded = jsonDecode(proxyRes.body) as Map<String, dynamic>;
         final rawList = (decoded['banks'] as List?) ?? [];
         final parsed = rawList
-            .map((e) => BloodBankModel.fromJson(Map<String, dynamic>.from(e as Map)))
+            .map(
+              (e) =>
+                  BloodBankModel.fromJson(Map<String, dynamic>.from(e as Map)),
+            )
             .where((b) => b.latitude != null && b.longitude != null)
             .toList();
         if (parsed.isNotEmpty) {
@@ -265,36 +286,47 @@ class LocationService {
             final map = Map<String, dynamic>.from(el as Map);
             final tags = map['tags'] as Map<String, dynamic>? ?? {};
             final name = (tags['name'] ?? tags['name:en'])?.toString().trim();
-            final bLat = (map['lat'] ?? map['center']?['lat'] as num?)?.toDouble();
-            final bLng = (map['lon'] ?? map['center']?['lon'] as num?)?.toDouble();
-            if (name == null || name.isEmpty || bLat == null || bLng == null) continue;
+            final bLat = (map['lat'] ?? map['center']?['lat'] as num?)
+                ?.toDouble();
+            final bLng = (map['lon'] ?? map['center']?['lon'] as num?)
+                ?.toDouble();
+            if (name == null || name.isEmpty || bLat == null || bLng == null)
+              continue;
 
             final distKm = calculateHaversineDistanceKm(lat, lng, bLat, bLng);
-            final phone = (tags['phone'] ?? tags['contact:phone'])?.toString().trim() ?? '';
+            final phone =
+                (tags['phone'] ?? tags['contact:phone'])?.toString().trim() ??
+                '';
             final addrParts = [
               tags['addr:street']?.toString(),
               (tags['addr:suburb'] ?? tags['addr:neighbourhood'])?.toString(),
               (tags['addr:city'] ?? tags['addr:district'])?.toString(),
             ].where((s) => s != null && s.isNotEmpty).cast<String>().toList();
 
-            results.add(BloodBankModel(
-              id: 'osm-${map['id']}',
-              name: name,
-              address: addrParts.isNotEmpty
-                  ? addrParts.join(', ')
-                  : (tags['addr:full']?.toString() ?? 'OpenStreetMap Listed Centre'),
-              city: (tags['addr:city'] ?? tags['addr:district'] ?? '').toString(),
-              phones: phone.isNotEmpty ? [phone] : [],
-              is24x7: RegExp(r'24/?7').hasMatch(tags['opening_hours']?.toString() ?? ''),
-              distanceKm: double.parse(distKm.toStringAsFixed(1)),
-              stockUnits: 0,
-              stockFreshness: 'unknown',
-              trustScore: 0,
-              trustLabel: 'OSM Directory',
-              latitude: bLat,
-              longitude: bLng,
-              isPartnerVerified: false,
-            ));
+            results.add(
+              BloodBankModel(
+                id: 'osm-${map['id']}',
+                name: name,
+                address: addrParts.isNotEmpty
+                    ? addrParts.join(', ')
+                    : (tags['addr:full']?.toString() ??
+                          'OpenStreetMap Listed Centre'),
+                city: (tags['addr:city'] ?? tags['addr:district'] ?? '')
+                    .toString(),
+                phones: phone.isNotEmpty ? [phone] : [],
+                is24x7: RegExp(
+                  r'24/?7',
+                ).hasMatch(tags['opening_hours']?.toString() ?? ''),
+                distanceKm: double.parse(distKm.toStringAsFixed(1)),
+                stockUnits: 0,
+                stockFreshness: 'unknown',
+                trustScore: 0,
+                trustLabel: 'OSM Directory',
+                latitude: bLat,
+                longitude: bLng,
+                isPartnerVerified: false,
+              ),
+            );
           }
 
           results.sort((a, b) => a.distanceKm.compareTo(b.distanceKm));
@@ -308,7 +340,8 @@ class LocationService {
     // 2. Bounded Nominatim search for "blood bank" within ~30 km box
     try {
       const delta = 0.28;
-      final viewbox = '${lng - delta},${lat + delta},${lng + delta},${lat - delta}';
+      final viewbox =
+          '${lng - delta},${lat + delta},${lng + delta},${lat - delta}';
       final url = Uri.parse(
         'https://nominatim.openstreetmap.org/search?q=blood+bank&countrycodes=in&viewbox=${Uri.encodeComponent(viewbox)}&bounded=1&format=json&addressdetails=1&limit=$limit',
       );
@@ -325,24 +358,28 @@ class LocationService {
           if (bLat == null || bLng == null) continue;
           final addr = item['address'] as Map<String, dynamic>?;
           final distKm = calculateHaversineDistanceKm(lat, lng, bLat, bLng);
-          results.add(BloodBankModel(
-            id: 'nom-${item['place_id']}',
-            name: item['name']?.toString().isNotEmpty == true
-                ? item['name'].toString()
-                : (item['display_name']?.toString().split(',').first ?? 'Blood Bank'),
-            address: item['display_name']?.toString() ?? '',
-            city: (addr?['city'] ?? addr?['town'] ?? addr?['district'] ?? '').toString(),
-            phones: const [],
-            is24x7: false,
-            distanceKm: double.parse(distKm.toStringAsFixed(1)),
-            stockUnits: 0,
-            stockFreshness: 'unknown',
-            trustScore: 0,
-            trustLabel: 'OSM Directory',
-            latitude: bLat,
-            longitude: bLng,
-            isPartnerVerified: false,
-          ));
+          results.add(
+            BloodBankModel(
+              id: 'nom-${item['place_id']}',
+              name: item['name']?.toString().isNotEmpty == true
+                  ? item['name'].toString()
+                  : (item['display_name']?.toString().split(',').first ??
+                        'Blood Bank'),
+              address: item['display_name']?.toString() ?? '',
+              city: (addr?['city'] ?? addr?['town'] ?? addr?['district'] ?? '')
+                  .toString(),
+              phones: const [],
+              is24x7: false,
+              distanceKm: double.parse(distKm.toStringAsFixed(1)),
+              stockUnits: 0,
+              stockFreshness: 'unknown',
+              trustScore: 0,
+              trustLabel: 'OSM Directory',
+              latitude: bLat,
+              longitude: bLng,
+              isPartnerVerified: false,
+            ),
+          );
         }
         results.sort((a, b) => a.distanceKm.compareTo(b.distanceKm));
         return results;

@@ -3,6 +3,7 @@
 // WhatsApp Meta Cloud API Credentials Configuration Card
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/services/messaging_service.dart';
@@ -40,7 +41,7 @@ class WhatsAppCredentialsCard extends StatelessWidget {
           const Row(
             children: [
               Icon(
-                CupertinoIcons.lock_shield_fill,
+                Iconsax.security_safe5,
                 size: 18,
                 color: BrandColors.statusSuccess,
               ),
@@ -76,12 +77,13 @@ class WhatsAppCredentialsCard extends StatelessWidget {
                 color: BrandColors.statusWarningTint,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                    color: BrandColors.statusWarning.withValues(alpha: 0.3)),
+                  color: BrandColors.statusWarning.withValues(alpha: 0.3),
+                ),
               ),
               child: const Row(
                 children: [
                   Icon(
-                    CupertinoIcons.exclamationmark_triangle_fill,
+                    Iconsax.warning_2,
                     color: BrandColors.statusWarning,
                     size: 18,
                   ),
@@ -108,7 +110,9 @@ class WhatsAppCredentialsCard extends StatelessWidget {
                   hintText: 'e.g. 105493829104829',
                   isDense: true,
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(BrandColors.radiusInput),
+                    borderRadius: BorderRadius.circular(
+                      BrandColors.radiusInput,
+                    ),
                   ),
                 ),
               );
@@ -120,7 +124,9 @@ class WhatsAppCredentialsCard extends StatelessWidget {
                   hintText: 'EAAB...',
                   isDense: true,
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(BrandColors.radiusInput),
+                    borderRadius: BorderRadius.circular(
+                      BrandColors.radiusInput,
+                    ),
                   ),
                 ),
               );
@@ -148,7 +154,7 @@ class WhatsAppCredentialsCard extends StatelessWidget {
             alignment: Alignment.centerRight,
             child: AppPillButton(
               label: 'Apply Credentials',
-              icon: CupertinoIcons.checkmark_alt_circle_fill,
+              icon: Iconsax.tick_circle5,
               variant: AppPillButtonVariant.primary,
               onPressed: () {
                 WhatsAppService().setRuntimeCredentials(

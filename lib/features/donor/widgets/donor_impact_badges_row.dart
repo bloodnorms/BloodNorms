@@ -3,6 +3,7 @@
 // Donor milestone impact summary badge row driven strictly by DB metrics
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -41,7 +42,7 @@ class DonorImpactBadgesRow extends StatelessWidget {
         Row(
           children: [
             _buildBadge(
-              icon: CupertinoIcons.heart_fill,
+              icon: Iconsax.award5,
               title: milestoneTitle,
               subtitle: '$donationsCount Donations',
               color: BrandColors.primaryAction,
@@ -49,7 +50,7 @@ class DonorImpactBadgesRow extends StatelessWidget {
             ),
             const SizedBox(width: 10),
             _buildBadge(
-              icon: CupertinoIcons.checkmark_seal_fill,
+              icon: Iconsax.verify5,
               title: reliabilityTitle,
               subtitle: reliabilitySub,
               color: BrandColors.iosBlue,
@@ -57,7 +58,7 @@ class DonorImpactBadgesRow extends StatelessWidget {
             ),
             const SizedBox(width: 10),
             _buildBadge(
-              icon: CupertinoIcons.heart_fill,
+              icon: Iconsax.heart_tick5,
               title: 'Lives Helped',
               subtitle: 'Up to ${donationsCount * 3}',
               color: BrandColors.statusSuccess,
@@ -88,18 +89,20 @@ class DonorImpactBadgesRow extends StatelessWidget {
         child: Column(
           children: [
             Container(
-              width: 36,
-              height: 36,
+              width: 38,
+              height: 38,
               decoration: BoxDecoration(
                 color: bgColor,
-                shape: BoxShape.circle,
+                borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(icon, size: 18, color: color),
+              child: Icon(icon, size: 19, color: color),
             ),
             const SizedBox(height: 8),
             Text(
               title,
-              style: BrandTypography.fieldLabel(color: color).copyWith(fontSize: 12),
+              style: BrandTypography.fieldLabel(
+                color: color,
+              ).copyWith(fontSize: 12),
               textAlign: TextAlign.center,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -107,7 +110,9 @@ class DonorImpactBadgesRow extends StatelessWidget {
             const SizedBox(height: 2),
             Text(
               subtitle,
-              style: BrandTypography.label(color: BrandColors.textSecondary).copyWith(fontSize: 11),
+              style: BrandTypography.label(
+                color: BrandColors.textSecondary,
+              ).copyWith(fontSize: 11),
               textAlign: TextAlign.center,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,

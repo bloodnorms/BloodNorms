@@ -51,11 +51,19 @@ class AdminPlatformLoader {
     final banks = rawBanks.map((b) => BloodBankModel.fromJson(b)).toList();
 
     Map<String, int> stockMatrix = {
-      'A+': 0, 'A-': 0, 'B+': 0, 'B-': 0,
-      'O+': 0, 'O-': 0, 'AB+': 0, 'AB-': 0,
+      'A+': 0,
+      'A-': 0,
+      'B+': 0,
+      'B-': 0,
+      'O+': 0,
+      'O-': 0,
+      'AB+': 0,
+      'AB-': 0,
     };
     if (banks.isNotEmpty) {
-      stockMatrix = await AdminBankStockService().getBankStockAllGroups(banks.first.id);
+      stockMatrix = await AdminBankStockService().getBankStockAllGroups(
+        banks.first.id,
+      );
     }
 
     return AdminPlatformSnapshot(

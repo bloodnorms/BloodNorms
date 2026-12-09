@@ -4,6 +4,7 @@
 // Connected to Supabase requests table for real emergency dispatch alerts
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -47,7 +48,9 @@ class _DonorAlertsScreenState extends State<DonorAlertsScreen> {
       String? bloodGroup = prefs.getString('current_donor_blood_group');
       String? donorPhone = prefs.getString('current_donor_phone');
       final declinedIds = (donorId != null && donorId.isNotEmpty)
-          ? (prefs.getStringList('donor_declined_requests_$donorId') ?? <String>[]).toSet()
+          ? (prefs.getStringList('donor_declined_requests_$donorId') ??
+                    <String>[])
+                .toSet()
           : <String>{};
       double? dLat;
       double? dLng;
@@ -64,7 +67,8 @@ class _DonorAlertsScreenState extends State<DonorAlertsScreen> {
           } else if (wa != null && wa.isNotEmpty) {
             donorPhone = wa;
           }
-          maxKm = (donor['max_travel_km'] ?? donor['travel_radius_km'] as num?)?.toDouble();
+          maxKm = (donor['max_travel_km'] ?? donor['travel_radius_km'] as num?)
+              ?.toDouble();
           final locs = donor['donor_location'];
           if (locs is List && locs.isNotEmpty) {
             dLat = (locs.first['home_lat'] as num?)?.toDouble();
@@ -84,8 +88,9 @@ class _DonorAlertsScreenState extends State<DonorAlertsScreen> {
         donorId: donorId,
         excludePhone: donorPhone,
       );
-      final filteredResults =
-          results.where((a) => !declinedIds.contains(a.id)).toList();
+      final filteredResults = results
+          .where((a) => !declinedIds.contains(a.id))
+          .toList();
       final history = (donorId != null && donorId.isNotEmpty)
           ? await SupabaseService().getDonorPastHistory(donorId)
           : <Map<String, dynamic>>[];
@@ -98,7 +103,9 @@ class _DonorAlertsScreenState extends State<DonorAlertsScreen> {
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _loadError = 'Could not refresh alerts. Pull down to retry.');
+        setState(
+          () => _loadError = 'Could not refresh alerts. Pull down to retry.',
+        );
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -159,7 +166,9 @@ class _DonorAlertsScreenState extends State<DonorAlertsScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('Alert declined. You will not be notified again for this request.'),
+        content: Text(
+          'Alert declined. You will not be notified again for this request.',
+        ),
         duration: Duration(seconds: 2),
         behavior: SnackBarBehavior.floating,
       ),
@@ -182,17 +191,23 @@ class _DonorAlertsScreenState extends State<DonorAlertsScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
             children: [
               const SpeechBubble(
-                icon: CupertinoIcons.exclamationmark_triangle_fill,
-                text: 'Emergency requests incoming. Check hospital distance and tap Accept if you can donate.',
+                icon: Iconsax.warning_2,
+                text:
+                    'Emergency requests incoming. Check hospital distance and tap Accept if you can donate.',
               ),
               const SizedBox(height: 20),
-              Text('Live Alerts', style: BrandTypography.title(color: BrandColors.textPrimary)),
+              Text(
+                'Live Alerts',
+                style: BrandTypography.title(color: BrandColors.textPrimary),
+              ),
               const SizedBox(height: 16),
               if (_isLoading)
                 const Center(
                   child: Padding(
                     padding: EdgeInsets.all(32),
-                    child: CircularProgressIndicator(color: BrandColors.primaryAction),
+                    child: CircularProgressIndicator(
+                      color: BrandColors.primaryAction,
+                    ),
                   ),
                 )
               else if (_loadError != null)
@@ -200,9 +215,17 @@ class _DonorAlertsScreenState extends State<DonorAlertsScreen> {
                   padding: const EdgeInsets.all(20),
                   child: Column(
                     children: [
-                      Text(_loadError!, style: BrandTypography.body(color: BrandColors.statusError)),
+                      Text(
+                        _loadError!,
+                        style: BrandTypography.body(
+                          color: BrandColors.statusError,
+                        ),
+                      ),
                       const SizedBox(height: 8),
-                      TextButton(onPressed: _loadAll, child: const Text('Retry')),
+                      TextButton(
+                        onPressed: _loadAll,
+                        child: const Text('Retry'),
+                      ),
                     ],
                   ),
                 )
@@ -212,18 +235,32 @@ class _DonorAlertsScreenState extends State<DonorAlertsScreen> {
                   decoration: BoxDecoration(
                     color: BrandColors.background,
                     borderRadius: BorderRadius.circular(BrandColors.radiusCard),
-                    border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+                    border: Border.all(
+                      color: BrandColors.borderSubtle,
+                      width: 1.0,
+                    ),
                   ),
                   child: Center(
                     child: Column(
                       children: [
-                        const Icon(CupertinoIcons.shield_lefthalf_fill, size: 40, color: BrandColors.statusSuccess),
+                        const Icon(
+                          Iconsax.shield_tick,
+                          size: 40,
+                          color: BrandColors.statusSuccess,
+                        ),
                         const SizedBox(height: 12),
-                        Text('No Emergency Alerts Nearby', style: BrandTypography.title2(color: BrandColors.textPrimary)),
+                        Text(
+                          'No Emergency Alerts Nearby',
+                          style: BrandTypography.title2(
+                            color: BrandColors.textPrimary,
+                          ),
+                        ),
                         const SizedBox(height: 6),
                         Text(
                           'You will be notified immediately when a patient near your location needs your blood group.',
-                          style: BrandTypography.caption(color: BrandColors.textSecondary),
+                          style: BrandTypography.caption(
+                            color: BrandColors.textSecondary,
+                          ),
                           textAlign: TextAlign.center,
                         ),
                       ],
@@ -240,20 +277,37 @@ class _DonorAlertsScreenState extends State<DonorAlertsScreen> {
                   );
                 }),
               const SizedBox(height: 16),
-              Text('Past Donations & Passes', style: BrandTypography.title3(color: BrandColors.textPrimary)),
+              Text(
+                'Past Donations & Passes',
+                style: BrandTypography.title3(color: BrandColors.textPrimary),
+              ),
               const SizedBox(height: 12),
               if (_pastHistory.isEmpty)
                 const DonorEmptyHistoryCard()
               else
                 ..._pastHistory.map((item) {
                   final req = item['requests'] as Map<String, dynamic>? ?? {};
-                  final hosp = req['hospital_name']?.toString() ?? 'Blood Bank / Hospital';
-                  final code = (item['code'] ?? item['donation_code'] ?? '').toString().trim();
-                  final date = (item['confirmed_at'] ?? item['accepted_at'] ?? '').toString();
-                  final displayDate = date.length >= 10 ? date.substring(0, 10) : 'Recent';
-                  final dateLabel = code.isNotEmpty ? '$displayDate • Code #$code' : displayDate;
-                  final group = (item['blood_group'] ?? req['blood_group'] ?? 'Blood').toString();
-                  final status = (item['status'] ?? 'DONATED').toString().toUpperCase();
+                  final hosp =
+                      req['hospital_name']?.toString() ??
+                      'Blood Bank / Hospital';
+                  final code = (item['code'] ?? item['donation_code'] ?? '')
+                      .toString()
+                      .trim();
+                  final date =
+                      (item['confirmed_at'] ?? item['accepted_at'] ?? '')
+                          .toString();
+                  final displayDate = date.length >= 10
+                      ? date.substring(0, 10)
+                      : 'Recent';
+                  final dateLabel = code.isNotEmpty
+                      ? '$displayDate • Code #$code'
+                      : displayDate;
+                  final group =
+                      (item['blood_group'] ?? req['blood_group'] ?? 'Blood')
+                          .toString();
+                  final status = (item['status'] ?? 'DONATED')
+                      .toString()
+                      .toUpperCase();
 
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 12),

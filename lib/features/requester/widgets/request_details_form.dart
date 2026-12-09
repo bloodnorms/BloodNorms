@@ -3,6 +3,7 @@
 // Form inputs for hospital, patient name, contact number, and note
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -41,7 +42,7 @@ class RequestDetailsForm extends StatelessWidget {
           label: 'Hospital Name',
           controller: hospitalController,
           hintText: 'e.g., Apollo Hospital or City General Hospital',
-          prefixIcon: CupertinoIcons.plus_circle,
+          prefixIcon: Iconsax.hospital,
           inputFormatters: [LengthLimitingTextInputFormatter(120)],
         ),
         if (nearbyHospitals.isNotEmpty) ...[
@@ -50,40 +51,48 @@ class RequestDetailsForm extends StatelessWidget {
             scrollDirection: Axis.horizontal,
             child: Row(
               children: nearbyHospitals.map((hosp) {
-              return Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(BrandColors.radiusPill),
-                  onTap: () => onSelectHospitalChip(hosp),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: BrandColors.surfaceSoft,
-                      borderRadius: BorderRadius.circular(BrandColors.radiusPill),
-                      border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
-                    ),
-                    child: Text(
-                      hosp,
-                      style: const TextStyle(
-                        fontFamily: BrandTypography.fontFamily,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: BrandColors.textSecondary,
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(BrandColors.radiusPill),
+                    onTap: () => onSelectHospitalChip(hosp),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: BrandColors.surfaceSoft,
+                        borderRadius: BorderRadius.circular(
+                          BrandColors.radiusPill,
+                        ),
+                        border: Border.all(
+                          color: BrandColors.borderSubtle,
+                          width: 1.0,
+                        ),
+                      ),
+                      child: Text(
+                        hosp,
+                        style: const TextStyle(
+                          fontFamily: BrandTypography.fontFamily,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: BrandColors.textSecondary,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              );
-            }).toList(),
+                );
+              }).toList(),
+            ),
           ),
-        ),
         ],
         const SizedBox(height: 20),
         AppTextField(
           label: 'Patient First Name',
           controller: patientController,
           hintText: 'Patient name',
-          prefixIcon: CupertinoIcons.person,
+          prefixIcon: Iconsax.user,
           inputFormatters: [LengthLimitingTextInputFormatter(80)],
         ),
         const SizedBox(height: 20),
@@ -92,7 +101,7 @@ class RequestDetailsForm extends StatelessWidget {
           controller: phoneController,
           keyboardType: TextInputType.phone,
           hintText: '10-digit mobile number',
-          prefixIcon: CupertinoIcons.phone,
+          prefixIcon: Iconsax.call,
           inputFormatters: [LengthLimitingTextInputFormatter(16)],
         ),
         const SizedBox(height: 24),

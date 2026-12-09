@@ -3,6 +3,7 @@
 // Modern Minimal Regional Broadcast Audience Geofence & Breakdown View
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -12,10 +13,7 @@ import '../../../shared/widgets/app_empty_state.dart';
 class BroadcastAudienceView extends StatelessWidget {
   final Map<String, dynamic> audiencePreview;
 
-  const BroadcastAudienceView({
-    super.key,
-    required this.audiencePreview,
-  });
+  const BroadcastAudienceView({super.key, required this.audiencePreview});
 
   @override
   Widget build(BuildContext context) {
@@ -45,9 +43,10 @@ class BroadcastAudienceView extends StatelessWidget {
           const SizedBox(height: 10),
           if (samples.isEmpty)
             const AppEmptyState(
-              icon: CupertinoIcons.person_2,
+              icon: Iconsax.profile_2user,
               title: 'No eligible donors in this radius',
-              description: 'Try widening the geofence slider to reach more registered donors.',
+              description:
+                  'Try widening the geofence slider to reach more registered donors.',
             )
           else
             ...samples.map((s) => _buildDonorTile(s, isEligible: true)),
@@ -100,14 +99,18 @@ class BroadcastAudienceView extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: isEligible ? BrandColors.accentTint : BrandColors.surfaceMuted,
+                  color: isEligible
+                      ? BrandColors.accentTint
+                      : BrandColors.surfaceMuted,
                   borderRadius: BorderRadius.circular(BrandColors.radiusPill),
                 ),
                 child: Text(
                   s['blood_group'] ?? 'O+',
                   style: TextStyle(
                     fontFamily: BrandTypography.fontFamily,
-                    color: isEligible ? BrandColors.accent : BrandColors.textSecondary,
+                    color: isEligible
+                        ? BrandColors.accent
+                        : BrandColors.textSecondary,
                     fontWeight: FontWeight.w600,
                     fontSize: 11,
                   ),
@@ -141,14 +144,18 @@ class BroadcastAudienceView extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(
-              color: isEligible ? BrandColors.statusSuccessTint : BrandColors.statusErrorTint,
+              color: isEligible
+                  ? BrandColors.statusSuccessTint
+                  : BrandColors.statusErrorTint,
               borderRadius: BorderRadius.circular(BrandColors.radiusPill),
             ),
             child: Text(
               isEligible ? 'Eligible' : 'Suppressed',
               style: TextStyle(
                 fontFamily: BrandTypography.fontFamily,
-                color: isEligible ? BrandColors.statusSuccess : BrandColors.statusError,
+                color: isEligible
+                    ? BrandColors.statusSuccess
+                    : BrandColors.statusError,
                 fontWeight: FontWeight.w600,
                 fontSize: 11,
               ),

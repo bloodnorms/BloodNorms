@@ -31,7 +31,8 @@ class AppLocalizations {
 
   String t(String key, [Map<String, String>? params]) {
     final lang = locale.languageCode;
-    var value = _localizedValues[lang]?[key] ?? _localizedValues['en']?[key] ?? key;
+    var value =
+        _localizedValues[lang]?[key] ?? _localizedValues['en']?[key] ?? key;
     if (params != null) {
       params.forEach((k, v) {
         value = value.replaceAll('{$k}', v);
@@ -45,14 +46,16 @@ class AppLocalizations {
   String get banks => t('home.banks');
   String get whatsapp => t('home.whatsapp');
 
-  bool get isIndianScript => locale.languageCode == 'te' || locale.languageCode == 'hi';
+  bool get isIndianScript =>
+      locale.languageCode == 'te' || locale.languageCode == 'hi';
 }
 
 class AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
   const AppLocalizationsDelegate();
 
   @override
-  bool isSupported(Locale locale) => ['en', 'te', 'hi'].contains(locale.languageCode);
+  bool isSupported(Locale locale) =>
+      ['en', 'te', 'hi'].contains(locale.languageCode);
 
   @override
   Future<AppLocalizations> load(Locale locale) {
@@ -62,4 +65,3 @@ class AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
   @override
   bool shouldReload(AppLocalizationsDelegate old) => false;
 }
-

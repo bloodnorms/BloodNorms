@@ -3,6 +3,7 @@
 // Bottom Sheet Navigation Menu & Localization Language Picker Modal
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -32,8 +33,7 @@ class HomeNavigationDrawer extends StatelessWidget {
   static void showLanguageModal(
     BuildContext context, {
     required ValueChanged<Locale> onLocaleChanged,
-  }) =>
-      showLanguagePickerModal(context, onLocaleChanged: onLocaleChanged);
+  }) => showLanguagePickerModal(context, onLocaleChanged: onLocaleChanged);
 
   @override
   Widget build(BuildContext context) {
@@ -81,7 +81,7 @@ class HomeNavigationDrawer extends StatelessWidget {
                 ),
                 IconButton(
                   icon: const Icon(
-                    CupertinoIcons.xmark,
+                    Iconsax.close_circle,
                     size: 18,
                     color: BrandColors.textMuted,
                   ),
@@ -89,7 +89,11 @@ class HomeNavigationDrawer extends StatelessWidget {
                 ),
               ],
             ),
-            const Divider(height: 1, thickness: 1, color: BrandColors.borderSubtle),
+            const Divider(
+              height: 1,
+              thickness: 1,
+              color: BrandColors.borderSubtle,
+            ),
             const SizedBox(height: 12),
             const Text(
               'SERVICES',
@@ -103,37 +107,37 @@ class HomeNavigationDrawer extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             const HomeNavTile(
-              icon: CupertinoIcons.drop_fill,
+              icon: Iconsax.drop3,
               title: 'Request Blood',
               subtitle: 'Emergency multi-wave search',
               route: '/group',
             ),
             const HomeNavTile(
-              icon: CupertinoIcons.heart_fill,
+              icon: Iconsax.heart5,
               title: 'Donor Portal',
               subtitle: 'OTP sign in, alerts & registration',
               route: '/donor',
             ),
             const HomeNavTile(
-              icon: CupertinoIcons.building_2_fill,
+              icon: Iconsax.hospital5,
               title: 'Blood Banks Directory',
               subtitle: 'Live stock & contact details',
               route: '/b',
             ),
             const HomeNavTile(
-              icon: CupertinoIcons.location_solid,
+              icon: Iconsax.calendar5,
               title: 'Donation Camps',
               subtitle: 'Upcoming local blood drives',
               route: '/donor/camps',
             ),
             const HomeNavTile(
-              icon: CupertinoIcons.person_crop_circle_badge_checkmark,
+              icon: Iconsax.user_tick5,
               title: 'My Donor Pass',
               subtitle: 'OTP-verified digital donor card',
               route: '/donor/profile',
             ),
             const HomeNavTile(
-              icon: CupertinoIcons.pencil_circle_fill,
+              icon: Iconsax.edit_25,
               title: 'Edit Donor Details',
               subtitle: 'Verify number & update profile',
               route: '/donor/edit',

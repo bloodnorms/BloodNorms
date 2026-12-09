@@ -4,14 +4,16 @@
 // and thin hairline divider.
 // ============================================================================
 
-import 'package:flutter/cupertino.dart';
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../theme/brand_colors.dart';
 import '../theme/brand_typography.dart';
+import 'rapido_motion.dart';
 
 class ScreenHeader extends StatelessWidget implements PreferredSizeWidget {
   final String title;
+  final String? subtitle;
   final bool showBackButton;
   final Widget? leading;
   final List<Widget>? trailing;
@@ -22,6 +24,7 @@ class ScreenHeader extends StatelessWidget implements PreferredSizeWidget {
   const ScreenHeader({
     super.key,
     required this.title,
+    this.subtitle,
     this.showBackButton = true,
     this.leading,
     this.trailing,
@@ -38,48 +41,44 @@ class ScreenHeader extends StatelessWidget implements PreferredSizeWidget {
     final canPop = Navigator.of(context).canPop();
     final shouldShowBack = showBackButton && (canPop || onBackOverride != null);
 
-    final effectiveLeading = leading ??
+    final effectiveLeading =
+        leading ??
         (shouldShowBack
             ? Padding(
                 padding: const EdgeInsets.only(right: 10),
                 child: Semantics(
                   button: true,
                   label: 'Back',
-                  child: Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(BrandColors.radiusPill),
-                      onTap: onBackOverride ??
-                          () {
-                            if (context.canPop()) {
-                              context.pop();
-                            } else {
-                              context.go('/');
-                            }
-                          },
-                      child: Container(
-                        width: 44,
-                        height: 44,
-                        alignment: Alignment.center,
-                        child: Container(
-                          width: 36,
-                          height: 36,
-                          decoration: BoxDecoration(
-                            color: BrandColors.surfaceSoft,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: BrandColors.borderSubtle,
-                              width: 1.0,
-                            ),
-                          ),
-                          child: const Center(
-                            child: Icon(
-                              CupertinoIcons.back,
-                              size: 18,
-                              color: BrandColors.textPrimary,
-                            ),
-                          ),
+                  child: RapidoTapBounce(
+                    scaleDown: 0.92,
+                    borderRadius: BorderRadius.circular(BrandColors.radiusBadge),
+                    onTap:
+                        onBackOverride ??
+                        () {
+                          if (context.canPop()) {
+                            context.pop();
+                          } else {
+                            context.go('/');
+                          }
+                        },
+                    child: Container(
+                      width: 40,
+                      height: 40,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: BrandColors.surfaceSoft,
+                        borderRadius: BorderRadius.circular(
+                          BrandColors.radiusBadge,
                         ),
+                        border: Border.all(
+                          color: BrandColors.borderSubtle,
+                          width: 1.0,
+                        ),
+                      ),
+                      child: const Icon(
+                        Iconsax.arrow_left_2,
+                        size: 18,
+                        color: BrandColors.brandInk,
                       ),
                     ),
                   ),
@@ -88,13 +87,10 @@ class ScreenHeader extends StatelessWidget implements PreferredSizeWidget {
             : null);
 
     return Container(
-      decoration: BoxDecoration(
-        color: BrandColors.background.withValues(alpha: 0.98),
-        border: const Border(
-          bottom: BorderSide(
-            color: BrandColors.borderSubtle,
-            width: 0.75,
-          ),
+      decoration: const BoxDecoration(
+        color: BrandColors.background,
+        border: Border(
+          bottom: BorderSide(color: BrandColors.borderSubtle, width: 1.0),
         ),
       ),
       child: SafeArea(
@@ -107,14 +103,44 @@ class ScreenHeader extends StatelessWidget implements PreferredSizeWidget {
               children: [
                 ?effectiveLeading,
                 Expanded(
-                  child: Text(
-                    title,
-                    textAlign: centerTitle ? TextAlign.center : TextAlign.start,
-                    style: titleStyle ??
-                        BrandTypography.title(color: BrandColors.textPrimary)
-                            .copyWith(fontSize: 18, fontWeight: FontWeight.w700),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: centerTitle
+                        ? CrossAxisAlignment.center
+                        : CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        textAlign: centerTitle
+                            ? TextAlign.center
+                            : TextAlign.start,
+                        style:
+                            titleStyle ??
+                            BrandTypography.title(
+                              color: BrandColors.brandInk,
+                            ).copyWith(
+                              fontSize: 17.5,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.3,
+                            ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      if (subtitle != null && subtitle!.isNotEmpty) ...[
+                        const SizedBox(height: 1),
+                        Text(
+                          subtitle!,
+                          textAlign: centerTitle
+                              ? TextAlign.center
+                              : TextAlign.start,
+                          style: BrandTypography.caption(
+                            color: BrandColors.textMuted,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ],
                   ),
                 ),
                 ...?trailing,

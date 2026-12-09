@@ -48,18 +48,26 @@ class _AppStatCardState extends State<AppStatCard> {
     return MouseRegion(
       onEnter: (_) => setState(() => _isHovered = true),
       onExit: (_) => setState(() => _isHovered = false),
-      cursor: widget.onTap != null ? SystemMouseCursors.click : SystemMouseCursors.basic,
+      cursor: widget.onTap != null
+          ? SystemMouseCursors.click
+          : SystemMouseCursors.basic,
       child: GestureDetector(
         onTap: widget.onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),
-          transform: Matrix4.translationValues(0, _isHovered && widget.onTap != null ? -2 : 0, 0),
+          transform: Matrix4.translationValues(
+            0,
+            _isHovered && widget.onTap != null ? -2 : 0,
+            0,
+          ),
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
             color: BrandColors.background,
             borderRadius: BorderRadius.circular(BrandColors.radiusCard),
             border: Border.all(
-              color: _isHovered ? BrandColors.borderStrong : BrandColors.borderSubtle,
+              color: _isHovered
+                  ? BrandColors.borderStrong
+                  : BrandColors.borderSubtle,
               width: 1.0,
             ),
             boxShadow: _isHovered && widget.onTap != null
@@ -76,20 +84,26 @@ class _AppStatCardState extends State<AppStatCard> {
                   Expanded(
                     child: Text(
                       widget.label,
-                      style: BrandTypography.label(color: BrandColors.textSecondary),
+                      style: BrandTypography.label(
+                        color: BrandColors.textSecondary,
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   if (widget.icon != null)
                     Container(
-                      width: 34,
-                      height: 34,
+                      width: 36,
+                      height: 36,
                       decoration: BoxDecoration(
                         color: effectiveIconBg,
-                        shape: BoxShape.circle,
+                        borderRadius: BorderRadius.circular(10),
                       ),
-                      child: Icon(widget.icon, size: 17, color: effectiveIconColor),
+                      child: Icon(
+                        widget.icon,
+                        size: 18,
+                        color: effectiveIconColor,
+                      ),
                     ),
                 ],
               ),
@@ -97,7 +111,7 @@ class _AppStatCardState extends State<AppStatCard> {
               Text(
                 widget.value,
                 style: BrandTypography.metric(
-                  color: BrandColors.textPrimary,
+                  color: BrandColors.brandInk,
                   fontSize: 26,
                 ),
               ),
@@ -115,4 +129,3 @@ class _AppStatCardState extends State<AppStatCard> {
     );
   }
 }
-

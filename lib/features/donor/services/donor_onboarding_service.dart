@@ -41,7 +41,8 @@ class DonorOnboardingService {
     double? dLng = lng;
 
     // Never persist national centroid coordinates into donor_location (AGENTS.md Invariant #5)
-    final isCentroid = dLat != null &&
+    final isCentroid =
+        dLat != null &&
         dLng != null &&
         (dLat - AppConstants.defaultLat).abs() < 0.01 &&
         (dLng - AppConstants.defaultLng).abs() < 0.01;
@@ -49,7 +50,9 @@ class DonorOnboardingService {
       dLat = null;
       dLng = null;
       try {
-        final query = chosenArea == chosenCity ? chosenCity : '$chosenArea, $chosenCity';
+        final query = chosenArea == chosenCity
+            ? chosenCity
+            : '$chosenArea, $chosenCity';
         final places = await LocationService.searchPlace(query);
         if (places.isNotEmpty) {
           dLat = places.first.lat;
@@ -59,7 +62,9 @@ class DonorOnboardingService {
     }
 
     if (dLat == null || dLng == null) {
-      debugPrint('DonorOnboardingService: Unable to geocode $chosenArea, $chosenCity');
+      debugPrint(
+        'DonorOnboardingService: Unable to geocode $chosenArea, $chosenCity',
+      );
       return null;
     }
 

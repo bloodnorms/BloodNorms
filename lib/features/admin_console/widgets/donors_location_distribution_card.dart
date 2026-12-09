@@ -10,10 +10,7 @@ import '../../../shared/theme/brand_typography.dart';
 class DonorsLocationDistributionCard extends StatelessWidget {
   final List<Map<String, dynamic>> donorsList;
 
-  const DonorsLocationDistributionCard({
-    super.key,
-    required this.donorsList,
-  });
+  const DonorsLocationDistributionCard({super.key, required this.donorsList});
 
   @override
   Widget build(BuildContext context) {
@@ -22,7 +19,8 @@ class DonorsLocationDistributionCard extends StatelessWidget {
 
     for (final d in donorsList) {
       final state = d['state']?.toString().toLowerCase() ?? 'active';
-      final isAway = d['is_away'] == true || state == 'paused' || state == 'resting';
+      final isAway =
+          d['is_away'] == true || state == 'paused' || state == 'resting';
       if (isAway) {
         awayOrRestingCount++;
       }

@@ -30,7 +30,8 @@ class WhatsAppResponseParser {
 
     final errorObj = json?['error'] as Map<String, dynamic>?;
     final errorCode = errorObj?['code'] as int? ?? statusCode;
-    final errorMessage = errorObj?['message']?.toString() ?? 'Unknown Meta API error';
+    final errorMessage =
+        errorObj?['message']?.toString() ?? 'Unknown Meta API error';
 
     String diagnosticMessage = errorMessage;
 

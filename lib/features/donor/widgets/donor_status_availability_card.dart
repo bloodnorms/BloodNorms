@@ -51,14 +51,18 @@ class DonorStatusAvailabilityCard extends StatelessWidget {
                   children: [
                     Text(
                       loc.t('donor.available'),
-                      style: BrandTypography.title(color: BrandColors.textPrimary),
+                      style: BrandTypography.title(
+                        color: BrandColors.textPrimary,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       isAvailable
                           ? 'Receiving matching emergency alerts'
                           : 'Alerts paused until you resume',
-                      style: BrandTypography.caption(color: BrandColors.textSecondary),
+                      style: BrandTypography.caption(
+                        color: BrandColors.textSecondary,
+                      ),
                     ),
                   ],
                 ),
@@ -82,7 +86,11 @@ class DonorStatusAvailabilityCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 18),
-          const Divider(height: 1, thickness: 1, color: BrandColors.borderSubtle),
+          const Divider(
+            height: 1,
+            thickness: 1,
+            color: BrandColors.borderSubtle,
+          ),
           const SizedBox(height: 18),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -95,13 +103,17 @@ class DonorStatusAvailabilityCard extends StatelessWidget {
                         ? BrandColors.statusSuccess
                         : BrandColors.statusWarning,
                     centerText: isAvailable ? 'ON' : 'OFF',
-                    subText: isAvailable ? loc.t('donor.active') : loc.t('donor.pause'),
+                    subText: isAvailable
+                        ? loc.t('donor.active')
+                        : loc.t('donor.pause'),
                     size: 74,
                   ),
                   const SizedBox(height: 8),
                   Text(
                     'Radar Status',
-                    style: BrandTypography.caption(color: BrandColors.textSecondary),
+                    style: BrandTypography.caption(
+                      color: BrandColors.textSecondary,
+                    ),
                   ),
                 ],
               ),
@@ -119,7 +131,9 @@ class DonorStatusAvailabilityCard extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text(
                     'Response Rate',
-                    style: BrandTypography.caption(color: BrandColors.textSecondary),
+                    style: BrandTypography.caption(
+                      color: BrandColors.textSecondary,
+                    ),
                   ),
                 ],
               ),

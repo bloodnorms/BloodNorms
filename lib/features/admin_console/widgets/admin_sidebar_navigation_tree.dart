@@ -3,6 +3,7 @@
 // Scrollable Navigation Tree Composed of Direct Items and Category Tiles
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'admin_sidebar_category_tile.dart';
@@ -40,7 +41,7 @@ class AdminSidebarNavigationTree extends StatelessWidget {
         AdminSidebarCategoryTile(
           categoryId: 'broadcast',
           categoryTitle: 'Broadcast Center',
-          categoryIcon: CupertinoIcons.speaker_2_fill,
+          categoryIcon: Iconsax.volume_high,
           activePage: activePage,
           isExpanded: expandedCategories.contains('broadcast'),
           isCompact: isSidebarCompact,
@@ -56,7 +57,7 @@ class AdminSidebarNavigationTree extends StatelessWidget {
         AdminSidebarCategoryTile(
           categoryId: 'voice',
           categoryTitle: 'AI Voice Studio',
-          categoryIcon: CupertinoIcons.mic_fill,
+          categoryIcon: Iconsax.microphone_2,
           badge: 'AI',
           badgeColor: const Color(0xFF9333EA),
           activePage: activePage,
@@ -74,7 +75,7 @@ class AdminSidebarNavigationTree extends StatelessWidget {
         AdminSidebarCategoryTile(
           categoryId: 'whatsapp',
           categoryTitle: 'WhatsApp Comms Hub',
-          categoryIcon: CupertinoIcons.chat_bubble_fill,
+          categoryIcon: Iconsax.message5,
           badge: 'INR',
           badgeColor: const Color(0xFF16A34A),
           activePage: activePage,
@@ -92,7 +93,7 @@ class AdminSidebarNavigationTree extends StatelessWidget {
         AdminSidebarCategoryTile(
           categoryId: 'camps',
           categoryTitle: 'Blood Camps & Drives',
-          categoryIcon: CupertinoIcons.calendar_today,
+          categoryIcon: Iconsax.calendar5,
           badge: 'DRIVES',
           badgeColor: const Color(0xFF2563EB),
           activePage: activePage,
@@ -109,7 +110,7 @@ class AdminSidebarNavigationTree extends StatelessWidget {
         AdminSidebarCategoryTile(
           categoryId: 'banks',
           categoryTitle: 'Blood Centers & Stock',
-          categoryIcon: CupertinoIcons.plus_circle_fill,
+          categoryIcon: Iconsax.hospital5,
           activePage: activePage,
           isExpanded: expandedCategories.contains('banks'),
           isCompact: isSidebarCompact,
@@ -124,7 +125,7 @@ class AdminSidebarNavigationTree extends StatelessWidget {
         AdminSidebarCategoryTile(
           categoryId: 'donors',
           categoryTitle: 'Donors Registry',
-          categoryIcon: CupertinoIcons.person_2_fill,
+          categoryIcon: Iconsax.profile_2user5,
           badge: '450',
           badgeColor: const Color(0xFF7C3AED),
           activePage: activePage,
@@ -141,7 +142,7 @@ class AdminSidebarNavigationTree extends StatelessWidget {
         AdminSidebarCategoryTile(
           categoryId: 'shield',
           categoryTitle: 'Hospitals & Shield',
-          categoryIcon: CupertinoIcons.shield_lefthalf_fill,
+          categoryIcon: Iconsax.shield_tick5,
           badge: 'FRAUD',
           badgeColor: const Color(0xFFE11D48),
           activePage: activePage,
@@ -159,7 +160,7 @@ class AdminSidebarNavigationTree extends StatelessWidget {
         AdminSidebarCategoryTile(
           categoryId: 'governance',
           categoryTitle: 'Governance & Desk',
-          categoryIcon: CupertinoIcons.folder_fill,
+          categoryIcon: Iconsax.folder,
           badge: '2-EYE',
           badgeColor: const Color(0xFFD97706),
           activePage: activePage,
@@ -177,7 +178,7 @@ class AdminSidebarNavigationTree extends StatelessWidget {
         AdminSidebarCategoryTile(
           categoryId: 'settings',
           categoryTitle: 'Platform Settings',
-          categoryIcon: CupertinoIcons.gear_alt_fill,
+          categoryIcon: Iconsax.setting_25,
           activePage: activePage,
           isExpanded: expandedCategories.contains('settings'),
           isCompact: isSidebarCompact,
@@ -185,7 +186,10 @@ class AdminSidebarNavigationTree extends StatelessWidget {
           onToggleCategory: onToggleCategory,
           onPageSelected: onPageSelected,
           children: const [
-            {'id': 'settings_killswitch', 'title': 'Master Platform Killswitch'},
+            {
+              'id': 'settings_killswitch',
+              'title': 'Master Platform Killswitch',
+            },
             {'id': 'settings_algorithm', 'title': 'Search Ring Parameters'},
             {'id': 'settings_safety', 'title': 'Clinical Safety Desk'},
             {'id': 'settings_audit', 'title': 'Immutable Audit Logs'},

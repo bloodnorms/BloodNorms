@@ -42,17 +42,23 @@ class BloodBankService {
     final client = _client;
     if (client != null) {
       try {
-        final res = await client.rpc('find_nearby_banks_with_stock', params: {
-          'p_lat': lat,
-          'p_lng': lng,
-          'p_blood_group': bloodGroup ?? 'O+',
-          'p_radius_km': 50.0,
-        });
+        final res = await client.rpc(
+          'find_nearby_banks_with_stock',
+          params: {
+            'p_lat': lat,
+            'p_lng': lng,
+            'p_blood_group': bloodGroup ?? 'O+',
+            'p_radius_km': 50.0,
+          },
+        );
 
         if (res is List && res.isNotEmpty) {
           partnerBanks.addAll(
             res
-                .map((item) => BloodBankModel.fromJson(Map<String, dynamic>.from(item)))
+                .map(
+                  (item) =>
+                      BloodBankModel.fromJson(Map<String, dynamic>.from(item)),
+                )
                 .where((b) => _isWithinRadiusKm(lat, lng, b, 100.0)),
           );
         }
@@ -62,19 +68,26 @@ class BloodBankService {
 
       if (partnerBanks.isEmpty) {
         try {
-          final res = await client.rpc('nearest_banks', params: {
-            'p_lat': lat,
-            'p_lng': lng,
-            'p_group': bloodGroup,
-            'p_component': component,
-            'p_limit': 10,
-            'p_max_km': 100.0,
-          });
+          final res = await client.rpc(
+            'nearest_banks',
+            params: {
+              'p_lat': lat,
+              'p_lng': lng,
+              'p_group': bloodGroup,
+              'p_component': component,
+              'p_limit': 10,
+              'p_max_km': 100.0,
+            },
+          );
 
           if (res is List && res.isNotEmpty) {
             partnerBanks.addAll(
               res
-                  .map((item) => BloodBankModel.fromJson(Map<String, dynamic>.from(item)))
+                  .map(
+                    (item) => BloodBankModel.fromJson(
+                      Map<String, dynamic>.from(item),
+                    ),
+                  )
                   .where((b) => _isWithinRadiusKm(lat, lng, b, 100.0)),
             );
           }
@@ -124,7 +137,8 @@ class BloodBankService {
             .toSet();
         for (final ext in externalBanks) {
           final key = ext.name.toLowerCase().trim();
-          if (!seenNames.contains(key) && _isWithinRadiusKm(lat, lng, ext, 100.0)) {
+          if (!seenNames.contains(key) &&
+              _isWithinRadiusKm(lat, lng, ext, 100.0)) {
             seenNames.add(key);
             merged.add(ext);
           }
@@ -142,7 +156,9 @@ class BloodBankService {
 
     // Offline cache fallback only if within 100 km of requested coordinates
     final cached = await getCachedBloodBanks();
-    final nearbyCached = cached.where((b) => _isWithinRadiusKm(lat, lng, b, 100.0)).toList();
+    final nearbyCached = cached
+        .where((b) => _isWithinRadiusKm(lat, lng, b, 100.0))
+        .toList();
     if (nearbyCached.isNotEmpty) {
       nearbyCached.sort((a, b) => a.distanceKm.compareTo(b.distanceKm));
       return nearbyCached;
@@ -151,9 +167,20 @@ class BloodBankService {
     return [];
   }
 
-  bool _isWithinRadiusKm(double lat, double lng, BloodBankModel b, double maxKm) {
+  bool _isWithinRadiusKm(
+    double lat,
+    double lng,
+    BloodBankModel b,
+    double maxKm,
+  ) {
     if (b.latitude != null && b.longitude != null) {
-      return calculateHaversineDistanceKm(lat, lng, b.latitude!, b.longitude!) <= maxKm;
+      return calculateHaversineDistanceKm(
+            lat,
+            lng,
+            b.latitude!,
+            b.longitude!,
+          ) <=
+          maxKm;
     }
     return b.distanceKm <= maxKm;
   }
@@ -161,8 +188,7 @@ class BloodBankService {
   Future<void> cacheBloodBanks(List<BloodBankModel> banks) =>
       BloodBankCache.cache(banks);
 
-  Future<List<BloodBankModel>> getCachedBloodBanks() =>
-      BloodBankCache.get();
+  Future<List<BloodBankModel>> getCachedBloodBanks() => BloodBankCache.get();
 
   Future<String?> _resolveDefaultBankId(SupabaseClient client) async {
     try {
@@ -178,8 +204,14 @@ class BloodBankService {
     String component = 'whole_blood',
   }) async {
     final map = <String, int>{
-      'A+': 0, 'A-': 0, 'B+': 0, 'B-': 0,
-      'AB+': 0, 'AB-': 0, 'O+': 0, 'O-': 0,
+      'A+': 0,
+      'A-': 0,
+      'B+': 0,
+      'B-': 0,
+      'AB+': 0,
+      'AB-': 0,
+      'O+': 0,
+      'O-': 0,
     };
     final client = _client;
     if (client == null) return map;
@@ -216,18 +248,21 @@ class BloodBankService {
 
     try {
       final formattedRows = rows
-          .map((r) => {
-                'bank_id': bId,
-                'blood_group': r['group'] ?? r['blood_group'],
-                'component': r['component'] ?? 'whole_blood',
-                'units': r['units'] ?? 0,
-                'source': 'bank_console',
-              })
+          .map(
+            (r) => {
+              'bank_id': bId,
+              'blood_group': r['group'] ?? r['blood_group'],
+              'component': r['component'] ?? 'whole_blood',
+              'units': r['units'] ?? 0,
+              'source': 'bank_console',
+            },
+          )
           .toList();
 
-      final res = await client.rpc('bank_set_stock', params: {
-        'p_rows': formattedRows,
-      });
+      final res = await client.rpc(
+        'bank_set_stock',
+        params: {'p_rows': formattedRows},
+      );
       return (res as num).toInt();
     } catch (e) {
       debugPrint('setBankStock RPC error: $e');
@@ -264,8 +299,10 @@ class BloodBankService {
     final client = _client;
     if (client != null) {
       try {
-        final res =
-            await client.from('blood_banks').select().order('name', ascending: true);
+        final res = await client
+            .from('blood_banks')
+            .select()
+            .order('name', ascending: true);
         return List<Map<String, dynamic>>.from(res);
       } catch (e) {
         debugPrint('getBanks error: $e');

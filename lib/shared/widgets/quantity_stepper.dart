@@ -4,6 +4,7 @@
 // Physical +/- crimson circular buttons and tabular units counter
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -33,7 +34,7 @@ class QuantityStepper extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         _StepperCircleButton(
-          icon: CupertinoIcons.minus,
+          icon: Iconsax.minus,
           semanticLabel: 'Decrease units',
           isEnabled: canDecrement,
           onTap: () {
@@ -56,18 +57,31 @@ class QuantityStepper extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Text(
-                      '$value',
-                      style: BrandTypography.metric(
-                        color: BrandColors.textPrimary,
-                        fontSize: 42,
+                    AnimatedSwitcher(
+                      duration: BrandColors.motionFast,
+                      transitionBuilder: (child, animation) => ScaleTransition(
+                        scale: Tween<double>(begin: 0.85, end: 1.0).animate(
+                          CurvedAnimation(
+                            parent: animation,
+                            curve: Curves.easeOutCubic,
+                          ),
+                        ),
+                        child: FadeTransition(opacity: animation, child: child),
+                      ),
+                      child: Text(
+                        '$value',
+                        key: ValueKey<int>(value),
+                        style: BrandTypography.metric(
+                          color: BrandColors.brandInk,
+                          fontSize: 42,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),
                     const Icon(
-                      CupertinoIcons.drop_fill,
+                      Iconsax.drop3,
                       color: BrandColors.primaryAction,
-                      size: 26,
+                      size: 28,
                     ),
                   ],
                 ),
@@ -83,7 +97,7 @@ class QuantityStepper extends StatelessWidget {
           ),
         ),
         _StepperCircleButton(
-          icon: CupertinoIcons.plus,
+          icon: Iconsax.add,
           semanticLabel: 'Increase units',
           isEnabled: canIncrement,
           onTap: () {
@@ -148,13 +162,17 @@ class _StepperCircleButtonState extends State<_StepperCircleButton> {
                       ? BrandColors.primaryAction
                       : BrandColors.surfaceDisabled,
                   shape: BoxShape.circle,
-                  boxShadow: widget.isEnabled ? BrandColors.shadowCrimson : null,
+                  boxShadow: widget.isEnabled
+                      ? BrandColors.shadowCrimson
+                      : null,
                 ),
                 child: Center(
                   child: Icon(
                     widget.icon,
                     size: 22,
-                    color: widget.isEnabled ? Colors.white : BrandColors.textDisabled,
+                    color: widget.isEnabled
+                        ? Colors.white
+                        : BrandColors.textDisabled,
                   ),
                 ),
               ),

@@ -24,7 +24,8 @@ final Map<String, Map<String, String>> localizedValues = {
     'loc.search': 'Search place',
     'banks.title': 'Blood banks',
     'banks.call': 'Call first',
-    'banks.call_before': 'Always call before travelling to confirm live component units.',
+    'banks.call_before':
+        'Always call before travelling to confirm live component units.',
     'banks.age': '{n} min ago',
     'banks.unknown': 'Not checked',
     'cta.search': 'Search donors',
@@ -59,7 +60,8 @@ final Map<String, Map<String, String>> localizedValues = {
     'common.offline': 'Offline',
     'common.language': 'Language',
     'common.help': 'Help',
-    'safety.notice': 'Genuine medical emergencies only. Misuse or test alerts risk legal action.',
+    'safety.notice':
+        'Genuine medical emergencies only. Misuse or test alerts risk legal action.',
     'safety.money': 'Never pay for blood',
   },
   'te': {
@@ -82,7 +84,8 @@ final Map<String, Map<String, String>> localizedValues = {
     'loc.search': 'ప్రదేశం వెతకండి',
     'banks.title': 'బ్లడ్ బ్యాంకులు',
     'banks.call': 'ముందు కాల్ చేయండి',
-    'banks.call_before': 'వెళ్లే ముందు అందుబాటులో ఉన్న యూనిట్లను ఫోన్ చేసి నిర్ధారించుకోండి.',
+    'banks.call_before':
+        'వెళ్లే ముందు అందుబాటులో ఉన్న యూనిట్లను ఫోన్ చేసి నిర్ధారించుకోండి.',
     'banks.age': '{n} ని క్రితం',
     'banks.unknown': 'తనిఖీ లేదు',
     'cta.search': 'దాతలను వెతకండి',
@@ -117,7 +120,8 @@ final Map<String, Map<String, String>> localizedValues = {
     'common.offline': 'ఆఫ్లైన్',
     'common.language': 'భాష',
     'common.help': 'సహాయం',
-    'safety.notice': 'నిజమైన అత్యవసర పరిస్థితులకు మాత్రమే. తప్పుడు అలర్ట్లపై చట్టపరమైన చర్యలు ఉంటాయి.',
+    'safety.notice':
+        'నిజమైన అత్యవసర పరిస్థితులకు మాత్రమే. తప్పుడు అలర్ట్లపై చట్టపరమైన చర్యలు ఉంటాయి.',
     'safety.money': 'రక్తానికి డబ్బు ఇవ్వకండి',
   },
   'hi': {
@@ -140,7 +144,8 @@ final Map<String, Map<String, String>> localizedValues = {
     'loc.search': 'जगह खोजें',
     'banks.title': 'ब्लड बैंक',
     'banks.call': 'पहले फ़ोन करें',
-    'banks.call_before': 'जाने से पहले उपलब्ध यूनिट कन्फ़र्म करने के लिए कॉल करें।',
+    'banks.call_before':
+        'जाने से पहले उपलब्ध यूनिट कन्फ़र्म करने के लिए कॉल करें।',
     'banks.age': '{n} मिनट पहले',
     'banks.unknown': 'जाँच नहीं',
     'cta.search': 'डोनर खोजें',
@@ -175,7 +180,8 @@ final Map<String, Map<String, String>> localizedValues = {
     'common.offline': 'ऑफ़लाइन',
     'common.language': 'भाषा',
     'common.help': 'मदद',
-    'safety.notice': 'केवल असली इमरजेंसी के लिए। गलत या टेस्ट अलर्ट पर कानूनी कार्रवाई हो सकती है।',
+    'safety.notice':
+        'केवल असली इमरजेंसी के लिए। गलत या टेस्ट अलर्ट पर कानूनी कार्रवाई हो सकती है।',
     'safety.money': 'रक्त के लिए पैसे न दें',
   },
 };

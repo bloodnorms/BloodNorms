@@ -17,10 +17,7 @@ export 'whatsapp_cloud_api_guide_card.dart';
 class WhatsAppBotView extends StatefulWidget {
   final void Function(String message) onShowToast;
 
-  const WhatsAppBotView({
-    super.key,
-    required this.onShowToast,
-  });
+  const WhatsAppBotView({super.key, required this.onShowToast});
 
   @override
   State<WhatsAppBotView> createState() => _WhatsAppBotViewState();
@@ -29,7 +26,8 @@ class WhatsAppBotView extends StatefulWidget {
 class _WhatsAppBotViewState extends State<WhatsAppBotView> {
   final TextEditingController _waTestPhoneController = TextEditingController();
   final TextEditingController _waPhoneIdController = TextEditingController();
-  final TextEditingController _waAccessTokenController = TextEditingController();
+  final TextEditingController _waAccessTokenController =
+      TextEditingController();
   final TextEditingController _waCustomTextController = TextEditingController(
     text:
         'Hello from BloodNorms Admin Console! Live Meta WhatsApp Cloud API test message.',
@@ -47,7 +45,8 @@ class _WhatsAppBotViewState extends State<WhatsAppBotView> {
   @override
   Widget build(BuildContext context) {
     final waConfig = WhatsAppService().getConfig();
-    final is10DigitMobile = _waPhoneIdController.text.trim().length == 10 &&
+    final is10DigitMobile =
+        _waPhoneIdController.text.trim().length == 10 &&
         RegExp(r'^[6-9]\d{9}$').hasMatch(_waPhoneIdController.text.trim());
 
     return SingleChildScrollView(
@@ -62,7 +61,9 @@ class _WhatsAppBotViewState extends State<WhatsAppBotView> {
             is10DigitMobile: is10DigitMobile,
             onApplied: () {
               setState(() {});
-              widget.onShowToast('WhatsApp runtime credentials saved and active');
+              widget.onShowToast(
+                'WhatsApp runtime credentials saved and active',
+              );
             },
           ),
           const SizedBox(height: 16),

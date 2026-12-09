@@ -3,71 +3,62 @@
 // Emergency phone call dialog offering National 108 and Verified Blood Desk options
 // ============================================================================
 
-import 'package:flutter/cupertino.dart';
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../shared/constants/app_constants.dart';
+import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
+import '../../../shared/widgets/app_pill_button.dart';
+import '../../../shared/widgets/rapido_motion.dart';
 
 void showHelplineCallDialog(BuildContext context) {
-  showDialog(
+  showIosBottomSheet(
     context: context,
-    builder: (ctx) => AlertDialog(
-      backgroundColor: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: Color(0xFFE5E7EB), width: 1.0),
-      ),
-      title: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFEE8E8),
-              borderRadius: BorderRadius.circular(10),
+    builder: (ctx) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            const RapidoIconBadge(
+              icon: Iconsax.call5,
+              iconColor: BrandColors.statusError,
+              bgColor: BrandColors.statusErrorTint,
+              size: 42,
+              iconSize: 21,
+              radius: 12,
             ),
-            child: const Icon(
-              CupertinoIcons.phone_fill,
-              color: Color(0xFFE52E2E),
-              size: 22,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Emergency Voice Call',
+                style: BrandTypography.title2(color: BrandColors.brandInk),
+              ),
             ),
-          ),
-          const SizedBox(width: 12),
-          const Text(
-            'Emergency Voice Call',
-            style: TextStyle(
-              fontFamily: BrandTypography.fontFamily,
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF111827),
-            ),
-          ),
-        ],
-      ),
-      content: const Text(
-        'Select an immediate assistance channel:\n\n'
-        '• 108 — National Emergency Ambulance\n'
-        '• ${AppConstants.supportPhoneDisplay} — BloodNorms 24/7 Emergency Helpline',
-        style: TextStyle(
-          fontFamily: BrandTypography.fontFamily,
-          fontSize: 13,
-          fontWeight: FontWeight.normal,
-          color: Color(0xFF4B5563),
-          height: 1.45,
+          ],
         ),
-      ),
-      actions: [
+        const SizedBox(height: 14),
+        const Text(
+          'Select an immediate assistance channel:\n\n'
+          '• 108 — National Emergency Ambulance\n'
+          '• ${AppConstants.supportPhoneDisplay} — BloodNorms 24/7 Emergency Helpline',
+          style: TextStyle(
+            fontFamily: BrandTypography.fontFamily,
+            fontSize: 13.5,
+            color: BrandColors.textSecondary,
+            height: 1.5,
+          ),
+        ),
+        const SizedBox(height: 22),
         Row(
           children: [
             Expanded(
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFE52E2E),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                ),
+              child: AppPillButton(
+                label: 'Call 108',
+                icon: Iconsax.call5,
+                variant: AppPillButtonVariant.primary,
+                height: 48,
                 onPressed: () async {
                   Navigator.pop(ctx);
                   final uri = Uri.parse('tel:108');
@@ -75,26 +66,14 @@ void showHelplineCallDialog(BuildContext context) {
                     await launchUrl(uri);
                   }
                 },
-                child: const Text(
-                  'Call 108',
-                  style: TextStyle(
-                    fontFamily: BrandTypography.fontFamily,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 10),
             Expanded(
-              child: OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  side: const BorderSide(color: Color(0xFFD1D5DB)),
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                ),
+              child: AppPillButton(
+                label: 'Desk Helpline',
+                variant: AppPillButtonVariant.secondary,
+                height: 48,
                 onPressed: () async {
                   Navigator.pop(ctx);
                   final uri = Uri.parse('tel:${AppConstants.supportPhone}');
@@ -102,14 +81,6 @@ void showHelplineCallDialog(BuildContext context) {
                     await launchUrl(uri);
                   }
                 },
-                child: const Text(
-                  'Desk Helpline',
-                  style: TextStyle(
-                    fontFamily: BrandTypography.fontFamily,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF374151),
-                  ),
-                ),
               ),
             ),
           ],

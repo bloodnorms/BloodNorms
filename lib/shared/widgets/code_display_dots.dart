@@ -12,11 +12,7 @@ class DuoCodeDisplayDots extends StatelessWidget {
   final String code;
   final int length;
 
-  const DuoCodeDisplayDots({
-    super.key,
-    required this.code,
-    this.length = 6,
-  });
+  const DuoCodeDisplayDots({super.key, required this.code, this.length = 6});
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +29,9 @@ class DuoCodeDisplayDots extends StatelessWidget {
             width: 44,
             height: 52,
             decoration: BoxDecoration(
-              color: hasDigit ? BrandColors.primaryTint : BrandColors.background,
+              color: hasDigit
+                  ? BrandColors.primaryTint
+                  : BrandColors.background,
               borderRadius: BorderRadius.circular(BrandColors.radiusInput),
               border: Border.all(
                 color: hasDigit || isNext
@@ -46,7 +44,9 @@ class DuoCodeDisplayDots extends StatelessWidget {
               child: Text(
                 digit,
                 style: BrandTypography.metric(
-                  color: hasDigit ? BrandColors.primaryDark : BrandColors.textPrimary,
+                  color: hasDigit
+                      ? BrandColors.primaryDark
+                      : BrandColors.textPrimary,
                   fontSize: 22,
                 ),
               ),

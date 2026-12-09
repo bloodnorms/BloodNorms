@@ -16,6 +16,16 @@ class DonorAuthService {
 
   static final RegExp indianMobileRegex = RegExp(r'^[6-9]\d{9}$');
   static final RegExp emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+  static final RegExp uuidRegex = RegExp(
+    r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+  );
+  static const int maxSessionDays = 30;
+
+  /// Validates canonical UUID strings before sending client mutations.
+  static bool isValidUuid(String? raw) {
+    final clean = raw?.trim() ?? '';
+    return clean.isNotEmpty && uuidRegex.hasMatch(clean);
+  }
 
   /// Extract 10-digit Indian mobile number or null if invalid.
   static String? extractValidIndianTail10(String raw) {
@@ -31,12 +41,23 @@ class DonorAuthService {
     return tail10 != null ? '+91$tail10' : null;
   }
 
-  /// Returns true only if the donor has an active OTP-verified (or fresh registration) session.
+  /// Returns true only if the donor has an active, unexpired OTP-verified session.
   static Future<bool> isAuthenticated() async {
     final prefs = await SharedPreferences.getInstance();
     final id = prefs.getString(kDonorIdKey)?.trim() ?? '';
     final verified = prefs.getBool(kDonorVerifiedKey) ?? false;
-    return id.isNotEmpty && verified;
+    if (!verified || !isValidUuid(id)) return false;
+
+    final verifiedAtRaw = prefs.getString(kDonorVerifiedAtKey)?.trim() ?? '';
+    if (verifiedAtRaw.isNotEmpty) {
+      final verifiedAt = DateTime.tryParse(verifiedAtRaw);
+      if (verifiedAt != null &&
+          DateTime.now().difference(verifiedAt).inDays > maxSessionDays) {
+        await clearSession(donorId: id);
+        return false;
+      }
+    }
+    return true;
   }
 
   static Future<String?> getEditToken() async {
@@ -63,7 +84,10 @@ class DonorAuthService {
     await prefs.setString(kDonorPhoneKey, phone);
     await prefs.setString(kDonorBloodGroupKey, bloodGroup);
     await prefs.setBool(kDonorVerifiedKey, true);
-    await prefs.setString(kDonorVerifiedAtKey, DateTime.now().toIso8601String());
+    await prefs.setString(
+      kDonorVerifiedAtKey,
+      DateTime.now().toIso8601String(),
+    );
     if (editToken != null && editToken.isNotEmpty) {
       await prefs.setString(kDonorEditTokenKey, editToken);
     }

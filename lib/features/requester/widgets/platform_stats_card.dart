@@ -6,6 +6,7 @@
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
+import '../../../shared/widgets/rapido_motion.dart';
 
 class PlatformStatsCard extends StatelessWidget {
   final int registeredDonors;
@@ -34,30 +35,25 @@ class PlatformStatsCard extends StatelessWidget {
         children: [
           Expanded(
             child: _buildStatColumn(
-              count: isLoading ? '...' : '$registeredDonors',
+              count: '$registeredDonors',
               label: 'Registered Donors',
+              isLoading: isLoading,
             ),
           ),
-          Container(
-            width: 1,
-            height: 32,
-            color: BrandColors.borderSubtle,
-          ),
+          Container(width: 1, height: 32, color: BrandColors.borderSubtle),
           Expanded(
             child: _buildStatColumn(
-              count: isLoading ? '...' : '$bloodCenters',
+              count: '$bloodCenters',
               label: 'Blood Centers',
+              isLoading: isLoading,
             ),
           ),
-          Container(
-            width: 1,
-            height: 32,
-            color: BrandColors.borderSubtle,
-          ),
+          Container(width: 1, height: 32, color: BrandColors.borderSubtle),
           Expanded(
             child: _buildStatColumn(
-              count: isLoading ? '...' : '$campsOrganised',
+              count: '$campsOrganised',
               label: 'Camps Organised',
+              isLoading: isLoading,
             ),
           ),
         ],
@@ -65,17 +61,27 @@ class PlatformStatsCard extends StatelessWidget {
     );
   }
 
-  Widget _buildStatColumn({required String count, required String label}) {
+  Widget _buildStatColumn({
+    required String count,
+    required String label,
+    required bool isLoading,
+  }) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Column(
         children: [
-          Text(
-            count,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: BrandTypography.metric(color: BrandColors.textPrimary),
-          ),
+          if (isLoading)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 4),
+              child: RapidoSkeletonBox(width: 44, height: 22, radius: 6),
+            )
+          else
+            Text(
+              count,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: BrandTypography.metric(color: BrandColors.brandInk),
+            ),
           const SizedBox(height: 3),
           Text(
             label,

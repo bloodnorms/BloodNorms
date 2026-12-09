@@ -45,17 +45,19 @@ class _VoicePromptsViewState extends State<VoicePromptsView> {
           }
 
           final cfg = snapshot.data ?? const <String, dynamic>{};
-          final persona =
-              (cfg['persona'] ?? 'Clinical Coordinator').toString();
-          final temp =
-              ((cfg['temperature'] as num?)?.toDouble() ?? 0.3).toStringAsFixed(2);
-          final language = (cfg['language'] ?? 'en-IN / hi-IN / te-IN').toString();
-          final prompt = (cfg['prompt'] ??
-                  'No custom system prompt configured in database.')
+          final persona = (cfg['persona'] ?? 'Clinical Coordinator').toString();
+          final temp = ((cfg['temperature'] as num?)?.toDouble() ?? 0.3)
+              .toStringAsFixed(2);
+          final language = (cfg['language'] ?? 'en-IN / hi-IN / te-IN')
               .toString();
-          final guidelines = (cfg['guidelines'] ??
-                  '1. Zero audio frames and zero speech transcripts stored in database.')
-              .toString();
+          final prompt =
+              (cfg['prompt'] ??
+                      'No custom system prompt configured in database.')
+                  .toString();
+          final guidelines =
+              (cfg['guidelines'] ??
+                      '1. Zero audio frames and zero speech transcripts stored in database.')
+                  .toString();
 
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -90,12 +92,15 @@ class _VoicePromptsViewState extends State<VoicePromptsView> {
                   ),
                   const SizedBox(width: 10),
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: BrandColors.accentTint,
-                      borderRadius:
-                          BorderRadius.circular(BrandColors.radiusPill),
+                      borderRadius: BorderRadius.circular(
+                        BrandColors.radiusPill,
+                      ),
                     ),
                     child: Text(
                       '$persona · Temp $temp',
@@ -125,7 +130,10 @@ class _VoicePromptsViewState extends State<VoicePromptsView> {
                 decoration: BoxDecoration(
                   color: BrandColors.surfaceSoft,
                   borderRadius: BorderRadius.circular(BrandColors.radiusCard),
-                  border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+                  border: Border.all(
+                    color: BrandColors.borderSubtle,
+                    width: 1.0,
+                  ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

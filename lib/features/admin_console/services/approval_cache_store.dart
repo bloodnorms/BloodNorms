@@ -20,7 +20,8 @@ class ApprovalCacheStore {
   }
 
   static Future<List<Map<String, dynamic>>> getCachedApprovals(
-      String status) async {
+    String status,
+  ) async {
     final List<Map<String, dynamic>> results = [];
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -55,8 +56,9 @@ class ApprovalCacheStore {
             if (item['maker_id'] == effectiveCheckerId) {
               return {'ok': false, 'reason': 'maker_cannot_be_checker'};
             }
-            final expiresAt =
-                DateTime.tryParse(item['expires_at']?.toString() ?? '');
+            final expiresAt = DateTime.tryParse(
+              item['expires_at']?.toString() ?? '',
+            );
             if (expiresAt != null && expiresAt.isBefore(DateTime.now())) {
               item['status'] = 'expired';
               await prefs.setString(_key, jsonEncode(list));

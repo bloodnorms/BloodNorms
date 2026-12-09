@@ -3,6 +3,7 @@
 // Region filter, radius stepper, and travel status banner for donation camps
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -41,7 +42,11 @@ class DonorCampsFilterHeader extends StatelessWidget {
             ),
             child: const Row(
               children: [
-                Icon(CupertinoIcons.airplane, color: Color(0xFFB45309), size: 20),
+                Icon(
+                  Iconsax.airplane,
+                  color: Color(0xFFB45309),
+                  size: 20,
+                ),
                 SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -59,7 +64,8 @@ class DonorCampsFilterHeader extends StatelessWidget {
           ),
         SpeechBubble(
           emoji: '⛺',
-          text: 'Join voluntary blood drives in ${selectedCity == "All" ? "Andhra Pradesh" : selectedCity}! Meet fellow donors and save lives together.',
+          text:
+              'Join voluntary blood drives in ${selectedCity == "All" ? "Andhra Pradesh" : selectedCity}! Meet fellow donors and save lives together.',
         ),
         const SizedBox(height: 16),
         Container(
@@ -75,7 +81,11 @@ class DonorCampsFilterHeader extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const Icon(CupertinoIcons.location_solid, color: BrandColors.primaryDark, size: 20),
+                  const Icon(
+                    Iconsax.location,
+                    color: BrandColors.primaryDark,
+                    size: 20,
+                  ),
                   const SizedBox(width: 10),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -106,16 +116,26 @@ class DonorCampsFilterHeader extends StatelessWidget {
                 onTap: onOpenCityPicker,
                 borderRadius: BorderRadius.circular(BrandColors.radiusPill),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: BrandColors.surfaceSoft,
                     borderRadius: BorderRadius.circular(BrandColors.radiusPill),
-                    border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+                    border: Border.all(
+                      color: BrandColors.borderSubtle,
+                      width: 1.0,
+                    ),
                   ),
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(CupertinoIcons.arrow_right_arrow_left, size: 16, color: BrandColors.textPrimary),
+                      Icon(
+                        Iconsax.arrow_swap_horizontal,
+                        size: 16,
+                        color: BrandColors.textPrimary,
+                      ),
                       SizedBox(width: 4),
                       Text(
                         'Change City',
@@ -160,17 +180,25 @@ class DonorCampsFilterHeader extends StatelessWidget {
                           style: TextStyle(
                             fontFamily: BrandTypography.fontFamily,
                             fontSize: 10,
-                            fontWeight: isSel ? FontWeight.bold : FontWeight.normal,
-                            color: isSel ? BrandColors.primaryDark : BrandColors.textSecondary,
+                            fontWeight: isSel
+                                ? FontWeight.bold
+                                : FontWeight.normal,
+                            color: isSel
+                                ? BrandColors.primaryDark
+                                : BrandColors.textSecondary,
                           ),
                         ),
                         selected: isSel,
                         selectedColor: BrandColors.surfaceSoft,
                         backgroundColor: BrandColors.surface,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(BrandColors.radiusPill),
+                          borderRadius: BorderRadius.circular(
+                            BrandColors.radiusPill,
+                          ),
                           side: BorderSide(
-                            color: isSel ? BrandColors.primaryDark : BrandColors.borderSubtle,
+                            color: isSel
+                                ? BrandColors.primaryDark
+                                : BrandColors.borderSubtle,
                             width: 1.0,
                           ),
                         ),

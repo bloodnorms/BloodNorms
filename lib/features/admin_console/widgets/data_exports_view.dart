@@ -3,6 +3,7 @@
 // Modern Minimal Privacy-Governed DPDP Data Exports Desk
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/services/supabase_service.dart';
@@ -63,7 +64,7 @@ class DataExportsView extends StatelessWidget {
           const SizedBox(height: 16),
           AppPillButton(
             label: 'Generate masked donors CSV export',
-            icon: CupertinoIcons.arrow_down_doc_fill,
+            icon: Iconsax.document_download,
             variant: AppPillButtonVariant.primary,
             onPressed: () => _handleGenerateExport(context),
           ),
@@ -82,7 +83,7 @@ class DataExportsView extends StatelessWidget {
           const SizedBox(height: 10),
           if (dataExports.isEmpty)
             const AppEmptyState(
-              icon: CupertinoIcons.doc_text,
+              icon: Iconsax.document_text,
               title: 'No exports generated yet',
               description:
                   'Audited CSV exports with SHA-256 watermarks will appear here once generated.',
@@ -95,24 +96,32 @@ class DataExportsView extends StatelessWidget {
               final shortHash = rawHash.length > 10
                   ? '${rawHash.substring(0, 10)}...'
                   : (rawHash.isEmpty ? 'pending' : rawHash);
-              final statusRaw = (e['status'] ?? 'ready').toString().toLowerCase();
-              final isReady = statusRaw == 'ready' ||
+              final statusRaw = (e['status'] ?? 'ready')
+                  .toString()
+                  .toLowerCase();
+              final isReady =
+                  statusRaw == 'ready' ||
                   statusRaw == 'completed' ||
                   statusRaw == 'generated';
               final statusLabel = isReady
                   ? 'Ready'
                   : (statusRaw.isEmpty
-                      ? 'Pending'
-                      : '${statusRaw[0].toUpperCase()}${statusRaw.substring(1)}');
+                        ? 'Pending'
+                        : '${statusRaw[0].toUpperCase()}${statusRaw.substring(1)}');
 
               return Container(
                 margin: const EdgeInsets.only(bottom: 8),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
                 decoration: BoxDecoration(
                   color: BrandColors.surfaceSoft,
                   borderRadius: BorderRadius.circular(BrandColors.radiusCard),
-                  border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+                  border: Border.all(
+                    color: BrandColors.borderSubtle,
+                    width: 1.0,
+                  ),
                 ),
                 child: Row(
                   children: [
@@ -123,7 +132,7 @@ class DataExportsView extends StatelessWidget {
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(
-                        CupertinoIcons.table_fill,
+                        Iconsax.grid_1,
                         size: 16,
                         color: BrandColors.accent,
                       ),
@@ -161,13 +170,16 @@ class DataExportsView extends StatelessWidget {
                     const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 4),
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
                         color: isReady
                             ? BrandColors.statusSuccessTint
                             : BrandColors.statusWarningTint,
-                        borderRadius:
-                            BorderRadius.circular(BrandColors.radiusPill),
+                        borderRadius: BorderRadius.circular(
+                          BrandColors.radiusPill,
+                        ),
                       ),
                       child: Text(
                         statusLabel,

@@ -3,6 +3,7 @@
 // WhatsApp Template Message Preview Widget
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_typography.dart';
@@ -32,8 +33,11 @@ class WhatsAppChatBubblePreview extends StatelessWidget {
               CircleAvatar(
                 radius: 14,
                 backgroundColor: Color(0xFF25D366),
-                child: Icon(CupertinoIcons.heart_fill,
-                    color: Colors.white, size: 14),
+                child: Icon(
+                  Iconsax.heart,
+                  color: Colors.white,
+                  size: 14,
+                ),
               ),
               SizedBox(width: 8),
               Text(
@@ -46,7 +50,11 @@ class WhatsAppChatBubblePreview extends StatelessWidget {
                 ),
               ),
               SizedBox(width: 4),
-              Icon(CupertinoIcons.checkmark_seal_fill, color: Color(0xFF25D366), size: 14),
+              Icon(
+                Iconsax.verify5,
+                color: Color(0xFF25D366),
+                size: 14,
+              ),
             ],
           ),
           const SizedBox(height: 12),
@@ -79,11 +87,16 @@ class WhatsAppChatBubblePreview extends StatelessWidget {
                       Text(
                         '10:42 AM',
                         style: TextStyle(
-                            fontSize: 10, color: Color(0xFF6B7280)),
+                          fontSize: 10,
+                          color: Color(0xFF6B7280),
+                        ),
                       ),
                       SizedBox(width: 4),
-                      Icon(CupertinoIcons.checkmark_alt,
-                          size: 14, color: Color(0xFF53BDEB)),
+                      Icon(
+                        Iconsax.tick_circle,
+                        size: 14,
+                        color: Color(0xFF53BDEB),
+                      ),
                     ],
                   ),
                 ),

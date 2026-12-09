@@ -37,8 +37,10 @@ class AdminRbacService {
 
     if (isInitialized && client != null) {
       try {
-        final res =
-            await client.from('admin_roles').select().order('created_at');
+        final res = await client
+            .from('admin_roles')
+            .select()
+            .order('created_at');
         return List<Map<String, dynamic>>.from(res as List);
       } catch (e) {
         debugPrint('Error querying admin_roles: $e');
@@ -49,52 +51,53 @@ class AdminRbacService {
       {
         'id': 'super_admin',
         'label': 'Super Admin',
-        'description': 'Full system access, promote admins, release kill switch'
+        'description':
+            'Full system access, promote admins, release kill switch',
       },
       {
         'id': 'admin',
         'label': 'Admin',
-        'description': 'Day-to-day operations, settings, content, campaigns'
+        'description': 'Day-to-day operations, settings, content, campaigns',
       },
       {
         'id': 'support',
         'label': 'Support',
-        'description': 'Read-limited: look up, resend messages, handle cases'
+        'description': 'Read-limited: look up, resend messages, handle cases',
       },
       {
         'id': 'oncall',
         'label': 'On-Call Responder',
-        'description': 'Live requests, Needs-human queue, kill switch'
+        'description': 'Live requests, Needs-human queue, kill switch',
       },
       {
         'id': 'bank_manager',
         'label': 'Bank Manager',
-        'description': 'Banks, stock, partners, bank staff invites'
+        'description': 'Banks, stock, partners, bank staff invites',
       },
       {
         'id': 'content_editor',
         'label': 'Content Editor',
-        'description': 'Copy deck, help pages, translations'
+        'description': 'Copy deck, help pages, translations',
       },
       {
         'id': 'clinical_reviewer',
         'label': 'Clinical Reviewer',
-        'description': 'Approve health questions and eligibility'
+        'description': 'Approve health questions and eligibility',
       },
       {
         'id': 'legal_officer',
         'label': 'Legal Officer',
-        'description': 'Consent texts, policies, data-rights queue'
+        'description': 'Consent texts, policies, data-rights queue',
       },
       {
         'id': 'analyst',
         'label': 'Analyst',
-        'description': 'Aggregate dashboards and Tier 1 exports only'
+        'description': 'Aggregate dashboards and Tier 1 exports only',
       },
       {
         'id': 'finance',
         'label': 'Finance',
-        'description': 'Cost, caps (view), invoices, renewals'
+        'description': 'Cost, caps (view), invoices, renewals',
       },
     ];
   }

@@ -115,7 +115,11 @@ class RequestFlowNotifier extends ChangeNotifier {
     notifyListeners();
   }
 
-  void setLocation({required double lat, required double lng, required String label}) {
+  void setLocation({
+    required double lat,
+    required double lng,
+    required String label,
+  }) {
     _state = _state.copyWith(lat: lat, lng: lng, placeLabel: label);
     notifyListeners();
   }
@@ -165,21 +169,25 @@ class RequestFlowNotifier extends ChangeNotifier {
   void setActiveRequestId(String id) {
     _state = _state.copyWith(activeRequestId: id);
     notifyListeners();
-    SharedPreferences.getInstance().then((prefs) {
-      prefs.setString(_storageKey, id);
-    }).catchError((e) {
-      debugPrint('Error saving active request id: $e');
-    });
+    SharedPreferences.getInstance()
+        .then((prefs) {
+          prefs.setString(_storageKey, id);
+        })
+        .catchError((e) {
+          debugPrint('Error saving active request id: $e');
+        });
   }
 
   void clearActiveRequestId() {
     _state = _state.copyWith(clearActiveRequestId: true);
     notifyListeners();
-    SharedPreferences.getInstance().then((prefs) {
-      prefs.remove(_storageKey);
-    }).catchError((e) {
-      debugPrint('Error clearing active request id: $e');
-    });
+    SharedPreferences.getInstance()
+        .then((prefs) {
+          prefs.remove(_storageKey);
+        })
+        .catchError((e) {
+          debugPrint('Error clearing active request id: $e');
+        });
   }
 
   void reset() {
@@ -189,4 +197,3 @@ class RequestFlowNotifier extends ChangeNotifier {
 }
 
 final globalRequestFlow = RequestFlowNotifier();
-

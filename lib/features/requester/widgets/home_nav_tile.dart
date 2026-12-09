@@ -3,6 +3,7 @@
 // Interactive navigation list item for drawer with icon, title, subtitle & arrow
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -72,7 +73,7 @@ class HomeNavTile extends StatelessWidget {
               ),
             ),
             const Icon(
-              CupertinoIcons.chevron_right,
+              Iconsax.arrow_right_3,
               size: 14,
               color: BrandColors.textMuted,
             ),

@@ -4,6 +4,7 @@
 // Modular Tab Composing Camp Cards, Schedule Dialog, and Check-In Sheets
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/models/camp_model.dart';
@@ -50,7 +51,7 @@ class BankCampsTabView extends StatelessWidget {
               onShowToast: onShowToast,
             ),
             icon: const Icon(
-              CupertinoIcons.add_circled_solid,
+              Iconsax.add_circle5,
               size: 26,
               color: BrandColors.primaryAction,
             ),
@@ -60,13 +61,18 @@ class BankCampsTabView extends StatelessWidget {
       body: SafeArea(
         child: isLoadingCamps
             ? const Center(
-                child: CircularProgressIndicator(color: BrandColors.primaryAction))
+                child: CircularProgressIndicator(
+                  color: BrandColors.primaryAction,
+                ),
+              )
             : ListView(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 16,
+                ),
                 children: [
                   const SpeechBubble(
-                    icon: CupertinoIcons.calendar_badge_plus,
+                    icon: Iconsax.calendar_add,
                     text:
                         'Blood donation drives bring communities together. Organize camps and track donor RSVPs in Supabase!',
                   ),
@@ -81,12 +87,14 @@ class BankCampsTabView extends StatelessWidget {
                             Text(
                               'Scheduled Camps',
                               style: BrandTypography.title2(
-                                  color: BrandColors.textPrimary),
+                                color: BrandColors.textPrimary,
+                              ),
                             ),
                             Text(
                               '${bankCamps.length} drive${bankCamps.length == 1 ? '' : 's'} active',
                               style: BrandTypography.caption(
-                                  color: BrandColors.primaryAction),
+                                color: BrandColors.primaryAction,
+                              ),
                             ),
                           ],
                         ),
@@ -99,8 +107,11 @@ class BankCampsTabView extends StatelessWidget {
                           onCampUpdated: onCampUpdated,
                           onShowToast: onShowToast,
                         ),
-                        icon: const Icon(CupertinoIcons.add,
-                            size: 16, color: BrandColors.primaryAction),
+                        icon: const Icon(
+                          Iconsax.add,
+                          size: 16,
+                          color: BrandColors.primaryAction,
+                        ),
                         label: const Text(
                           'Schedule',
                           style: TextStyle(
@@ -112,10 +123,14 @@ class BankCampsTabView extends StatelessWidget {
                         ),
                         style: OutlinedButton.styleFrom(
                           side: const BorderSide(
-                              color: BrandColors.primaryAction, width: 1.2),
+                            color: BrandColors.primaryAction,
+                            width: 1.2,
+                          ),
                           shape: RoundedRectangleBorder(
-                              borderRadius:
-                                  BorderRadius.circular(BrandColors.radiusPill)),
+                            borderRadius: BorderRadius.circular(
+                              BrandColors.radiusPill,
+                            ),
+                          ),
                         ),
                       ),
                     ],
@@ -123,7 +138,7 @@ class BankCampsTabView extends StatelessWidget {
                   const SizedBox(height: 12),
                   if (bankCamps.isEmpty)
                     AppEmptyState(
-                      icon: CupertinoIcons.calendar,
+                      icon: Iconsax.calendar_1,
                       title: 'No Blood Drives Scheduled',
                       description:
                           'Tap "Schedule" above to create a verified donation drive and invite donors within radius.',
@@ -136,24 +151,24 @@ class BankCampsTabView extends StatelessWidget {
                       ),
                     )
                   else
-                    ...bankCamps.map((camp) => BankCampCard(
+                    ...bankCamps.map(
+                      (camp) => BankCampCard(
+                        camp: camp,
+                        onCheckIn: () => showCampCheckInSheet(
+                          context: context,
                           camp: camp,
-                          onCheckIn: () => showCampCheckInSheet(
-                            context: context,
-                            camp: camp,
-                            onCampUpdated: onCampUpdated,
-                            onShowToast: onShowToast,
-                          ),
-                          onRoster: () => showCampRosterSheet(
-                            context: context,
-                            camp: camp,
-                          ),
-                          onBroadcast: () => showBankBroadcastSheet(
-                            context: context,
-                            camp: camp,
-                            onShowToast: onShowToast,
-                          ),
-                        )),
+                          onCampUpdated: onCampUpdated,
+                          onShowToast: onShowToast,
+                        ),
+                        onRoster: () =>
+                            showCampRosterSheet(context: context, camp: camp),
+                        onBroadcast: () => showBankBroadcastSheet(
+                          context: context,
+                          camp: camp,
+                          onShowToast: onShowToast,
+                        ),
+                      ),
+                    ),
                 ],
               ),
       ),

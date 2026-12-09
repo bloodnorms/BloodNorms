@@ -3,6 +3,7 @@
 // Clean, accessible numerical keypad for PIN verification
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -66,10 +67,7 @@ class _PinKeyButton extends StatefulWidget {
   final String digit;
   final VoidCallback onTap;
 
-  const _PinKeyButton({
-    required this.digit,
-    required this.onTap,
-  });
+  const _PinKeyButton({required this.digit, required this.onTap});
 
   @override
   State<_PinKeyButton> createState() => _PinKeyButtonState();
@@ -99,10 +97,14 @@ class _PinKeyButtonState extends State<_PinKeyButton> {
             width: 64,
             height: 64,
             decoration: BoxDecoration(
-              color: _pressed ? BrandColors.primaryTint : BrandColors.surfaceSoft,
+              color: _pressed
+                  ? BrandColors.primaryTint
+                  : BrandColors.surfaceSoft,
               shape: BoxShape.circle,
               border: Border.all(
-                color: _pressed ? BrandColors.primaryBorderTint : BrandColors.borderSubtle,
+                color: _pressed
+                    ? BrandColors.primaryBorderTint
+                    : BrandColors.borderSubtle,
                 width: 1.0,
               ),
             ),
@@ -155,13 +157,15 @@ class _PinDeleteButtonState extends State<_PinDeleteButton> {
             width: 64,
             height: 64,
             decoration: BoxDecoration(
-              color: _pressed ? BrandColors.primaryTint : BrandColors.surfaceSoft,
+              color: _pressed
+                  ? BrandColors.primaryTint
+                  : BrandColors.surfaceSoft,
               shape: BoxShape.circle,
               border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
             ),
             child: const Center(
               child: Icon(
-                CupertinoIcons.delete_left,
+                Iconsax.close_square,
                 size: 22,
                 color: BrandColors.textPrimary,
               ),

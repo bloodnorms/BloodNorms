@@ -3,6 +3,7 @@
 // Notification list item tile with category icon, status indicator, and timestamp
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../models/notification_model.dart';
@@ -37,15 +38,15 @@ class NotificationItemTile extends StatelessWidget {
   IconData _getCategoryIcon(String cat) {
     switch (cat.toLowerCase()) {
       case 'emergency':
-        return CupertinoIcons.exclamationmark_triangle_fill;
+        return Iconsax.warning_2;
       case 'camp':
-        return CupertinoIcons.speaker_2_fill;
+        return Iconsax.volume_high;
       case 'milestone':
-        return CupertinoIcons.rosette;
+        return Iconsax.award;
       case 'stock':
-        return CupertinoIcons.cube_box_fill;
+        return Iconsax.dcube;
       default:
-        return CupertinoIcons.info_circle_fill;
+        return Iconsax.info_circle;
     }
   }
 
@@ -97,8 +98,9 @@ class NotificationItemTile extends StatelessWidget {
                           notification.title,
                           style: TextStyle(
                             fontFamily: BrandTypography.fontFamily,
-                            fontWeight:
-                                isUnread ? FontWeight.bold : FontWeight.normal,
+                            fontWeight: isUnread
+                                ? FontWeight.bold
+                                : FontWeight.normal,
                             fontSize: 14,
                             color: BrandColors.textPrimary,
                           ),

@@ -4,6 +4,7 @@
 // Excludes pregnancy/breastfeeding for male donors; lets healthy donors pass in 1 tap.
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -42,43 +43,46 @@ class OnboardingHealthStep extends StatelessWidget {
     HealthQuestionItem(
       storageIndex: 0,
       label: 'Fever, persistent cough, or active cold today',
-      icon: CupertinoIcons.thermometer,
+      icon: Iconsax.health,
     ),
     HealthQuestionItem(
       storageIndex: 1,
-      label: 'Acute illness in last 4 weeks (jaundice, malaria, dengue, typhoid)',
-      icon: CupertinoIcons.bandage_fill,
+      label:
+          'Acute illness in last 4 weeks (jaundice, malaria, dengue, typhoid)',
+      icon: Iconsax.health,
     ),
     HealthQuestionItem(
       storageIndex: 2,
       label: 'Currently taking antibiotics or steroids',
-      icon: CupertinoIcons.bandage_fill,
+      icon: Iconsax.health,
     ),
     HealthQuestionItem(
       storageIndex: 3,
-      label: 'Vaccination in past 4 weeks, or major surgery/dental work in 6 months',
-      icon: CupertinoIcons.bandage_fill,
+      label:
+          'Vaccination in past 4 weeks, or major surgery/dental work in 6 months',
+      icon: Iconsax.health,
     ),
     HealthQuestionItem(
       storageIndex: 4,
       label: 'Tattoo, body piercing, or acupuncture in past 6 months',
-      icon: CupertinoIcons.square_pencil,
+      icon: Iconsax.edit_2,
     ),
     HealthQuestionItem(
       storageIndex: 5,
       label: 'Alcohol consumed in the past 24 hours',
-      icon: CupertinoIcons.nosign,
+      icon: Iconsax.forbidden_2,
     ),
     HealthQuestionItem(
       storageIndex: 6,
       label: 'Currently pregnant or breastfeeding an infant',
-      icon: CupertinoIcons.heart,
+      icon: Iconsax.heart,
       femaleOnly: true,
     ),
     HealthQuestionItem(
       storageIndex: 7,
-      label: 'Heart, kidney, epilepsy, or bleeding disorder, or high-risk endemic travel',
-      icon: CupertinoIcons.heart,
+      label:
+          'Heart, kidney, epilepsy, or bleeding disorder, or high-risk endemic travel',
+      icon: Iconsax.heart,
     ),
   ];
 
@@ -91,14 +95,18 @@ class OnboardingHealthStep extends StatelessWidget {
   Widget build(BuildContext context) {
     final visibleQuestions = questionsForGender(gender);
     final flaggedCount = visibleQuestions
-        .where((q) => q.storageIndex < healthClearList.length && !healthClearList[q.storageIndex])
+        .where(
+          (q) =>
+              q.storageIndex < healthClearList.length &&
+              !healthClearList[q.storageIndex],
+        )
         .length;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Md3AssistCard(
-          icon: CupertinoIcons.heart_circle_fill,
+          icon: Iconsax.heart,
           title: 'Fast 1-Screen Health Check',
           description:
               'Tap an item ONLY if it currently applies to you. If none apply, tap All Clear below or Continue.',
@@ -115,7 +123,9 @@ class OnboardingHealthStep extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                color: flaggedCount == 0 ? BrandColors.statusSuccessTint : BrandColors.primaryTint,
+                color: flaggedCount == 0
+                    ? BrandColors.statusSuccessTint
+                    : BrandColors.primaryTint,
                 borderRadius: BorderRadius.circular(BrandColors.radiusPill),
               ),
               child: Text(
@@ -126,7 +136,9 @@ class OnboardingHealthStep extends StatelessWidget {
                   fontFamily: BrandTypography.fontFamily,
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
-                  color: flaggedCount == 0 ? BrandColors.statusSuccess : BrandColors.primaryAction,
+                  color: flaggedCount == 0
+                      ? BrandColors.statusSuccess
+                      : BrandColors.primaryAction,
                 ),
               ),
             ),
@@ -144,7 +156,8 @@ class OnboardingHealthStep extends StatelessWidget {
             children: visibleQuestions.asMap().entries.map((entry) {
               final i = entry.key;
               final item = entry.value;
-              final isClear = item.storageIndex >= healthClearList.length ||
+              final isClear =
+                  item.storageIndex >= healthClearList.length ||
                   healthClearList[item.storageIndex];
               final hasIssue = !isClear;
 
@@ -153,26 +166,37 @@ class OnboardingHealthStep extends StatelessWidget {
                   InkWell(
                     onTap: () => onToggleItem(item.storageIndex, !isClear),
                     borderRadius: BorderRadius.vertical(
-                      top: i == 0 ? const Radius.circular(BrandColors.radiusCard) : Radius.zero,
+                      top: i == 0
+                          ? const Radius.circular(BrandColors.radiusCard)
+                          : Radius.zero,
                       bottom: i == visibleQuestions.length - 1
                           ? const Radius.circular(BrandColors.radiusCard)
                           : Radius.zero,
                     ),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 13,
+                      ),
                       child: Row(
                         children: [
                           Container(
                             width: 36,
                             height: 36,
                             decoration: BoxDecoration(
-                              color: hasIssue ? BrandColors.primaryTint : BrandColors.surfaceSoft,
-                              borderRadius: BorderRadius.circular(BrandColors.radiusSmall),
+                              color: hasIssue
+                                  ? BrandColors.primaryTint
+                                  : BrandColors.surfaceSoft,
+                              borderRadius: BorderRadius.circular(
+                                BrandColors.radiusSmall,
+                              ),
                             ),
                             child: Icon(
                               item.icon,
                               size: 18,
-                              color: hasIssue ? BrandColors.primaryAction : BrandColors.textSecondary,
+                              color: hasIssue
+                                  ? BrandColors.primaryAction
+                                  : BrandColors.textSecondary,
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -182,8 +206,12 @@ class OnboardingHealthStep extends StatelessWidget {
                               style: TextStyle(
                                 fontFamily: BrandTypography.fontFamily,
                                 fontSize: 13,
-                                fontWeight: hasIssue ? FontWeight.w600 : FontWeight.w500,
-                                color: hasIssue ? BrandColors.primaryDark : BrandColors.textPrimary,
+                                fontWeight: hasIssue
+                                    ? FontWeight.w600
+                                    : FontWeight.w500,
+                                color: hasIssue
+                                    ? BrandColors.primaryDark
+                                    : BrandColors.textPrimary,
                                 height: 1.35,
                               ),
                             ),
@@ -191,8 +219,8 @@ class OnboardingHealthStep extends StatelessWidget {
                           const SizedBox(width: 10),
                           Icon(
                             hasIssue
-                                ? CupertinoIcons.exclamationmark_triangle_fill
-                                : CupertinoIcons.checkmark_circle_fill,
+                                ? Iconsax.warning_2
+                                : Iconsax.tick_circle,
                             size: 20,
                             color: hasIssue
                                 ? BrandColors.primaryAction
@@ -203,7 +231,11 @@ class OnboardingHealthStep extends StatelessWidget {
                     ),
                   ),
                   if (i < visibleQuestions.length - 1)
-                    const Divider(height: 1, indent: 64, color: BrandColors.borderSubtle),
+                    const Divider(
+                      height: 1,
+                      indent: 64,
+                      color: BrandColors.borderSubtle,
+                    ),
                 ],
               );
             }).toList(),
@@ -223,7 +255,7 @@ class OnboardingHealthStep extends StatelessWidget {
               ),
             ),
             onPressed: onConfirmAllClear,
-            icon: const Icon(CupertinoIcons.checkmark_seal_fill, size: 19),
+            icon: const Icon(Iconsax.verify5, size: 19),
             label: const Text(
               'None Apply — I Am Healthy & Fit',
               style: TextStyle(

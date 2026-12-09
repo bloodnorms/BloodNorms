@@ -13,24 +13,22 @@ extension SupabaseServiceAdminExtension on SupabaseService {
     required String bloodGroup,
     required int deltaUnits,
     String component = 'whole_blood',
-  }) =>
-      AdminBankOperationsService().adjustBankStockQuick(
-        bankId: bankId,
-        bloodGroup: bloodGroup,
-        deltaUnits: deltaUnits,
-        component: component,
-      );
+  }) => AdminBankOperationsService().adjustBankStockQuick(
+    bankId: bankId,
+    bloodGroup: bloodGroup,
+    deltaUnits: deltaUnits,
+    component: component,
+  );
 
   Future<bool> updateBloodBank({
     required String bankId,
     double? trustScore,
     bool? is24x7,
-  }) =>
-      AdminBankOperationsService().updateBloodBank(
-        bankId: bankId,
-        trustScore: trustScore,
-        is24x7: is24x7,
-      );
+  }) => AdminBankOperationsService().updateBloodBank(
+    bankId: bankId,
+    trustScore: trustScore,
+    is24x7: is24x7,
+  );
 
   Future<Map<String, dynamic>> createBloodBankDirect({
     required String name,
@@ -41,17 +39,16 @@ extension SupabaseServiceAdminExtension on SupabaseService {
     String contactPerson = '',
     double? lat,
     double? lng,
-  }) =>
-      AdminBankOperationsService().createBloodBankDirect(
-        name: name,
-        address: address,
-        phone: phone,
-        is24x7: is24x7,
-        trustScore: trustScore,
-        contactPerson: contactPerson,
-        lat: lat,
-        lng: lng,
-      );
+  }) => AdminBankOperationsService().createBloodBankDirect(
+    name: name,
+    address: address,
+    phone: phone,
+    is24x7: is24x7,
+    trustScore: trustScore,
+    contactPerson: contactPerson,
+    lat: lat,
+    lng: lng,
+  );
 
   Future<bool> updateBloodBankFull({
     required String id,
@@ -63,18 +60,17 @@ extension SupabaseServiceAdminExtension on SupabaseService {
     String? contactPerson,
     double? lat,
     double? lng,
-  }) =>
-      AdminBankOperationsService().updateBloodBankFull(
-        id: id,
-        name: name,
-        address: address,
-        phone: phone,
-        is24x7: is24x7,
-        trustScore: trustScore,
-        contactPerson: contactPerson,
-        lat: lat,
-        lng: lng,
-      );
+  }) => AdminBankOperationsService().updateBloodBankFull(
+    id: id,
+    name: name,
+    address: address,
+    phone: phone,
+    is24x7: is24x7,
+    trustScore: trustScore,
+    contactPerson: contactPerson,
+    lat: lat,
+    lng: lng,
+  );
 
   Future<Map<String, int>> getBankStockAllGroups(String bankId) =>
       AdminBankOperationsService().getBankStockAllGroups(bankId);
@@ -84,13 +80,12 @@ extension SupabaseServiceAdminExtension on SupabaseService {
     required String bloodGroup,
     required int units,
     String component = 'whole_blood',
-  }) =>
-      AdminBankOperationsService().setBankStockDirect(
-        bankId: bankId,
-        bloodGroup: bloodGroup,
-        units: units,
-        component: component,
-      );
+  }) => AdminBankOperationsService().setBankStockDirect(
+    bankId: bankId,
+    bloodGroup: bloodGroup,
+    units: units,
+    component: component,
+  );
 
   // Admin Direct Donor Operations
   Future<bool> updateDonorTrustLevel(String donorId, int trustLevel) =>
@@ -104,16 +99,15 @@ extension SupabaseServiceAdminExtension on SupabaseService {
     String gender = 'other',
     int maxTravelKm = 10,
     String state = 'active',
-  }) =>
-      AdminDonorOperationsService().createDonorDirect(
-        fullName: fullName,
-        phone: phone,
-        bloodGroup: bloodGroup,
-        trustLevel: trustLevel,
-        gender: gender,
-        maxTravelKm: maxTravelKm,
-        state: state,
-      );
+  }) => AdminDonorOperationsService().createDonorDirect(
+    fullName: fullName,
+    phone: phone,
+    bloodGroup: bloodGroup,
+    trustLevel: trustLevel,
+    gender: gender,
+    maxTravelKm: maxTravelKm,
+    state: state,
+  );
 
   Future<bool> updateDonorDirect({
     required String id,
@@ -125,18 +119,17 @@ extension SupabaseServiceAdminExtension on SupabaseService {
     String? gender,
     int? maxTravelKm,
     int? donationsCount,
-  }) =>
-      AdminDonorOperationsService().updateDonorDirect(
-        id: id,
-        fullName: fullName,
-        phone: phone,
-        bloodGroup: bloodGroup,
-        state: state,
-        trustLevel: trustLevel,
-        gender: gender,
-        maxTravelKm: maxTravelKm,
-        donationsCount: donationsCount,
-      );
+  }) => AdminDonorOperationsService().updateDonorDirect(
+    id: id,
+    fullName: fullName,
+    phone: phone,
+    bloodGroup: bloodGroup,
+    state: state,
+    trustLevel: trustLevel,
+    gender: gender,
+    maxTravelKm: maxTravelKm,
+    donationsCount: donationsCount,
+  );
 
   // Admin Camp Operations
   Future<List<Map<String, dynamic>>> getBroadcastHistory() =>
@@ -151,17 +144,16 @@ extension SupabaseServiceAdminExtension on SupabaseService {
     DateTime? endsAt,
     int? capacity,
     String? status,
-  }) =>
-      AdminCampOperationsService().updateCampDirect(
-        id: id,
-        title: title,
-        venue: venue,
-        area: area,
-        startsAt: startsAt,
-        endsAt: endsAt,
-        capacity: capacity,
-        status: status,
-      );
+  }) => AdminCampOperationsService().updateCampDirect(
+    id: id,
+    title: title,
+    venue: venue,
+    area: area,
+    startsAt: startsAt,
+    endsAt: endsAt,
+    capacity: capacity,
+    status: status,
+  );
 
   Future<bool> deleteCampDirect(String id) =>
       AdminCampOperationsService().deleteCampDirect(id);

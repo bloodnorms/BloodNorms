@@ -3,6 +3,7 @@
 // Modern Minimal Interactive AI Speech Triage Simulator & Verification Sandbox
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -14,10 +15,7 @@ import 'voice_simulator_result_card.dart';
 class VoiceSimulatorView extends StatefulWidget {
   final void Function(String message) onShowToast;
 
-  const VoiceSimulatorView({
-    super.key,
-    required this.onShowToast,
-  });
+  const VoiceSimulatorView({super.key, required this.onShowToast});
 
   @override
   State<VoiceSimulatorView> createState() => _VoiceSimulatorViewState();
@@ -120,7 +118,7 @@ class _VoiceSimulatorViewState extends State<VoiceSimulatorView> {
           const SizedBox(height: 16),
           AppPillButton(
             label: 'Run voice analysis',
-            icon: CupertinoIcons.play_arrow_solid,
+            icon: Iconsax.play,
             variant: AppPillButtonVariant.primary,
             isLoading: _isAiTesting,
             onPressed: _isAiTesting ? null : _runVoiceSimulation,

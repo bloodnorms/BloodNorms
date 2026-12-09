@@ -3,6 +3,7 @@
 // Card component displaying blood bank stock, distance, trust score, and call CTA
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/models/blood_bank_model.dart';
@@ -54,7 +55,9 @@ class BankInventoryCard extends StatelessWidget {
         color: BrandColors.background,
         borderRadius: BorderRadius.circular(BrandColors.radiusCard),
         border: Border.all(
-          color: isHighlighted ? BrandColors.primaryAction : BrandColors.borderSubtle,
+          color: isHighlighted
+              ? BrandColors.primaryAction
+              : BrandColors.borderSubtle,
           width: 1.0,
         ),
       ),
@@ -75,13 +78,13 @@ class BankInventoryCard extends StatelessWidget {
                   width: 58,
                   height: 58,
                   decoration: BoxDecoration(
-                    color: BrandColors.surfaceSoft,
+                    color: BrandColors.iosBlueTint,
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: BrandColors.borderSubtle),
                   ),
                   child: const Icon(
-                    CupertinoIcons.plus_circle,
-                    color: BrandColors.statusError,
+                    Iconsax.hospital5,
+                    color: BrandColors.iosBlue,
                     size: 26,
                   ),
                 ),
@@ -92,12 +95,16 @@ class BankInventoryCard extends StatelessWidget {
                   children: [
                     Text(
                       bank.name,
-                      style: BrandTypography.title3(color: BrandColors.textPrimary),
+                      style: BrandTypography.title3(
+                        color: BrandColors.textPrimary,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       bank.address,
-                      style: BrandTypography.caption(color: BrandColors.textSecondary),
+                      style: BrandTypography.caption(
+                        color: BrandColors.textSecondary,
+                      ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -106,13 +113,29 @@ class BankInventoryCard extends StatelessWidget {
                       spacing: 6,
                       runSpacing: 4,
                       children: [
-                        _buildPill('${distanceKm.toStringAsFixed(1)} km', BrandColors.textPrimary, BrandColors.surfaceSoft),
+                        _buildPill(
+                          '${distanceKm.toStringAsFixed(1)} km',
+                          BrandColors.textPrimary,
+                          BrandColors.surfaceSoft,
+                        ),
                         if (bank.isPartnerVerified)
-                          _buildPill('Trust: ${bank.trustScore}', BrandColors.statusError, BrandColors.statusErrorTint)
+                          _buildPill(
+                            'Trust: ${bank.trustScore}',
+                            BrandColors.statusError,
+                            BrandColors.statusErrorTint,
+                          )
                         else
-                          _buildPill('OSM Directory · Call for Stock', BrandColors.textSecondary, BrandColors.surfaceSoft),
+                          _buildPill(
+                            'OSM Directory · Call for Stock',
+                            BrandColors.textSecondary,
+                            BrandColors.surfaceSoft,
+                          ),
                         if (bank.isOpen24x7)
-                          _buildPill('24x7 OPEN', BrandColors.statusSuccess, BrandColors.statusSuccessTint),
+                          _buildPill(
+                            '24x7 OPEN',
+                            BrandColors.statusSuccess,
+                            BrandColors.statusSuccessTint,
+                          ),
                       ],
                     ),
                   ],
@@ -124,8 +147,8 @@ class BankInventoryCard extends StatelessWidget {
             const SizedBox(height: 12),
             AppPillButton(
               label: 'Call Blood Bank (${bank.phone})',
-              icon: CupertinoIcons.phone,
-              height: 40,
+              icon: Iconsax.call5,
+              height: 42,
               variant: AppPillButtonVariant.secondary,
               isFullWidth: true,
               onPressed: onCall,

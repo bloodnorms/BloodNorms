@@ -33,18 +33,36 @@ const STAFF_TOKEN_TTL_MS = 12 * 60 * 60 * 1000;
 const OTP_RESEND_COOLDOWN_MS = 25 * 1000;
 const MAX_OTP_ATTEMPTS = 5;
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const OTP_FLOOD_WINDOW_MINUTES = 30;
+const OTP_FLOOD_MAX_SENDS = 5;
+
+function isValidUuid(value) {
+  return UUID_REGEX.test(String(value || '').trim());
+}
+
 function getSigningSecret() {
   return (
+    process.env.DONOR_PROFILE_SIGNING_SECRET ||
+    process.env.SUPABASE_JWT_SECRET ||
     process.env.SUPABASE_SERVICE_ROLE_KEY ||
     process.env.TWILIO_AUTH_TOKEN ||
     process.env.WHATSAPP_ACCESS_TOKEN ||
-    'bn_donor_profile_dev_secret'
+    ''
   ).trim();
+}
+
+function requireSigningSecret() {
+  const secret = getSigningSecret();
+  if (!secret) {
+    throw new Error('Server signing secret is not configured.');
+  }
+  return secret;
 }
 
 function hashOtp(tail10, otp) {
   return crypto
-    .createHmac('sha256', getSigningSecret())
+    .createHmac('sha256', requireSigningSecret())
     .update(`otp|${tail10}|${String(otp).trim()}`)
     .digest('hex');
 }
@@ -57,6 +75,7 @@ function timingSafeHexEqual(a, b) {
 }
 
 function signEditToken({ donorId, tail10 }) {
+  const secret = requireSigningSecret();
   const payloadObj = {
     donorId: String(donorId),
     tail10: String(tail10),
@@ -64,18 +83,20 @@ function signEditToken({ donorId, tail10 }) {
   };
   const payloadB64 = Buffer.from(JSON.stringify(payloadObj), 'utf8').toString('base64url');
   const sig = crypto
-    .createHmac('sha256', getSigningSecret())
+    .createHmac('sha256', secret)
     .update(`tok|${payloadB64}`)
     .digest('base64url');
   return `${payloadB64}.${sig}`;
 }
 
 function verifyEditToken(token) {
+  const secret = getSigningSecret();
+  if (!secret) return null;
   const parts = String(token || '').split('.');
   if (parts.length !== 2) return null;
   const [payloadB64, sig] = parts;
   const expectedSig = crypto
-    .createHmac('sha256', getSigningSecret())
+    .createHmac('sha256', secret)
     .update(`tok|${payloadB64}`)
     .digest('base64url');
   if (!timingSafeHexEqual(sig, expectedSig)) return null;
@@ -119,6 +140,7 @@ function getAuthorizedStaffRoleForPhone(tail10) {
 }
 
 function signStaffToken({ tail10, role }) {
+  const secret = requireSigningSecret();
   const payloadObj = {
     scope: 'staff_console',
     tail10: String(tail10),
@@ -127,18 +149,20 @@ function signStaffToken({ tail10, role }) {
   };
   const payloadB64 = Buffer.from(JSON.stringify(payloadObj), 'utf8').toString('base64url');
   const sig = crypto
-    .createHmac('sha256', getSigningSecret())
+    .createHmac('sha256', secret)
     .update(`stafftok|${payloadB64}`)
     .digest('base64url');
   return `${payloadB64}.${sig}`;
 }
 
 function verifyStaffToken(token) {
+  const secret = getSigningSecret();
+  if (!secret) return null;
   const parts = String(token || '').split('.');
   if (parts.length !== 2) return null;
   const [payloadB64, sig] = parts;
   const expectedSig = crypto
-    .createHmac('sha256', getSigningSecret())
+    .createHmac('sha256', secret)
     .update(`stafftok|${payloadB64}`)
     .digest('base64url');
   if (!timingSafeHexEqual(sig, expectedSig)) return null;
@@ -217,7 +241,31 @@ function buildChangedSummary(before, after) {
   return changed;
 }
 
+async function checkAndTrackOtpFlood(scope, tail10, phoneE164) {
+  const floodKey = `otp_flood:${scope}:${tail10}`;
+  const cutoff = Date.now() - OTP_FLOOD_WINDOW_MINUTES * 60 * 1000;
+  const prev = await getSession(floodKey);
+  const recent = Array.isArray(prev?.slots?.timestamps)
+    ? prev.slots.timestamps.filter((t) => Number(t) > cutoff)
+    : [];
+  if (recent.length >= OTP_FLOOD_MAX_SENDS) {
+    return false;
+  }
+  await saveSession({
+    sessionKey: floodKey,
+    channel: 'whatsapp',
+    phone: phoneE164,
+    state: 'otp_rate_window',
+    slots: { timestamps: [...recent, Date.now()] },
+    ttlMinutes: OTP_FLOOD_WINDOW_MINUTES,
+  }).catch(() => {});
+  return true;
+}
+
 async function handleSendOtp({ phone }) {
+  if (!getSigningSecret()) {
+    return { status: 503, body: { ok: false, error: 'OTP verification service is temporarily unconfigured.' } };
+  }
   const tail10 = last10(phone);
   if (!tail10 || !/^[6-9]\d{9}$/.test(tail10)) {
     return { status: 400, body: { ok: false, error: 'Please enter a valid 10-digit Indian mobile number.' } };
@@ -243,9 +291,17 @@ async function handleSendOtp({ phone }) {
     };
   }
 
+  const phoneE164 = toE164(tail10);
+  const allowedByFloodCap = await checkAndTrackOtpFlood('edit', tail10, phoneE164);
+  if (!allowedByFloodCap) {
+    return {
+      status: 429,
+      body: { ok: false, error: 'Too many OTP requests. Please try again after 30 minutes.' },
+    };
+  }
+
   const otp = String(crypto.randomInt(100000, 1000000));
   const otpHash = hashOtp(tail10, otp);
-  const phoneE164 = toE164(tail10);
 
   const otpSaveRes = await saveSession({
     sessionKey: otpSessionKey,
@@ -311,6 +367,9 @@ async function handleSendOtp({ phone }) {
 }
 
 async function handleVerifyOtp({ phone, otp }) {
+  if (!getSigningSecret()) {
+    return { status: 503, body: { ok: false, error: 'OTP verification service is temporarily unconfigured.' } };
+  }
   const tail10 = last10(phone);
   const cleanOtp = String(otp || '').trim();
   if (!tail10 || !/^[6-9]\d{9}$/.test(tail10)) {
@@ -588,7 +647,7 @@ async function handleSaveProfile({ token, updates = {} }) {
  */
 async function handleNotifyPauseStatus({ donorId, pauseDays }) {
   const cleanId = String(donorId || '').trim();
-  if (!cleanId || cleanId.length > 80) {
+  if (!isValidUuid(cleanId)) {
     return { status: 400, body: { ok: false, error: 'Valid donorId is required.' } };
   }
 
@@ -647,6 +706,9 @@ async function handleNotifyPauseStatus({ donorId, pauseDays }) {
 }
 
 async function handleStaffSendOtp({ phone }) {
+  if (!getSigningSecret()) {
+    return { status: 503, body: { ok: false, error: 'Staff authentication service is temporarily unconfigured.' } };
+  }
   const tail10 = last10(phone);
   if (!tail10 || !/^[6-9]\d{9}$/.test(tail10)) {
     return { status: 400, body: { ok: false, error: 'Enter a valid 10-digit authorized mobile number.' } };
@@ -672,9 +734,17 @@ async function handleStaffSendOtp({ phone }) {
     };
   }
 
+  const phoneE164 = toE164(tail10);
+  const allowedByFloodCap = await checkAndTrackOtpFlood('staff', tail10, phoneE164);
+  if (!allowedByFloodCap) {
+    return {
+      status: 429,
+      body: { ok: false, error: 'Too many OTP requests. Please try again after 30 minutes.' },
+    };
+  }
+
   const otp = String(crypto.randomInt(100000, 1000000));
   const otpHash = hashOtp(`staff|${tail10}`, otp);
-  const phoneE164 = toE164(tail10);
 
   const saveRes = await saveSession({
     sessionKey: otpSessionKey,
@@ -727,6 +797,9 @@ async function handleStaffSendOtp({ phone }) {
 }
 
 async function handleStaffVerifyOtp({ phone, otp }) {
+  if (!getSigningSecret()) {
+    return { status: 503, body: { ok: false, error: 'Staff authentication service is temporarily unconfigured.' } };
+  }
   const tail10 = last10(phone);
   const cleanOtp = String(otp || '').trim();
   if (!tail10 || !/^[6-9]\d{9}$/.test(tail10)) {
@@ -783,13 +856,17 @@ function handleStaffCheckSession({ token, requiredRole = 'bank_staff' }) {
   if (!verified) {
     return { status: 401, body: { ok: false, authorized: false, error: 'Staff session missing or expired.' } };
   }
+  const activeRole = getAuthorizedStaffRoleForPhone(verified.tail10);
+  if (!activeRole) {
+    return { status: 401, body: { ok: false, authorized: false, error: 'Staff access has been revoked.' } };
+  }
   const hasPermission =
-    verified.role === 'admin' ||
-    (requiredRole === 'bank_staff' && verified.role === 'bank_staff');
+    activeRole === 'admin' ||
+    (requiredRole === 'bank_staff' && activeRole === 'bank_staff');
   if (!hasPermission) {
     return { status: 403, body: { ok: false, authorized: false, error: 'Insufficient role permissions.' } };
   }
-  return { status: 200, body: { ok: true, authorized: true, role: verified.role } };
+  return { status: 200, body: { ok: true, authorized: true, role: activeRole } };
 }
 
 function isCronAuthorized(req) {
@@ -810,6 +887,9 @@ async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Cron-Secret');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Cache-Control', 'no-store');
 
   if (req.method === 'OPTIONS') {

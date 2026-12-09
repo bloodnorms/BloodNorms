@@ -3,6 +3,7 @@
 // Donor Home Dashboard Tab View — Status Card, Modern Meters, Impact Badges
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -55,16 +56,25 @@ class DonorHomeTabView extends StatelessWidget {
             decoration: BoxDecoration(
               color: BrandColors.primaryTint,
               borderRadius: BorderRadius.circular(BrandColors.radiusPill),
-              border: Border.all(color: BrandColors.primaryBorderTint, width: 1.0),
+              border: Border.all(
+                color: BrandColors.primaryBorderTint,
+                width: 1.0,
+              ),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(CupertinoIcons.heart_fill, size: 15, color: BrandColors.primaryAction),
+                const Icon(
+                  Iconsax.heart,
+                  size: 15,
+                  color: BrandColors.primaryAction,
+                ),
                 const SizedBox(width: 4),
                 Text(
                   '$donationsCount',
-                  style: BrandTypography.fieldLabel(color: BrandColors.primaryDark),
+                  style: BrandTypography.fieldLabel(
+                    color: BrandColors.primaryDark,
+                  ),
                 ),
               ],
             ),
@@ -112,66 +122,73 @@ class DonorHomeTabView extends StatelessWidget {
   }
 
   Widget _buildPassShortcut(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
+    return Container(
+      decoration: BoxDecoration(
+        color: BrandColors.background,
         borderRadius: BorderRadius.circular(BrandColors.radiusCard),
-        onTap: () {
-          if (latestRequestId != null) {
-            context.push('/donor/ticket/$latestRequestId');
-          } else {
-            onOpenTab(1);
-          }
-        },
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: BrandColors.background,
-            borderRadius: BorderRadius.circular(BrandColors.radiusCard),
-            border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: BrandColors.statusErrorTint,
-                  borderRadius: BorderRadius.circular(BrandColors.radiusPill),
+        border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+        boxShadow: BrandColors.shadowSubtle,
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(BrandColors.radiusCard),
+          onTap: () {
+            if (latestRequestId != null) {
+              context.push('/donor/ticket/$latestRequestId');
+            } else {
+              onOpenTab(1);
+            }
+          },
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: BrandColors.statusErrorTint,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Iconsax.ticket5,
+                    color: BrandColors.statusError,
+                    size: 22,
+                  ),
                 ),
-                child: const Icon(
-                  CupertinoIcons.ticket_fill,
-                  color: BrandColors.statusError,
-                  size: 22,
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        latestRequestId != null
+                            ? 'Active Donation Pass'
+                            : 'Emergency Alerts',
+                        style: BrandTypography.title3(
+                          color: BrandColors.brandInk,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        latestRequestId != null
+                            ? '${latestRequestHospital ?? "Hospital"} · ${latestRequestGroup ?? "Blood"}'
+                            : 'No active passes · Check live alerts',
+                        style: BrandTypography.caption(
+                          color: BrandColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      latestRequestId != null
-                          ? 'Active Donation Pass'
-                          : 'Emergency Alerts',
-                      style: BrandTypography.title3(color: BrandColors.textPrimary),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      latestRequestId != null
-                          ? '${latestRequestHospital ?? "Hospital"} · ${latestRequestGroup ?? "Blood"}'
-                          : 'No active passes · Check live alerts',
-                      style: BrandTypography.caption(color: BrandColors.textSecondary),
-                    ),
-                  ],
+                const Icon(
+                  Iconsax.arrow_right_3,
+                  color: BrandColors.textMuted,
+                  size: 20,
                 ),
-              ),
-              const Icon(
-                CupertinoIcons.chevron_right,
-                color: BrandColors.textMuted,
-                size: 22,
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

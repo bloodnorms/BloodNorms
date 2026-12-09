@@ -6,12 +6,7 @@
 
 import 'package:flutter/material.dart';
 
-enum BloodGroupFamily {
-  a,
-  b,
-  ab,
-  o,
-}
+enum BloodGroupFamily { a, b, ab, o }
 
 enum BloodGroup {
   aPositive('A+', BloodGroupFamily.a, true),
@@ -112,4 +107,3 @@ enum RequestUrgencyLevel {
 
   const RequestUrgencyLevel(this.code, this.label);
 }
-

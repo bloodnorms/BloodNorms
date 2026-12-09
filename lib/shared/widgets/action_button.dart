@@ -12,12 +12,12 @@ export 'hero_emergency_button.dart';
 export 'speech_bubble.dart';
 
 enum ActionButtonVariant {
-  primary,     // Confident crimson primary action
-  success,     // Done / Accepted
-  secondary,   // Clean outlined white secondary
-  tinted,      // Soft rose tint
+  primary, // Confident crimson primary action
+  success, // Done / Accepted
+  secondary, // Clean outlined white secondary
+  tinted, // Soft rose tint
   destructive, // Caution / Reject
-  plain,       // Minimal text only
+  plain, // Minimal text only
 }
 
 class ActionButton extends StatefulWidget {
@@ -58,14 +58,18 @@ class _ActionButtonState extends State<ActionButton> {
 
     switch (widget.variant) {
       case ActionButtonVariant.primary:
-        backgroundColor = isEnabled ? BrandColors.primaryAction : BrandColors.surfaceDisabled;
+        backgroundColor = isEnabled
+            ? BrandColors.primaryAction
+            : BrandColors.surfaceDisabled;
         textColor = isEnabled ? Colors.white : BrandColors.textDisabled;
         border = null;
         if (isEnabled) shadow = BrandColors.shadowCrimson;
         break;
 
       case ActionButtonVariant.success:
-        backgroundColor = isEnabled ? BrandColors.statusSuccess : BrandColors.surfaceDisabled;
+        backgroundColor = isEnabled
+            ? BrandColors.statusSuccess
+            : BrandColors.surfaceDisabled;
         textColor = isEnabled ? Colors.white : BrandColors.textDisabled;
         border = null;
         break;
@@ -82,7 +86,9 @@ class _ActionButtonState extends State<ActionButton> {
             : BrandColors.primaryTint;
         textColor = widget.customTint ?? BrandColors.primaryDark;
         border = Border.all(
-          color: (widget.customTint ?? BrandColors.primaryAction).withValues(alpha: 0.2),
+          color: (widget.customTint ?? BrandColors.primaryAction).withValues(
+            alpha: 0.2,
+          ),
           width: 1.0,
         );
         break;
@@ -100,15 +106,16 @@ class _ActionButtonState extends State<ActionButton> {
         break;
     }
 
-    final effectiveHeight =
-        widget.height < BrandColors.minTouchTarget ? BrandColors.minTouchTarget : widget.height;
+    final effectiveHeight = widget.height < BrandColors.minTouchTarget
+        ? BrandColors.minTouchTarget
+        : widget.height;
 
     return Semantics(
       button: true,
       enabled: isEnabled,
       label: widget.label,
       child: AnimatedScale(
-        duration: const Duration(milliseconds: 110),
+        duration: BrandColors.motionFast,
         scale: _isPressed ? 0.97 : 1.0,
         curve: Curves.easeOutCubic,
         child: Material(

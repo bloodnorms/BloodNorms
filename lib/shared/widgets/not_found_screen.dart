@@ -3,6 +3,7 @@
 // 404 Page Not Found — Clean, minimal light theme
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -16,19 +17,13 @@ import 'speech_bubble.dart';
 class NotFoundScreen extends StatelessWidget {
   final String? error;
 
-  const NotFoundScreen({
-    super.key,
-    this.error,
-  });
+  const NotFoundScreen({super.key, this.error});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: BrandColors.surfaceSoft,
-      appBar: const ScreenHeader(
-        title: 'BloodNorms',
-        showBackButton: false,
-      ),
+      appBar: const ScreenHeader(title: 'BloodNorms', showBackButton: false),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -37,8 +32,9 @@ class NotFoundScreen extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 const SpeechBubble(
-                  icon: CupertinoIcons.compass,
-                  text: 'This route could not be found. Use the actions below to jump straight back to emergency care.',
+                  icon: Iconsax.discover5,
+                  text:
+                      'This route could not be found. Use the actions below to jump straight back to emergency care.',
                 ),
                 const SizedBox(height: 28),
                 Container(
@@ -47,17 +43,28 @@ class NotFoundScreen extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: BrandColors.surface,
                     borderRadius: BorderRadius.circular(BrandColors.radiusCard),
-                    border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+                    border: Border.all(
+                      color: BrandColors.borderSubtle,
+                      width: 1.0,
+                    ),
                     boxShadow: BrandColors.shadowSubtle,
                   ),
                   child: Column(
                     children: [
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 6,
+                        ),
                         decoration: BoxDecoration(
                           color: BrandColors.surfaceSoft,
-                          borderRadius: BorderRadius.circular(BrandColors.radiusPill),
-                          border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+                          borderRadius: BorderRadius.circular(
+                            BrandColors.radiusPill,
+                          ),
+                          border: Border.all(
+                            color: BrandColors.borderSubtle,
+                            width: 1.0,
+                          ),
                         ),
                         child: const Text(
                           'ERROR 404',
@@ -73,13 +80,17 @@ class NotFoundScreen extends StatelessWidget {
                       const SizedBox(height: 18),
                       Text(
                         'Page Not Found',
-                        style: BrandTypography.title(color: BrandColors.textPrimary),
+                        style: BrandTypography.title(
+                          color: BrandColors.textPrimary,
+                        ),
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 10),
                       Text(
                         'The screen or resource you are looking for does not exist or may have been relocated.',
-                        style: BrandTypography.body(color: BrandColors.textSecondary),
+                        style: BrandTypography.body(
+                          color: BrandColors.textSecondary,
+                        ),
                         textAlign: TextAlign.center,
                       ),
                       if (error != null && error!.isNotEmpty) ...[
@@ -88,7 +99,9 @@ class NotFoundScreen extends StatelessWidget {
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
                             color: BrandColors.surfaceSoft,
-                            borderRadius: BorderRadius.circular(BrandColors.radiusCard),
+                            borderRadius: BorderRadius.circular(
+                              BrandColors.radiusCard,
+                            ),
                             border: Border.all(color: BrandColors.borderSubtle),
                           ),
                           child: Text(
@@ -107,7 +120,7 @@ class NotFoundScreen extends StatelessWidget {
                       const SizedBox(height: 28),
                       AppPillButton(
                         text: 'Return to Home',
-                        icon: CupertinoIcons.house_fill,
+                        icon: Iconsax.home_25,
                         variant: AppPillButtonVariant.primary,
                         height: 48,
                         onPressed: () => context.go('/'),
@@ -115,7 +128,7 @@ class NotFoundScreen extends StatelessWidget {
                       const SizedBox(height: 12),
                       AppPillButton(
                         text: 'Emergency Blood Directory',
-                        icon: CupertinoIcons.plus_circle_fill,
+                        icon: Iconsax.add_circle5,
                         variant: AppPillButtonVariant.secondary,
                         height: 48,
                         onPressed: () => context.go('/b'),
@@ -126,7 +139,9 @@ class NotFoundScreen extends StatelessWidget {
                 const SizedBox(height: 24),
                 Text(
                   'Need urgent blood right now? Call 24x7 Helpline ${AppConstants.supportPhoneDisplay}',
-                  style: BrandTypography.caption(color: BrandColors.textSecondary),
+                  style: BrandTypography.caption(
+                    color: BrandColors.textSecondary,
+                  ),
                   textAlign: TextAlign.center,
                 ),
               ],

@@ -21,10 +21,10 @@ class AdminMaintenanceService {
     final client = SupabaseService().client;
     if (SupabaseService().isInitialized && client != null) {
       try {
-        final res = await client.rpc('check_maintenance_status', params: {
-          'p_scope': scope,
-          'p_identifier': identifier,
-        });
+        final res = await client.rpc(
+          'check_maintenance_status',
+          params: {'p_scope': scope, 'p_identifier': identifier},
+        );
         if (res is Map) {
           return Map<String, dynamic>.from(res);
         }
@@ -69,7 +69,8 @@ class AdminMaintenanceService {
     int durationMinutes = 60,
     Map<String, dynamic>? bypassAllowlist,
   }) async {
-    final effectiveScopes = scopes ??
+    final effectiveScopes =
+        scopes ??
         ['web', 'donor', 'bank', 'public', 'whatsapp', 'phone', 'api'];
 
     final client = SupabaseService().client;
@@ -78,22 +79,28 @@ class AdminMaintenanceService {
     }
 
     try {
-      final res = await client.rpc('set_maintenance_mode', params: {
-        'p_active': active,
-        'p_scopes': effectiveScopes,
-        'p_policy': policy,
-        'p_reason': reason,
-        'p_duration_minutes': durationMinutes,
-        'p_bypass_allowlist': bypassAllowlist ??
-            {'phones': [], 'admin_ids': [], 'ips': []},
-      });
+      final res = await client.rpc(
+        'set_maintenance_mode',
+        params: {
+          'p_active': active,
+          'p_scopes': effectiveScopes,
+          'p_policy': policy,
+          'p_reason': reason,
+          'p_duration_minutes': durationMinutes,
+          'p_bypass_allowlist':
+              bypassAllowlist ?? {'phones': [], 'admin_ids': [], 'ips': []},
+        },
+      );
       if (res is Map) {
         final mapped = Map<String, dynamic>.from(res);
         if (mapped['ok'] == true) {
           try {
             final prefs = await SharedPreferences.getInstance();
             await prefs.setBool('pref_maintenance_active', active);
-            await prefs.setStringList('pref_maintenance_scopes', effectiveScopes);
+            await prefs.setStringList(
+              'pref_maintenance_scopes',
+              effectiveScopes,
+            );
           } catch (_) {}
         }
         return mapped;
@@ -117,11 +124,14 @@ class AdminMaintenanceService {
     }
 
     try {
-      final res = await client.rpc('extend_maintenance_window', params: {
-        'p_window_id': windowId,
-        'p_additional_minutes': additionalMinutes,
-        'p_reason': reason,
-      });
+      final res = await client.rpc(
+        'extend_maintenance_window',
+        params: {
+          'p_window_id': windowId,
+          'p_additional_minutes': additionalMinutes,
+          'p_reason': reason,
+        },
+      );
       if (res is Map) {
         return Map<String, dynamic>.from(res);
       }

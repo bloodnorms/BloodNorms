@@ -187,9 +187,7 @@ class AdminWorkspaceRouter extends StatelessWidget {
           onCloseRequest: onCloseRequest,
         );
       default:
-        return AuditLogsView(
-          auditLogs: auditLogs,
-        );
+        return AuditLogsView(auditLogs: auditLogs);
     }
   }
 }

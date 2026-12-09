@@ -3,6 +3,7 @@
 // Modern Minimal Four-Eyes Governance Approvals Queue View
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -54,7 +55,7 @@ class ApprovalsQueueView extends StatelessWidget {
           const SizedBox(height: 16),
           if (approvalRequests.isEmpty)
             const AppEmptyState(
-              icon: CupertinoIcons.checkmark_shield_fill,
+              icon: Iconsax.shield_tick5,
               title: 'Queue is clear',
               description:
                   'Zero pending approval requests. All governed operations are up to date.',
@@ -73,7 +74,10 @@ class ApprovalsQueueView extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: BrandColors.surfaceSoft,
                   borderRadius: BorderRadius.circular(BrandColors.radiusCard),
-                  border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+                  border: Border.all(
+                    color: BrandColors.borderSubtle,
+                    width: 1.0,
+                  ),
                 ),
                 child: LayoutBuilder(
                   builder: (context, constraints) {
@@ -106,7 +110,7 @@ class ApprovalsQueueView extends StatelessWidget {
                       children: [
                         AppPillButton(
                           label: 'Approve',
-                          icon: CupertinoIcons.checkmark_circle_fill,
+                          icon: Iconsax.tick_circle,
                           variant: AppPillButtonVariant.primary,
                           onPressed: () => onDecideApproval(id, true),
                         ),

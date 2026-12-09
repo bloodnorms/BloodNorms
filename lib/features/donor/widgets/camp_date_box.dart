@@ -25,10 +25,14 @@ class CampDateBox extends StatelessWidget {
       width: 54,
       padding: const EdgeInsets.symmetric(vertical: 8),
       decoration: BoxDecoration(
-        color: isJoined ? BrandColors.statusSuccessTint : BrandColors.surfaceSoft,
+        color: isJoined
+            ? BrandColors.statusSuccessTint
+            : BrandColors.surfaceSoft,
         borderRadius: BorderRadius.circular(BrandColors.radiusCard),
         border: Border.all(
-          color: isJoined ? BrandColors.statusSuccess.withValues(alpha: 0.3) : BrandColors.borderSubtle,
+          color: isJoined
+              ? BrandColors.statusSuccess.withValues(alpha: 0.3)
+              : BrandColors.borderSubtle,
           width: 1.0,
         ),
       ),
@@ -38,7 +42,9 @@ class CampDateBox extends StatelessWidget {
             month,
             style: TextStyle(
               fontFamily: BrandTypography.fontFamily,
-              color: isJoined ? BrandColors.statusSuccess : BrandColors.statusError,
+              color: isJoined
+                  ? BrandColors.statusSuccess
+                  : BrandColors.statusError,
               fontWeight: FontWeight.w700,
               fontSize: 11,
               letterSpacing: 0.5,
@@ -49,7 +55,9 @@ class CampDateBox extends StatelessWidget {
             day,
             style: TextStyle(
               fontFamily: BrandTypography.fontFamily,
-              color: isJoined ? BrandColors.statusSuccess : BrandColors.textPrimary,
+              color: isJoined
+                  ? BrandColors.statusSuccess
+                  : BrandColors.textPrimary,
               fontWeight: FontWeight.w700,
               fontSize: 20,
               height: 1.1,

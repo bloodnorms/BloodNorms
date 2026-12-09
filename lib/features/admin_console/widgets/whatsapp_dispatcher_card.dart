@@ -3,6 +3,7 @@
 // Modern Minimal Live Dispatch Test Bench Card for Meta WhatsApp Cloud API
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/services/messaging_service.dart';
@@ -38,8 +39,9 @@ class _WhatsAppDispatcherCardState extends State<WhatsAppDispatcherCard> {
   String? _waLastErrorDetails;
 
   String? _validatedPhone() {
-    final normalized =
-        DonorAuthService.normalizeIndianPhone(widget.testPhoneController.text);
+    final normalized = DonorAuthService.normalizeIndianPhone(
+      widget.testPhoneController.text,
+    );
     if (normalized == null) {
       widget.onShowToast('Enter a valid 10-digit Indian WhatsApp number.');
     }
@@ -105,8 +107,7 @@ class _WhatsAppDispatcherCardState extends State<WhatsAppDispatcherCard> {
                 decoration: const InputDecoration(
                   labelText: 'Recipient phone',
                   hintText: '+91 98XXXXXXXX',
-                  prefixIcon:
-                      Icon(CupertinoIcons.device_phone_portrait, size: 18),
+                  prefixIcon: Icon(Iconsax.mobile, size: 18),
                 ),
               );
               final textField = TextField(
@@ -117,11 +118,7 @@ class _WhatsAppDispatcherCardState extends State<WhatsAppDispatcherCard> {
               );
               if (constraints.maxWidth < 520) {
                 return Column(
-                  children: [
-                    phoneField,
-                    const SizedBox(height: 12),
-                    textField,
-                  ],
+                  children: [phoneField, const SizedBox(height: 12), textField],
                 );
               }
               return Row(
@@ -140,20 +137,20 @@ class _WhatsAppDispatcherCardState extends State<WhatsAppDispatcherCard> {
             children: [
               AppPillButton(
                 label: 'Send "hello_world" template',
-                icon: CupertinoIcons.paperplane_fill,
+                icon: Iconsax.send_2,
                 variant: AppPillButtonVariant.primary,
                 isLoading: _isWaSending,
                 onPressed: _isWaSending ? null : _sendHelloWorldTemplate,
               ),
               AppPillButton(
                 label: 'Send urgent blood alert',
-                icon: CupertinoIcons.exclamationmark_triangle_fill,
+                icon: Iconsax.warning_2,
                 variant: AppPillButtonVariant.secondary,
                 onPressed: _isWaSending ? null : _sendUrgentAlert,
               ),
               AppPillButton(
                 label: 'Send custom message',
-                icon: CupertinoIcons.chat_bubble_text_fill,
+                icon: Iconsax.message_text5,
                 variant: AppPillButtonVariant.tonal,
                 onPressed: _isWaSending ? null : _sendCustomMessage,
               ),

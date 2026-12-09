@@ -3,6 +3,7 @@
 // Side-by-side cards: "Become a Donor" & "Find Blood Camps"
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -37,7 +38,10 @@ class ActionCardsRow extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: BrandColors.background,
                   borderRadius: BorderRadius.circular(BrandColors.radiusCard),
-                  border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+                  border: Border.all(
+                    color: BrandColors.borderSubtle,
+                    width: 1.0,
+                  ),
                   boxShadow: BrandColors.shadowSubtle,
                 ),
                 child: Column(
@@ -48,11 +52,15 @@ class ActionCardsRow extends StatelessWidget {
                       height: 40,
                       decoration: BoxDecoration(
                         color: BrandColors.primaryTint,
-                        borderRadius: BorderRadius.circular(BrandColors.radiusPill),
-                        border: Border.all(color: BrandColors.primaryBorderTint),
+                        borderRadius: BorderRadius.circular(
+                          BrandColors.radiusPill,
+                        ),
+                        border: Border.all(
+                          color: BrandColors.primaryBorderTint,
+                        ),
                       ),
                       child: const Icon(
-                        CupertinoIcons.heart_fill,
+                        Iconsax.heart,
                         color: BrandColors.primaryAction,
                         size: 20,
                       ),
@@ -98,7 +106,10 @@ class ActionCardsRow extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: BrandColors.background,
                   borderRadius: BorderRadius.circular(BrandColors.radiusCard),
-                  border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+                  border: Border.all(
+                    color: BrandColors.borderSubtle,
+                    width: 1.0,
+                  ),
                   boxShadow: BrandColors.shadowSubtle,
                 ),
                 child: Column(
@@ -109,13 +120,15 @@ class ActionCardsRow extends StatelessWidget {
                       height: 40,
                       decoration: BoxDecoration(
                         color: BrandColors.iosBlueTint,
-                        borderRadius: BorderRadius.circular(BrandColors.radiusPill),
+                        borderRadius: BorderRadius.circular(
+                          BrandColors.radiusPill,
+                        ),
                         border: Border.all(
                           color: BrandColors.iosBlue.withValues(alpha: 0.2),
                         ),
                       ),
                       child: const Icon(
-                        CupertinoIcons.location_solid,
+                        Iconsax.location,
                         color: BrandColors.iosBlue,
                         size: 20,
                       ),

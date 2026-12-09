@@ -3,11 +3,12 @@
 // Interactive card triggering blood component bottom sheet picker
 // ============================================================================
 
-import 'package:flutter/cupertino.dart';
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/material.dart';
 import '../../../../../shared/constants/blood_groups.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
+import '../../../shared/widgets/rapido_motion.dart';
 
 class BloodComponentSelectorCard extends StatelessWidget {
   final BloodComponentType component;
@@ -21,55 +22,48 @@ class BloodComponentSelectorCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(BrandColors.radiusCard),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-          decoration: BoxDecoration(
-            color: BrandColors.background,
-            borderRadius: BorderRadius.circular(BrandColors.radiusCard),
-            border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: BrandColors.statusErrorTint,
-                      borderRadius: BorderRadius.circular(BrandColors.radiusPill),
-                    ),
-                    child: const Icon(
-                      CupertinoIcons.drop,
-                      size: 20,
-                      color: BrandColors.statusError,
-                    ),
+    return RapidoTapBounce(
+      scaleDown: 0.98,
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(
+          color: BrandColors.background,
+          borderRadius: BorderRadius.circular(BrandColors.radiusCard),
+          border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+          boxShadow: BrandColors.shadowSubtle,
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              children: [
+                const RapidoIconBadge(
+                  icon: Iconsax.drop3,
+                  iconColor: BrandColors.statusError,
+                  bgColor: BrandColors.statusErrorTint,
+                  size: 38,
+                  iconSize: 20,
+                  radius: 12,
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  component.label,
+                  style: const TextStyle(
+                    fontFamily: BrandTypography.fontFamily,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: BrandColors.brandInk,
                   ),
-                  const SizedBox(width: 12),
-                  Text(
-                    component.label,
-                    style: const TextStyle(
-                      fontFamily: BrandTypography.fontFamily,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: BrandColors.textPrimary,
-                    ),
-                  ),
-                ],
-              ),
-              const Icon(
-                CupertinoIcons.chevron_down,
-                size: 24,
-                color: BrandColors.textSecondary,
-              ),
-            ],
-          ),
+                ),
+              ],
+            ),
+            const Icon(
+              Iconsax.arrow_down_1,
+              size: 20,
+              color: BrandColors.brandInk,
+            ),
+          ],
         ),
       ),
     );

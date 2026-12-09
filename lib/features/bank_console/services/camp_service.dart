@@ -26,19 +26,21 @@ class CampService {
     try {
       final prefs = await SharedPreferences.getInstance();
       final list = camps
-          .map((c) => {
-                'id': c.id,
-                'bank_id': c.bankId,
-                'title': c.title,
-                'venue': c.venue,
-                'area': c.area,
-                'starts_at': c.startsAt.toIso8601String(),
-                'ends_at': c.endsAt.toIso8601String(),
-                'capacity': c.capacity,
-                'status': c.status,
-                'lat': c.lat,
-                'lng': c.lng,
-              })
+          .map(
+            (c) => {
+              'id': c.id,
+              'bank_id': c.bankId,
+              'title': c.title,
+              'venue': c.venue,
+              'area': c.area,
+              'starts_at': c.startsAt.toIso8601String(),
+              'ends_at': c.endsAt.toIso8601String(),
+              'capacity': c.capacity,
+              'status': c.status,
+              'lat': c.lat,
+              'lng': c.lng,
+            },
+          )
           .toList();
       await prefs.setString(_cachedCampsKey, jsonEncode(list));
     } catch (e) {
@@ -74,7 +76,9 @@ class CampService {
             .order('starts_at', ascending: true);
         if (res.isNotEmpty) {
           final camps = res
-              .map((item) => CampModel.fromJson(Map<String, dynamic>.from(item)))
+              .map(
+                (item) => CampModel.fromJson(Map<String, dynamic>.from(item)),
+              )
               .toList();
           cacheCamps(camps);
           return camps;
@@ -168,9 +172,11 @@ class CampService {
     double? effectiveLat = lat;
     double? effectiveLng = lng;
     if (effectiveLat == null || effectiveLng == null) {
-      final query = [area.trim(), city.trim(), 'India']
-          .where((s) => s.isNotEmpty)
-          .join(', ');
+      final query = [
+        area.trim(),
+        city.trim(),
+        'India',
+      ].where((s) => s.isNotEmpty).join(', ');
       if (query.isNotEmpty) {
         final places = await LocationService.searchPlace(query);
         if (places.isNotEmpty) {

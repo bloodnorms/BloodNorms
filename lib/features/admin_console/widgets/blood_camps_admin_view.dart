@@ -3,6 +3,7 @@
 // Modern Minimal Blood Camps Admin Roster & Drive Scheduling
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/models/blood_bank_model.dart';
@@ -83,56 +84,58 @@ class BloodCampsAdminView extends StatelessWidget {
               ),
               AppPillButton(
                 label: 'Schedule new drive',
-                icon: CupertinoIcons.add,
+                icon: Iconsax.add,
                 variant: AppPillButtonVariant.primary,
                 onPressed: onNavigateToCreate,
               ),
             ],
           ),
           const SizedBox(height: 16),
-          ...campsList.map((c) => Container(
-                margin: const EdgeInsets.only(bottom: 10),
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: BrandColors.surfaceSoft,
-                  borderRadius: BorderRadius.circular(BrandColors.radiusCard),
-                  border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          c.title,
-                          style: const TextStyle(
-                            fontFamily: BrandTypography.fontFamily,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 14,
-                            color: BrandColors.textPrimary,
-                          ),
+          ...campsList.map(
+            (c) => Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: BrandColors.surfaceSoft,
+                borderRadius: BorderRadius.circular(BrandColors.radiusCard),
+                border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        c.title,
+                        style: const TextStyle(
+                          fontFamily: BrandTypography.fontFamily,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                          color: BrandColors.textPrimary,
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          '${c.venue} · ${c.area}, ${c.city} · ${c.targetRadiusKm} km radius · Target: ${c.capacity} donors',
-                          style: const TextStyle(
-                            fontFamily: BrandTypography.fontFamily,
-                            fontSize: 12,
-                            color: BrandColors.textSecondary,
-                          ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${c.venue} · ${c.area}, ${c.city} · ${c.targetRadiusKm} km radius · Target: ${c.capacity} donors',
+                        style: const TextStyle(
+                          fontFamily: BrandTypography.fontFamily,
+                          fontSize: 12,
+                          color: BrandColors.textSecondary,
                         ),
-                      ],
-                    ),
-                    AppPillButton(
-                      label: 'Broadcast',
-                      icon: CupertinoIcons.speaker_2_fill,
-                      variant: AppPillButtonVariant.secondary,
-                      onPressed: () => onCampSelectedForBroadcast(c),
-                    ),
-                  ],
-                ),
-              )),
+                      ),
+                    ],
+                  ),
+                  AppPillButton(
+                    label: 'Broadcast',
+                    icon: Iconsax.volume_high,
+                    variant: AppPillButtonVariant.secondary,
+                    onPressed: () => onCampSelectedForBroadcast(c),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ],
       ),
     );

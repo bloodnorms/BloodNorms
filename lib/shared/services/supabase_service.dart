@@ -43,18 +43,21 @@ class SupabaseService {
 
   Future<void> initialize({String? url, String? anonKey}) async {
     final envUrl = dotenv.isInitialized ? dotenv.env['SUPABASE_URL'] : null;
-    final envAnon = dotenv.isInitialized ? dotenv.env['SUPABASE_ANON_KEY'] : null;
-    final envPub = dotenv.isInitialized ? dotenv.env['SUPABASE_PUBLISHABLE_KEY'] : null;
+    final envAnon = dotenv.isInitialized
+        ? dotenv.env['SUPABASE_ANON_KEY']
+        : null;
+    final envPub = dotenv.isInitialized
+        ? dotenv.env['SUPABASE_PUBLISHABLE_KEY']
+        : null;
 
-    final effectiveUrl =
-        url ?? envUrl ?? AppConstants.defaultSupabaseUrl;
-    final effectiveKey = anonKey ??
-        envAnon ??
-        envPub ??
-        AppConstants.defaultSupabaseAnonKey;
+    final effectiveUrl = url ?? envUrl ?? AppConstants.defaultSupabaseUrl;
+    final effectiveKey =
+        anonKey ?? envAnon ?? envPub ?? AppConstants.defaultSupabaseAnonKey;
 
     if (effectiveUrl.isEmpty || effectiveKey.isEmpty) {
-      debugPrint('Supabase notice: Missing URL or Anon key. Running in local fallback mode.');
+      debugPrint(
+        'Supabase notice: Missing URL or Anon key. Running in local fallback mode.',
+      );
       _isInitialized = false;
       return;
     }
@@ -69,12 +72,15 @@ class SupabaseService {
       _isInitialized = true;
       debugPrint('Supabase successfully initialized with $effectiveUrl');
     } catch (e) {
-      debugPrint('Supabase init notice: running in local mock fallback mode ($e)');
+      debugPrint(
+        'Supabase init notice: running in local mock fallback mode ($e)',
+      );
       _isInitialized = false;
     }
   }
 
-  SupabaseClient? get client => _isInitialized ? Supabase.instance.client : null;
+  SupabaseClient? get client =>
+      _isInitialized ? Supabase.instance.client : null;
   User? get currentUser => client?.auth.currentUser;
 
   /// Haversine geospatial calculation utility
@@ -83,6 +89,5 @@ class SupabaseService {
     double lon1,
     double lat2,
     double lon2,
-  ) =>
-      geo.calculateHaversineDistanceKm(lat1, lon1, lat2, lon2);
+  ) => geo.calculateHaversineDistanceKm(lat1, lon1, lat2, lon2);
 }

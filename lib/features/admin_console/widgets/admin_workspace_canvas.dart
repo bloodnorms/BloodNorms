@@ -60,7 +60,9 @@ class AdminWorkspaceCanvas extends StatelessWidget {
           stockMatrix: controller.stockMatrix,
           onWidenRequest: (id, km) {
             controller.widenRequest(id, km);
-            onShowToast('Expanded search ring to ${(km + 2.0).toStringAsFixed(1)} km (+3 donors contacted)');
+            onShowToast(
+              'Expanded search ring to ${(km + 2.0).toStringAsFixed(1)} km (+3 donors contacted)',
+            );
           },
           onCloseRequest: (id) {
             controller.closeRequest(id);
@@ -76,7 +78,9 @@ class AdminWorkspaceCanvas extends StatelessWidget {
           onCampCreated: controller.addCamp,
           onAdjustStock: (group, delta) {
             controller.adjustStockDirect(group, delta);
-            onShowToast('${delta > 0 ? "+$delta" : delta} units of $group adjusted in database');
+            onShowToast(
+              '${delta > 0 ? "+$delta" : delta} units of $group adjusted in database',
+            );
           },
           onToggleDonorPause: (id, state) async {
             await controller.toggleDonorPause(id, state);
@@ -85,21 +89,31 @@ class AdminWorkspaceCanvas extends StatelessWidget {
           },
           onToggleRequesterBlock: (phone, blocked) async {
             await controller.toggleRequesterBlock(phone, blocked);
-            onShowToast(blocked ? 'Unblocked $phone' : 'Blocked $phone from emergency broadcast');
+            onShowToast(
+              blocked
+                  ? 'Unblocked $phone'
+                  : 'Blocked $phone from emergency broadcast',
+            );
           },
           onDecideApproval: (id, approve) async {
             final res = await controller.decideApproval(id, approve);
             if (res['ok'] == true) {
-              onShowToast(approve ? 'Approved change request #$id' : 'Rejected change request #$id');
+              onShowToast(
+                approve
+                    ? 'Approved change request #$id'
+                    : 'Rejected change request #$id',
+              );
             } else {
               onShowToast('Approval action failed: ${res['reason']}');
             }
           },
           onToggleKillSwitch: (val) async {
             await controller.toggleKillSwitch(val);
-            onShowToast(val
-                ? '🚨 PLATFORM EMERGENCY KILL-SWITCH ACTIVATED'
-                : '✅ Platform operations restored to normal');
+            onShowToast(
+              val
+                  ? '🚨 PLATFORM EMERGENCY KILL-SWITCH ACTIVATED'
+                  : '✅ Platform operations restored to normal',
+            );
           },
           onShowToast: onShowToast,
         ),
@@ -107,4 +121,3 @@ class AdminWorkspaceCanvas extends StatelessWidget {
     );
   }
 }
-

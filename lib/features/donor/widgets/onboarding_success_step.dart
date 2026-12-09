@@ -3,6 +3,7 @@
 // iOS Crimson Celebration Screen with crisp vector icons
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -32,11 +33,14 @@ class OnboardingSuccessStep extends StatelessWidget {
             decoration: BoxDecoration(
               color: BrandColors.primaryTint,
               borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: BrandColors.primaryBorderTint, width: 1.5),
+              border: Border.all(
+                color: BrandColors.primaryBorderTint,
+                width: 1.5,
+              ),
             ),
             child: const Center(
               child: Icon(
-                CupertinoIcons.heart_fill,
+                Iconsax.heart,
                 size: 40,
                 color: BrandColors.primaryAction,
               ),
@@ -68,7 +72,7 @@ class OnboardingSuccessStep extends StatelessWidget {
                 _buildSummaryItem(
                   label: 'Blood Group',
                   value: bloodGroup ?? 'Verified',
-                  icon: CupertinoIcons.drop_fill,
+                  icon: Iconsax.drop,
                 ),
                 Container(
                   width: 1,
@@ -77,8 +81,10 @@ class OnboardingSuccessStep extends StatelessWidget {
                 ),
                 _buildSummaryItem(
                   label: 'Base City',
-                  value: (city != null && city!.trim().isNotEmpty) ? city! : 'Verified',
-                  icon: CupertinoIcons.building_2_fill,
+                  value: (city != null && city!.trim().isNotEmpty)
+                      ? city!
+                      : 'Verified',
+                  icon: Iconsax.building_4,
                 ),
                 Container(
                   width: 1,
@@ -88,28 +94,28 @@ class OnboardingSuccessStep extends StatelessWidget {
                 _buildSummaryItem(
                   label: 'Radius',
                   value: '${travelLimitKm ?? 10} KM',
-                  icon: CupertinoIcons.location_fill,
+                  icon: Iconsax.location,
                 ),
               ],
             ),
           ),
           const SizedBox(height: 24),
           _buildFeatureCard(
-            icon: CupertinoIcons.bell_fill,
+            icon: Iconsax.notification5,
             title: 'Smart Emergency Radar',
             description:
                 'Instant alerts via WhatsApp when nearby hospitals or families require your matching blood group.',
           ),
           const SizedBox(height: 12),
           _buildFeatureCard(
-            icon: CupertinoIcons.lock_shield_fill,
+            icon: Iconsax.security_safe5,
             title: 'Privacy-Shield Protected',
             description:
                 'Your phone number is strictly private and never shared unless you accept a specific request.',
           ),
           const SizedBox(height: 12),
           _buildFeatureCard(
-            icon: CupertinoIcons.rosette,
+            icon: Iconsax.award,
             title: 'Lifesaver Milestone Badges',
             description:
                 'Earn Bronze Hero, Silver Guardian, and Gold Lifesaver recognition with verified records.',
@@ -133,12 +139,16 @@ class OnboardingSuccessStep extends StatelessWidget {
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: BrandTypography.metric(fontSize: 15, color: BrandColors.textPrimary),
+            style: BrandTypography.metric(
+              fontSize: 15,
+              color: BrandColors.textPrimary,
+            ),
           ),
           Text(
             label,
-            style: BrandTypography.caption(color: BrandColors.textSecondary)
-                .copyWith(fontSize: 11),
+            style: BrandTypography.caption(
+              color: BrandColors.textSecondary,
+            ).copyWith(fontSize: 11),
           ),
         ],
       ),
@@ -176,14 +186,16 @@ class OnboardingSuccessStep extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: BrandTypography.title3(color: BrandColors.textPrimary)
-                      .copyWith(fontSize: 14),
+                  style: BrandTypography.title3(
+                    color: BrandColors.textPrimary,
+                  ).copyWith(fontSize: 14),
                 ),
                 const SizedBox(height: 3),
                 Text(
                   description,
-                  style: BrandTypography.caption(color: BrandColors.textSecondary)
-                      .copyWith(height: 1.35),
+                  style: BrandTypography.caption(
+                    color: BrandColors.textSecondary,
+                  ).copyWith(height: 1.35),
                 ),
               ],
             ),

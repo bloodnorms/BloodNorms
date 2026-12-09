@@ -3,6 +3,7 @@
 // Milestone badge recognition tile displaying icon, title, criteria & certificate CTA
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/models/donor_badge_model.dart';
@@ -42,10 +43,14 @@ class DonorBadgeTile extends StatelessWidget {
             width: 48,
             height: 48,
             decoration: BoxDecoration(
-              color: isUnlocked ? const Color(0xFFFFF9E6) : BrandColors.surfaceSoft,
+              color: isUnlocked
+                  ? const Color(0xFFFFF9E6)
+                  : BrandColors.surfaceSoft,
               shape: BoxShape.circle,
               border: Border.all(
-                color: isUnlocked ? const Color(0xFFFFD700) : BrandColors.borderSubtle,
+                color: isUnlocked
+                    ? const Color(0xFFFFD700)
+                    : BrandColors.borderSubtle,
                 width: 1.0,
               ),
             ),
@@ -83,7 +88,9 @@ class DonorBadgeTile extends StatelessWidget {
                         ),
                         decoration: BoxDecoration(
                           color: BrandColors.greenTint,
-                          borderRadius: BorderRadius.circular(BrandColors.radiusPill),
+                          borderRadius: BorderRadius.circular(
+                            BrandColors.radiusPill,
+                          ),
                         ),
                         child: const Text(
                           'UNLOCKED ✓',
@@ -103,8 +110,13 @@ class DonorBadgeTile extends StatelessWidget {
                         ),
                         decoration: BoxDecoration(
                           color: BrandColors.surfaceSoft,
-                          borderRadius: BorderRadius.circular(BrandColors.radiusPill),
-                          border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+                          borderRadius: BorderRadius.circular(
+                            BrandColors.radiusPill,
+                          ),
+                          border: Border.all(
+                            color: BrandColors.borderSubtle,
+                            width: 1.0,
+                          ),
                         ),
                         child: Text(
                           '${badge.requiredDonations} DONATIONS',
@@ -142,7 +154,7 @@ class DonorBadgeTile extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(
-                            CupertinoIcons.rosette,
+                            Iconsax.award,
                             size: 16,
                             color: Color(0xFFD48806),
                           ),

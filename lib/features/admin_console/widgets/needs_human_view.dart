@@ -3,6 +3,7 @@
 // Modern Minimal Manual Triage Queue for Stalled Crises
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -61,9 +62,10 @@ class NeedsHumanView extends StatelessWidget {
           const SizedBox(height: 16),
           if (needsHuman.isEmpty)
             const AppEmptyState(
-              icon: CupertinoIcons.checkmark_circle,
+              icon: Iconsax.tick_circle,
               title: 'Queue is clear',
-              description: 'Zero stalled requests. All emergency cases are progressing normally.',
+              description:
+                  'Zero stalled requests. All emergency cases are progressing normally.',
             )
           else
             ...needsHuman.map((r) {
@@ -79,7 +81,10 @@ class NeedsHumanView extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: BrandColors.surfaceSoft,
                   borderRadius: BorderRadius.circular(BrandColors.radiusCard),
-                  border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+                  border: Border.all(
+                    color: BrandColors.borderSubtle,
+                    width: 1.0,
+                  ),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,

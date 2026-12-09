@@ -3,6 +3,7 @@
 // iOS Crimson Phone and Email inputs with DPDP privacy reassurance
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -21,7 +22,7 @@ class OnboardingPhoneStep extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Md3AssistCard(
-          icon: CupertinoIcons.checkmark_shield_fill,
+          icon: Iconsax.shield_tick5,
           title: 'WhatsApp Verification',
           description:
               'We verify your mobile number via WhatsApp OTP pass. Zero promotional spam, strictly emergency requests only.',
@@ -61,7 +62,11 @@ class OnboardingPhoneStep extends StatelessWidget {
                 child: const Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(CupertinoIcons.phone_fill, size: 17, color: BrandColors.primaryAction),
+                    Icon(
+                      Iconsax.call5,
+                      size: 17,
+                      color: BrandColors.primaryAction,
+                    ),
                     SizedBox(width: 8),
                     Text(
                       '+91',
@@ -80,7 +85,10 @@ class OnboardingPhoneStep extends StatelessWidget {
               border: InputBorder.none,
               enabledBorder: InputBorder.none,
               focusedBorder: InputBorder.none,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 16,
+              ),
             ),
           ),
         ),
@@ -135,7 +143,7 @@ class OnboardingEmailStep extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Md3AssistCard(
-          icon: CupertinoIcons.mail_solid,
+          icon: Iconsax.sms5,
           title: 'Certificates & Milestones',
           description:
               'Used for annual eligibility reminders, donation milestone badges, and official hospital certificates.',
@@ -156,20 +164,24 @@ class OnboardingEmailStep extends StatelessWidget {
           child: TextFormField(
             controller: controller,
             keyboardType: TextInputType.emailAddress,
-            style: BrandTypography.body(color: BrandColors.textPrimary)
-                .copyWith(fontWeight: FontWeight.w500),
+            style: BrandTypography.body(
+              color: BrandColors.textPrimary,
+            ).copyWith(fontWeight: FontWeight.w500),
             decoration: InputDecoration(
               hintText: 'name@example.com',
               hintStyle: BrandTypography.body(color: BrandColors.textMuted),
               prefixIcon: const Icon(
-                CupertinoIcons.mail,
+                Iconsax.sms,
                 size: 19,
                 color: BrandColors.textSecondary,
               ),
               border: InputBorder.none,
               enabledBorder: InputBorder.none,
               focusedBorder: InputBorder.none,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 16,
+              ),
             ),
           ),
         ),
@@ -196,7 +208,7 @@ class OnboardingEmailStep extends StatelessWidget {
                   borderRadius: BorderRadius.circular(BrandColors.radiusSmall),
                 ),
                 child: const Icon(
-                  CupertinoIcons.rosette,
+                  Iconsax.award,
                   size: 20,
                   color: BrandColors.primaryAction,
                 ),
@@ -208,12 +220,16 @@ class OnboardingEmailStep extends StatelessWidget {
                   children: [
                     Text(
                       'Automated Certificates',
-                      style: BrandTypography.title3(color: BrandColors.textPrimary),
+                      style: BrandTypography.title3(
+                        color: BrandColors.textPrimary,
+                      ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       'Digital certificates are issued after every confirmed blood donation.',
-                      style: BrandTypography.caption(color: BrandColors.textSecondary),
+                      style: BrandTypography.caption(
+                        color: BrandColors.textSecondary,
+                      ),
                     ),
                   ],
                 ),

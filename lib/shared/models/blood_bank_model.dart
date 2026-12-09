@@ -55,23 +55,29 @@ class BloodBankModel {
     final rawPhones = json['phones'];
     List<String> parsedPhones = [];
     if (rawPhones is List) {
-      parsedPhones = rawPhones.map((e) => e.toString()).where((e) => e.isNotEmpty).toList();
+      parsedPhones = rawPhones
+          .map((e) => e.toString())
+          .where((e) => e.isNotEmpty)
+          .toList();
     } else if (rawPhones is String && rawPhones.isNotEmpty) {
       parsedPhones = [rawPhones];
     }
 
     final partnerVerified =
-        json['is_partner_verified'] != false && json['isPartnerVerified'] != false;
+        json['is_partner_verified'] != false &&
+        json['isPartnerVerified'] != false;
 
     final rawTrust = json['trust_score'] ?? json['trustScore'];
     int parsedTrust = partnerVerified ? 80 : 0;
     if (rawTrust is num) {
       parsedTrust = rawTrust.toInt();
     } else if (rawTrust is String) {
-      parsedTrust = double.tryParse(rawTrust)?.toInt() ?? (partnerVerified ? 80 : 0);
+      parsedTrust =
+          double.tryParse(rawTrust)?.toInt() ?? (partnerVerified ? 80 : 0);
     }
 
-    final rawUnits = json['units_available'] ??
+    final rawUnits =
+        json['units_available'] ??
         json['unitsAvailable'] ??
         json['stock_units'] ??
         json['units'];
@@ -79,7 +85,8 @@ class BloodBankModel {
         ? rawUnits.toInt()
         : (int.tryParse(rawUnits?.toString() ?? '') ?? 0);
 
-    final rawDist = json['distance_km'] ?? json['distanceKm'] ?? json['distanceNum'];
+    final rawDist =
+        json['distance_km'] ?? json['distanceKm'] ?? json['distanceNum'];
     final distKm = rawDist is num
         ? rawDist.toDouble()
         : (double.tryParse(rawDist?.toString() ?? '') ?? 0.0);
@@ -103,14 +110,19 @@ class BloodBankModel {
       is24x7: json['is_24x7'] == true || json['is24x7'] == true,
       distanceKm: distKm,
       stockUnits: units,
-      stockFreshness: json['stock_freshness']?.toString() ??
+      stockFreshness:
+          json['stock_freshness']?.toString() ??
           (partnerVerified ? (units > 0 ? 'verified' : 'fresh') : 'unknown'),
       trustScore: parsedTrust,
       trustLabel: !partnerVerified
           ? 'OSM Directory'
-          : (parsedTrust >= 85 ? 'Reliable' : (parsedTrust >= 70 ? 'OK' : 'Unverified')),
+          : (parsedTrust >= 85
+                ? 'Reliable'
+                : (parsedTrust >= 70 ? 'OK' : 'Unverified')),
       stockUpdatedAt: (json['stock_updated_at'] ?? json['updated_at']) != null
-          ? DateTime.tryParse((json['stock_updated_at'] ?? json['updated_at']).toString())
+          ? DateTime.tryParse(
+              (json['stock_updated_at'] ?? json['updated_at']).toString(),
+            )
           : null,
       latitude: parsedLat,
       longitude: parsedLng,

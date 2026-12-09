@@ -3,6 +3,7 @@
 // Status banner showing a recently closed or fulfilled request
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -22,10 +23,12 @@ class ClosedRequestBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final isCancelled = activeRequest['status'] == 'cancelled';
     final hospital = activeRequest['hospital_name']?.toString() ?? 'Hospital';
-    final outcome = activeRequest['outcome']?.toString() ??
+    final outcome =
+        activeRequest['outcome']?.toString() ??
         (isCancelled ? 'Cancelled' : 'Completed');
-    final accentColor =
-        isCancelled ? BrandColors.statusError : BrandColors.statusSuccess;
+    final accentColor = isCancelled
+        ? BrandColors.statusError
+        : BrandColors.statusSuccess;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -44,8 +47,8 @@ class ClosedRequestBanner extends StatelessWidget {
         children: [
           Icon(
             isCancelled
-                ? CupertinoIcons.xmark_circle_fill
-                : CupertinoIcons.checkmark_circle_fill,
+                ? Iconsax.close_circle5
+                : Iconsax.tick_circle,
             color: accentColor,
             size: 22,
           ),

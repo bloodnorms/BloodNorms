@@ -3,7 +3,6 @@
 // Donor Home Dashboard — OTP-Verified Tab Navigator Composing Modular Views
 // ============================================================================
 
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -57,7 +56,8 @@ class _DonorHomeScreenState extends State<DonorHomeScreen> {
     try {
       final prefs = await SharedPreferences.getInstance();
       final isAuthed = await DonorAuthService.isAuthenticated();
-      final storedId = prefs.getString(DonorAuthService.kDonorIdKey)?.trim() ?? '';
+      final storedId =
+          prefs.getString(DonorAuthService.kDonorIdKey)?.trim() ?? '';
       final incomingId = widget.donorId?.trim() ?? '';
 
       // Security: Never allow URL ?donorId= without an active OTP-verified session matching that donor.
@@ -72,7 +72,8 @@ class _DonorHomeScreenState extends State<DonorHomeScreen> {
 
       _donorId = storedId;
       final savedName = prefs.getString(DonorAuthService.kDonorNameKey) ?? '';
-      final savedGroup = prefs.getString(DonorAuthService.kDonorBloodGroupKey) ?? '';
+      final savedGroup =
+          prefs.getString(DonorAuthService.kDonorBloodGroupKey) ?? '';
       String? donorPhone = prefs.getString(DonorAuthService.kDonorPhoneKey);
 
       if (mounted) {
@@ -86,7 +87,8 @@ class _DonorHomeScreenState extends State<DonorHomeScreen> {
       final donorData = await SupabaseService().getDonor(storedId);
       if (donorData != null && mounted) {
         final realName =
-            (donorData['full_name'] ?? donorData['first_name'] ?? savedName).toString();
+            (donorData['full_name'] ?? donorData['first_name'] ?? savedName)
+                .toString();
         final realPhone = (donorData['phone'] ?? '').toString();
         final waPhone = (donorData['whatsapp_number'] ?? '').toString();
         if (realPhone.isNotEmpty) {
@@ -100,16 +102,21 @@ class _DonorHomeScreenState extends State<DonorHomeScreen> {
           await prefs.setString(DonorAuthService.kDonorPhoneKey, realPhone);
         }
         if (realGroup.isNotEmpty) {
-          await prefs.setString(DonorAuthService.kDonorBloodGroupKey, realGroup);
+          await prefs.setString(
+            DonorAuthService.kDonorBloodGroupKey,
+            realGroup,
+          );
         }
 
-        final reliabilityRaw = donorData['reliability_score'] ?? donorData['trust_level'];
+        final reliabilityRaw =
+            donorData['reliability_score'] ?? donorData['trust_level'];
         setState(() {
           _donorName = realName;
           _donorGroup = realGroup;
           _isAvailable =
               (donorData['state'] != 'paused' && donorData['is_away'] != true);
-          _donationsCount = (donorData['donations_count'] as num?)?.toInt() ?? 0;
+          _donationsCount =
+              (donorData['donations_count'] as num?)?.toInt() ?? 0;
           _reliabilityScore = (reliabilityRaw as num?)?.toInt();
         });
       }
@@ -151,7 +158,9 @@ class _DonorHomeScreenState extends State<DonorHomeScreen> {
       setState(() => _isAvailable = prev);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Could not update availability in database. Please check connection.'),
+          content: Text(
+            'Could not update availability in database. Please check connection.',
+          ),
           backgroundColor: BrandColors.statusError,
         ),
       );
@@ -174,7 +183,9 @@ class _DonorHomeScreenState extends State<DonorHomeScreen> {
       backgroundColor: BrandColors.surfaceSoft,
       body: _isCheckingAuth
           ? const Center(
-              child: CircularProgressIndicator(color: BrandColors.primaryAction),
+              child: CircularProgressIndicator(
+                color: BrandColors.primaryAction,
+              ),
             )
           : IndexedStack(
               index: _currentTabIndex,
@@ -191,7 +202,8 @@ class _DonorHomeScreenState extends State<DonorHomeScreen> {
                   onToggleAvailability: (val) => _toggleAvailability(val),
                   onPauseWithDuration: (days) =>
                       _toggleAvailability(false, pauseDays: days),
-                  onOpenTab: (index) => setState(() => _currentTabIndex = index),
+                  onOpenTab: (index) =>
+                      setState(() => _currentTabIndex = index),
                 ),
                 const DonorAlertsScreen(),
                 const DonorCampsScreen(),
@@ -203,23 +215,23 @@ class _DonorHomeScreenState extends State<DonorHomeScreen> {
         onTap: (index) => setState(() => _currentTabIndex = index),
         items: const [
           AppNavItem(
-            icon: CupertinoIcons.house,
-            activeIcon: CupertinoIcons.house_fill,
+            icon: Icons.home_rounded,
+            activeIcon: Icons.home_rounded,
             label: 'Home',
           ),
           AppNavItem(
-            icon: CupertinoIcons.bell,
-            activeIcon: CupertinoIcons.bell_fill,
+            icon: Icons.notifications_rounded,
+            activeIcon: Icons.notifications_rounded,
             label: 'Alerts',
           ),
           AppNavItem(
-            icon: CupertinoIcons.calendar,
-            activeIcon: CupertinoIcons.calendar_today,
+            icon: Icons.calendar_month_rounded,
+            activeIcon: Icons.calendar_month_rounded,
             label: 'Camps',
           ),
           AppNavItem(
-            icon: CupertinoIcons.person,
-            activeIcon: CupertinoIcons.person_fill,
+            icon: Icons.person_rounded,
+            activeIcon: Icons.person_rounded,
             label: 'Profile',
           ),
         ],

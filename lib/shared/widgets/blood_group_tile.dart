@@ -3,6 +3,7 @@
 // Tactile iOS crimson blood group selector tile component
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -34,11 +35,16 @@ class _BloodGroupTileState extends State<BloodGroupTile> {
   @override
   Widget build(BuildContext context) {
     final isSelected = widget.isSelected;
-    final backgroundColor = isSelected ? BrandColors.primaryAction : BrandColors.background;
-    final borderColor = isSelected ? BrandColors.primaryAction : BrandColors.borderSubtle;
+    final backgroundColor = isSelected
+        ? BrandColors.primaryAction
+        : BrandColors.background;
+    final borderColor = isSelected
+        ? BrandColors.primaryAction
+        : BrandColors.borderSubtle;
     final textColor = isSelected ? Colors.white : BrandColors.textPrimary;
-    final subtitleColor =
-        isSelected ? Colors.white.withValues(alpha: 0.85) : BrandColors.textSecondary;
+    final subtitleColor = isSelected
+        ? Colors.white.withValues(alpha: 0.85)
+        : BrandColors.textSecondary;
 
     return Semantics(
       button: true,
@@ -69,7 +75,9 @@ class _BloodGroupTileState extends State<BloodGroupTile> {
                   color: borderColor,
                   width: isSelected ? 1.5 : 1.0,
                 ),
-                boxShadow: isSelected ? BrandColors.shadowCrimson : BrandColors.shadowSubtle,
+                boxShadow: isSelected
+                    ? BrandColors.shadowCrimson
+                    : BrandColors.shadowSubtle,
               ),
               child: Stack(
                 alignment: Alignment.center,
@@ -115,8 +123,8 @@ class _BloodGroupTileState extends State<BloodGroupTile> {
                         ),
                         child: const Center(
                           child: Icon(
-                            CupertinoIcons.checkmark,
-                            size: 13,
+                            Iconsax.tick_circle5,
+                            size: 14,
                             color: BrandColors.primaryAction,
                           ),
                         ),

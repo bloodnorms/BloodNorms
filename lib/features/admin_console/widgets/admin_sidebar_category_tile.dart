@@ -3,6 +3,7 @@
 // Modern Minimal Expandable Category Accordion Tile for Admin Sidebar
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -55,7 +56,9 @@ class AdminSidebarCategoryTile extends StatelessWidget {
           child: IconButton(
             icon: Icon(
               categoryIcon,
-              color: hasActiveChild ? BrandColors.accent : BrandColors.textSecondary,
+              color: hasActiveChild
+                  ? BrandColors.accent
+                  : BrandColors.textSecondary,
               size: 18,
             ),
             onPressed: () => onToggleCategory(categoryId),
@@ -79,7 +82,9 @@ class AdminSidebarCategoryTile extends StatelessWidget {
                   Icon(
                     categoryIcon,
                     size: 18,
-                    color: hasActiveChild ? BrandColors.accent : BrandColors.textSecondary,
+                    color: hasActiveChild
+                        ? BrandColors.accent
+                        : BrandColors.textSecondary,
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -87,19 +92,30 @@ class AdminSidebarCategoryTile extends StatelessWidget {
                       categoryTitle,
                       style: TextStyle(
                         fontFamily: BrandTypography.fontFamily,
-                        fontWeight: hasActiveChild ? FontWeight.w600 : FontWeight.w500,
+                        fontWeight: hasActiveChild
+                            ? FontWeight.w600
+                            : FontWeight.w500,
                         fontSize: 13,
-                        color: hasActiveChild ? BrandColors.accent : BrandColors.textPrimary,
+                        color: hasActiveChild
+                            ? BrandColors.accent
+                            : BrandColors.textPrimary,
                       ),
                     ),
                   ),
                   if (badge != null)
                     Container(
                       margin: const EdgeInsets.only(right: 6),
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
                       decoration: BoxDecoration(
-                        color: (badgeColor ?? BrandColors.accent).withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(BrandColors.radiusPill),
+                        color: (badgeColor ?? BrandColors.accent).withValues(
+                          alpha: 0.12,
+                        ),
+                        borderRadius: BorderRadius.circular(
+                          BrandColors.radiusPill,
+                        ),
                       ),
                       child: Text(
                         badge!,
@@ -113,8 +129,8 @@ class AdminSidebarCategoryTile extends StatelessWidget {
                     ),
                   Icon(
                     isExpanded
-                        ? CupertinoIcons.chevron_up
-                        : CupertinoIcons.chevron_down,
+                        ? Iconsax.arrow_up_2
+                        : Iconsax.arrow_down_1,
                     size: 18,
                     color: BrandColors.textSecondary,
                   ),
@@ -141,19 +157,26 @@ class AdminSidebarCategoryTile extends StatelessWidget {
                 return Container(
                   margin: const EdgeInsets.symmetric(vertical: 1.5),
                   decoration: BoxDecoration(
-                    color: isSelected ? BrandColors.accentTint : Colors.transparent,
+                    color: isSelected
+                        ? BrandColors.accentTint
+                        : Colors.transparent,
                     borderRadius: BorderRadius.circular(BrandColors.radiusPill),
                   ),
                   child: Material(
                     color: Colors.transparent,
                     child: InkWell(
-                      borderRadius: BorderRadius.circular(BrandColors.radiusPill),
+                      borderRadius: BorderRadius.circular(
+                        BrandColors.radiusPill,
+                      ),
                       onTap: () {
                         onPageSelected(id);
                         if (!isPermanent) Navigator.pop(context);
                       },
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 7,
+                        ),
                         child: Row(
                           children: [
                             Container(
@@ -172,7 +195,9 @@ class AdminSidebarCategoryTile extends StatelessWidget {
                                 title,
                                 style: TextStyle(
                                   fontFamily: BrandTypography.fontFamily,
-                                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                                  fontWeight: isSelected
+                                      ? FontWeight.w600
+                                      : FontWeight.w400,
                                   fontSize: 12.5,
                                   color: isSelected
                                       ? BrandColors.accent

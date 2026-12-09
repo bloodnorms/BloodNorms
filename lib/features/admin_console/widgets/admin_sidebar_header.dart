@@ -3,6 +3,7 @@
 // Modern Minimal Admin Sidebar Top Brand Header & Search Pill
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -57,7 +58,7 @@ class AdminSidebarHeader extends StatelessWidget {
                 IconButton(
                   onPressed: onToggleCompact,
                   icon: const Icon(
-                    CupertinoIcons.chevron_left_2,
+                    Iconsax.arrow_left_2,
                     color: BrandColors.textSecondary,
                     size: 18,
                   ),
@@ -81,7 +82,7 @@ class AdminSidebarHeader extends StatelessWidget {
               child: const Row(
                 children: [
                   Icon(
-                    CupertinoIcons.search,
+                    Iconsax.search_normal_1,
                     size: 16,
                     color: BrandColors.textSecondary,
                   ),

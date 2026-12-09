@@ -39,11 +39,18 @@ void showLiveTrackingCodeSheet({
                     ),
                   ),
                   const SizedBox(height: 18),
-                  Text('Enter Donor Code', style: BrandTypography.title2(color: BrandColors.textPrimary)),
+                  Text(
+                    'Enter Donor Code',
+                    style: BrandTypography.title2(
+                      color: BrandColors.textPrimary,
+                    ),
+                  ),
                   const SizedBox(height: 6),
                   Text(
                     'Ask the donor for their 6-digit pass code to verify donation',
-                    style: BrandTypography.caption(color: BrandColors.textSecondary),
+                    style: BrandTypography.caption(
+                      color: BrandColors.textSecondary,
+                    ),
                   ),
                   const SizedBox(height: 24),
                   CodeDisplayDots(code: enteredCode),
@@ -60,7 +67,12 @@ void showLiveTrackingCodeSheet({
                     },
                     onDeletePressed: () {
                       if (enteredCode.isNotEmpty) {
-                        setSheetState(() => enteredCode = enteredCode.substring(0, enteredCode.length - 1));
+                        setSheetState(
+                          () => enteredCode = enteredCode.substring(
+                            0,
+                            enteredCode.length - 1,
+                          ),
+                        );
                       }
                     },
                   ),

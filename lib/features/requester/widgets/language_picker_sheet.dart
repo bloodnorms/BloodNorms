@@ -3,6 +3,7 @@
 // Language selection bottom modal sheet for English, Telugu, and Hindi
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_typography.dart';
@@ -24,7 +25,7 @@ void showLanguagePickerModal(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'Choose Language / భాష / भाषा',
+            'Choose Language / à°­à°¾à°· / à¤­à¤¾à¤·à¤¾',
             style: TextStyle(
               fontFamily: BrandTypography.fontFamily,
               fontSize: 18,
@@ -37,14 +38,14 @@ void showLanguagePickerModal(
           const SizedBox(height: 8),
           _buildLangTile(
             ctx,
-            'తెలుగు (Telugu)',
+            'à°¤à±†à°²à±à°—à± (Telugu)',
             const Locale('te'),
             onLocaleChanged,
           ),
           const SizedBox(height: 8),
           _buildLangTile(
             ctx,
-            'हिंदी (Hindi)',
+            'à¤¹à¤¿à¤‚à¤¦à¥€ (Hindi)',
             const Locale('hi'),
             onLocaleChanged,
           ),
@@ -103,7 +104,7 @@ Widget _buildLangTile(
             ),
           ),
           const Icon(
-            CupertinoIcons.checkmark_circle,
+            Iconsax.tick_circle,
             size: 18,
             color: Color(0xFFE52E2E),
           ),

@@ -13,7 +13,8 @@ class AlgorithmSettingsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cooldownZero = AppConstants.maleCoolingMonths == 0 &&
+    final cooldownZero =
+        AppConstants.maleCoolingMonths == 0 &&
         AppConstants.femaleCoolingMonths == 0 &&
         AppConstants.minHoursBetweenRequests == 0;
     final cooldownLabel = cooldownZero
@@ -50,11 +51,17 @@ class AlgorithmSettingsView extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          _buildParamTile('Wave 1 Initial Radius', '1.5 km (nearby verified donors)'),
+          _buildParamTile(
+            'Wave 1 Initial Radius',
+            '1.5 km (nearby verified donors)',
+          ),
           _buildParamTile('Wave 2 Expansion', '+2.0 km (Total 3.5 km ring)'),
           _buildParamTile('Wave 3 Expansion', '+2.0 km (Total 5.5 km ring)'),
           _buildParamTile('Max Geofence Cap', '15.0 km maximum search radius'),
-          _buildParamTile('Telephony Outbound Gates', 'Gates enforced at 70 km, 90 km, 100 km'),
+          _buildParamTile(
+            'Telephony Outbound Gates',
+            'Gates enforced at 70 km, 90 km, 100 km',
+          ),
           _buildParamTile('Donor Cooldown Period', cooldownLabel),
         ],
       ),

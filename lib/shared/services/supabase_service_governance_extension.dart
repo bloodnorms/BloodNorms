@@ -9,7 +9,10 @@ import 'supabase_service.dart';
 extension SupabaseServiceGovernanceExtension on SupabaseService {
   // Feature Flags & RBAC
   Future<bool> isFeatureEnabled(String flagKey, {bool defaultValue = false}) =>
-      AdminFeatureFlagsService().isFeatureEnabled(flagKey, defaultValue: defaultValue);
+      AdminFeatureFlagsService().isFeatureEnabled(
+        flagKey,
+        defaultValue: defaultValue,
+      );
 
   Future<List<Map<String, dynamic>>> getFeatureFlags() =>
       AdminFeatureFlagsService().getFeatureFlags();
@@ -31,39 +34,35 @@ extension SupabaseServiceGovernanceExtension on SupabaseService {
     required Map<String, dynamic> diffPayload,
     required String reason,
     String? makerId,
-  }) =>
-      AdminGovernanceService().submitApprovalRequest(
-        actionType: actionType,
-        targetEntity: targetEntity,
-        targetId: targetId,
-        diffPayload: diffPayload,
-        reason: reason,
-        makerId: makerId,
-      );
+  }) => AdminGovernanceService().submitApprovalRequest(
+    actionType: actionType,
+    targetEntity: targetEntity,
+    targetId: targetId,
+    diffPayload: diffPayload,
+    reason: reason,
+    makerId: makerId,
+  );
 
   Future<List<Map<String, dynamic>>> getApprovalRequests({
     String status = 'pending',
-  }) =>
-      AdminGovernanceService().getApprovalRequests(status: status);
+  }) => AdminGovernanceService().getApprovalRequests(status: status);
 
   Future<Map<String, dynamic>> decideApprovalRequest({
     required String requestId,
     required bool approve,
     String? note,
     String? currentUserId,
-  }) =>
-      AdminGovernanceService().decideApprovalRequest(
-        requestId: requestId,
-        approve: approve,
-        note: note,
-        currentUserId: currentUserId,
-      );
+  }) => AdminGovernanceService().decideApprovalRequest(
+    requestId: requestId,
+    approve: approve,
+    note: note,
+    currentUserId: currentUserId,
+  );
 
   Future<bool> verifyStepUpCode(String totpCode) =>
       AdminGovernanceService().verifyStepUpCode(totpCode);
 
-  Future<bool> hasActiveStepUp() =>
-      AdminGovernanceService().hasActiveStepUp();
+  Future<bool> hasActiveStepUp() => AdminGovernanceService().hasActiveStepUp();
 
   Future<List<Map<String, dynamic>>> getActiveAdminSessions() =>
       AdminGovernanceService().getActiveAdminSessions();
@@ -73,18 +72,16 @@ extension SupabaseServiceGovernanceExtension on SupabaseService {
 
   Future<Map<String, dynamic>> requestBreakGlassElevation({
     required String reason,
-  }) =>
-      AdminGovernanceService().requestBreakGlassElevation(reason: reason);
+  }) => AdminGovernanceService().requestBreakGlassElevation(reason: reason);
 
   // Maintenance Windows
   Future<Map<String, dynamic>> checkMaintenanceStatus({
     required String scope,
     String? identifier,
-  }) =>
-      AdminMaintenanceService().checkMaintenanceStatus(
-        scope: scope,
-        identifier: identifier,
-      );
+  }) => AdminMaintenanceService().checkMaintenanceStatus(
+    scope: scope,
+    identifier: identifier,
+  );
 
   Future<List<Map<String, dynamic>>> getMaintenanceWindows() =>
       AdminMaintenanceService().getMaintenanceWindows();
@@ -96,26 +93,24 @@ extension SupabaseServiceGovernanceExtension on SupabaseService {
     String reason = 'Scheduled maintenance window',
     int durationMinutes = 60,
     Map<String, dynamic>? bypassAllowlist,
-  }) =>
-      AdminMaintenanceService().setMaintenanceMode(
-        active: active,
-        scopes: scopes,
-        policy: policy,
-        reason: reason,
-        durationMinutes: durationMinutes,
-        bypassAllowlist: bypassAllowlist,
-      );
+  }) => AdminMaintenanceService().setMaintenanceMode(
+    active: active,
+    scopes: scopes,
+    policy: policy,
+    reason: reason,
+    durationMinutes: durationMinutes,
+    bypassAllowlist: bypassAllowlist,
+  );
 
   Future<Map<String, dynamic>> extendMaintenanceWindow({
     required String windowId,
     required int additionalMinutes,
     String reason = 'Additional migration verification required',
-  }) =>
-      AdminMaintenanceService().extendMaintenanceWindow(
-        windowId: windowId,
-        additionalMinutes: additionalMinutes,
-        reason: reason,
-      );
+  }) => AdminMaintenanceService().extendMaintenanceWindow(
+    windowId: windowId,
+    additionalMinutes: additionalMinutes,
+    reason: reason,
+  );
 
   Future<bool> isMaintenanceActive() =>
       AdminMaintenanceService().isMaintenanceActive();
@@ -132,16 +127,15 @@ extension SupabaseServiceGovernanceExtension on SupabaseService {
     int rowCount = 0,
     Map<String, dynamic>? filterParams,
     String? approvalId,
-  }) =>
-      AdminExportService().createDataExport(
-        entityType: entityType,
-        tier: tier,
-        format: format,
-        reason: reason,
-        rowCount: rowCount,
-        filterParams: filterParams,
-        approvalId: approvalId,
-      );
+  }) => AdminExportService().createDataExport(
+    entityType: entityType,
+    tier: tier,
+    format: format,
+    reason: reason,
+    rowCount: rowCount,
+    filterParams: filterParams,
+    approvalId: approvalId,
+  );
 
   Future<List<Map<String, dynamic>>> getDataExports() =>
       AdminExportService().getDataExports();
@@ -155,15 +149,13 @@ extension SupabaseServiceGovernanceExtension on SupabaseService {
     required String serviceName,
     double units = 1.0,
     Map<String, dynamic>? meta,
-  }) =>
-      AdminCostLedgerService().recordCostEvent(
-        requestId: requestId,
-        serviceName: serviceName,
-        units: units,
-        meta: meta,
-      );
+  }) => AdminCostLedgerService().recordCostEvent(
+    requestId: requestId,
+    serviceName: serviceName,
+    units: units,
+    meta: meta,
+  );
 
   Future<Map<String, dynamic>> getDailySpendSummary({DateTime? date}) =>
       AdminCostLedgerService().getDailySpendSummary(date: date);
 }
-

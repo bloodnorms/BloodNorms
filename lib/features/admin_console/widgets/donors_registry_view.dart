@@ -3,6 +3,7 @@
 // Modern Minimal Donors Directory DataTable & Location Preferences
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -51,12 +52,16 @@ class _DonorsRegistryViewState extends State<DonorsRegistryView> {
   Widget _buildDonorsListPage() {
     final query = _searchController.text.trim().toLowerCase();
     final filtered = widget.donorsList.where((d) {
-      final name = (d['full_name'] ?? d['first_name'] ?? '').toString().toLowerCase();
+      final name = (d['full_name'] ?? d['first_name'] ?? '')
+          .toString()
+          .toLowerCase();
       final bg = (d['blood_group'] ?? '').toString().toLowerCase();
       final matchesQuery = name.contains(query) || bg.contains(query);
       if (_activeFilter == 'All') return matchesQuery;
-      if (_activeFilter == 'Active') return matchesQuery && d['state'] == 'active';
-      if (_activeFilter == 'Paused') return matchesQuery && d['state'] != 'active';
+      if (_activeFilter == 'Active')
+        return matchesQuery && d['state'] == 'active';
+      if (_activeFilter == 'Paused')
+        return matchesQuery && d['state'] != 'active';
       return matchesQuery;
     }).toList();
 
@@ -87,13 +92,16 @@ class _DonorsRegistryViewState extends State<DonorsRegistryView> {
                       onTap: () => setState(() => _activeFilter = tab),
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 7),
+                          horizontal: 14,
+                          vertical: 7,
+                        ),
                         decoration: BoxDecoration(
                           color: isSel
                               ? BrandColors.primaryAction
                               : BrandColors.surfaceSoft,
-                          borderRadius:
-                              BorderRadius.circular(BrandColors.radiusPill),
+                          borderRadius: BorderRadius.circular(
+                            BrandColors.radiusPill,
+                          ),
                           border: Border.all(
                             color: isSel
                                 ? BrandColors.primaryAction
@@ -106,9 +114,12 @@ class _DonorsRegistryViewState extends State<DonorsRegistryView> {
                           style: TextStyle(
                             fontFamily: BrandTypography.fontFamily,
                             fontSize: 12,
-                            fontWeight:
-                                isSel ? FontWeight.w600 : FontWeight.w400,
-                            color: isSel ? Colors.white : BrandColors.textPrimary,
+                            fontWeight: isSel
+                                ? FontWeight.w600
+                                : FontWeight.w400,
+                            color: isSel
+                                ? Colors.white
+                                : BrandColors.textPrimary,
                           ),
                         ),
                       ),
@@ -140,7 +151,7 @@ class _DonorsRegistryViewState extends State<DonorsRegistryView> {
             const Padding(
               padding: EdgeInsets.all(24),
               child: AppEmptyState(
-                icon: CupertinoIcons.person_2,
+                icon: Iconsax.profile_2user,
                 title: 'No matching donors',
                 description:
                     'No donors match your active filter or search query.',
@@ -150,13 +161,60 @@ class _DonorsRegistryViewState extends State<DonorsRegistryView> {
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: DataTable(
-                headingRowColor: WidgetStateProperty.all(BrandColors.surfaceSoft),
+                headingRowColor: WidgetStateProperty.all(
+                  BrandColors.surfaceSoft,
+                ),
                 columns: const [
-                  DataColumn(label: Text('DONOR DETAILS', style: TextStyle(fontFamily: BrandTypography.fontFamily, fontWeight: FontWeight.w600, fontSize: 12))),
-                  DataColumn(label: Text('BLOOD GROUP', style: TextStyle(fontFamily: BrandTypography.fontFamily, fontWeight: FontWeight.w600, fontSize: 12))),
-                  DataColumn(label: Text('STATUS', style: TextStyle(fontFamily: BrandTypography.fontFamily, fontWeight: FontWeight.w600, fontSize: 12))),
-                  DataColumn(label: Text('ZONE / RADIUS', style: TextStyle(fontFamily: BrandTypography.fontFamily, fontWeight: FontWeight.w600, fontSize: 12))),
-                  DataColumn(label: Text('ACTIONS', style: TextStyle(fontFamily: BrandTypography.fontFamily, fontWeight: FontWeight.w600, fontSize: 12))),
+                  DataColumn(
+                    label: Text(
+                      'DONOR DETAILS',
+                      style: TextStyle(
+                        fontFamily: BrandTypography.fontFamily,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                  DataColumn(
+                    label: Text(
+                      'BLOOD GROUP',
+                      style: TextStyle(
+                        fontFamily: BrandTypography.fontFamily,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                  DataColumn(
+                    label: Text(
+                      'STATUS',
+                      style: TextStyle(
+                        fontFamily: BrandTypography.fontFamily,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                  DataColumn(
+                    label: Text(
+                      'ZONE / RADIUS',
+                      style: TextStyle(
+                        fontFamily: BrandTypography.fontFamily,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                  DataColumn(
+                    label: Text(
+                      'ACTIONS',
+                      style: TextStyle(
+                        fontFamily: BrandTypography.fontFamily,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
                 ],
                 rows: filtered.map((d) {
                   final id = d['id']?.toString() ?? '';
@@ -165,48 +223,104 @@ class _DonorsRegistryViewState extends State<DonorsRegistryView> {
                   final bg = d['blood_group'] ?? '—';
                   final state = d['state'] ?? 'active';
                   final isPaused = state != 'active';
-                  final radius = d['max_travel_km'] ?? d['travel_radius_km'] ?? 10;
+                  final radius =
+                      d['max_travel_km'] ?? d['travel_radius_km'] ?? 10;
                   final city = d['city'] ?? 'Unspecified';
 
-                  return DataRow(cells: [
-                    DataCell(Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(name, style: const TextStyle(fontFamily: BrandTypography.fontFamily, fontWeight: FontWeight.w600, fontSize: 13)),
-                        Text(phone, style: const TextStyle(fontFamily: BrandTypography.fontFamily, fontSize: 11, color: BrandColors.textSecondary)),
-                      ],
-                    )),
-                    DataCell(Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: BrandColors.accentTint,
-                        borderRadius: BorderRadius.circular(BrandColors.radiusPill),
-                      ),
-                      child: Text(bg, style: const TextStyle(color: BrandColors.accent, fontWeight: FontWeight.w600, fontSize: 11)),
-                    )),
-                    DataCell(Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: isPaused ? BrandColors.statusWarningTint : BrandColors.statusSuccessTint,
-                        borderRadius: BorderRadius.circular(BrandColors.radiusPill),
-                      ),
-                      child: Text(
-                        isPaused ? 'Paused' : 'Active',
-                        style: TextStyle(
-                          color: isPaused ? BrandColors.statusWarning : BrandColors.statusSuccess,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 11,
+                  return DataRow(
+                    cells: [
+                      DataCell(
+                        Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              name,
+                              style: const TextStyle(
+                                fontFamily: BrandTypography.fontFamily,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 13,
+                              ),
+                            ),
+                            Text(
+                              phone,
+                              style: const TextStyle(
+                                fontFamily: BrandTypography.fontFamily,
+                                fontSize: 11,
+                                color: BrandColors.textSecondary,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    )),
-                    DataCell(Text('$city ($radius km)', style: const TextStyle(fontFamily: BrandTypography.fontFamily, fontSize: 12))),
-                    DataCell(AppPillButton(
-                      label: isPaused ? 'Resume' : 'Pause',
-                      variant: isPaused ? AppPillButtonVariant.primary : AppPillButtonVariant.secondary,
-                      onPressed: () => widget.onToggleDonorPause(id, state),
-                    )),
-                  ]);
+                      DataCell(
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: BrandColors.accentTint,
+                            borderRadius: BorderRadius.circular(
+                              BrandColors.radiusPill,
+                            ),
+                          ),
+                          child: Text(
+                            bg,
+                            style: const TextStyle(
+                              color: BrandColors.accent,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ),
+                      ),
+                      DataCell(
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isPaused
+                                ? BrandColors.statusWarningTint
+                                : BrandColors.statusSuccessTint,
+                            borderRadius: BorderRadius.circular(
+                              BrandColors.radiusPill,
+                            ),
+                          ),
+                          child: Text(
+                            isPaused ? 'Paused' : 'Active',
+                            style: TextStyle(
+                              color: isPaused
+                                  ? BrandColors.statusWarning
+                                  : BrandColors.statusSuccess,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ),
+                      ),
+                      DataCell(
+                        Text(
+                          '$city ($radius km)',
+                          style: const TextStyle(
+                            fontFamily: BrandTypography.fontFamily,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                      DataCell(
+                        AppPillButton(
+                          label: isPaused ? 'Resume' : 'Pause',
+                          variant: isPaused
+                              ? AppPillButtonVariant.primary
+                              : AppPillButtonVariant.secondary,
+                          onPressed: () => widget.onToggleDonorPause(id, state),
+                        ),
+                      ),
+                    ],
+                  );
                 }).toList(),
               ),
             ),

@@ -31,15 +31,35 @@ class BroadcastAudienceSummaryBanner extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          _buildPill('Matched', '$eligible donors', BrandColors.statusSuccessTint, BrandColors.statusSuccess),
-          _buildPill('Suppressed', '$suppressed', BrandColors.surfaceMuted, BrandColors.textSecondary),
-          _buildPill('Estimated cost', '₹${cost.toStringAsFixed(2)}', BrandColors.accentTint, BrandColors.accent),
+          _buildPill(
+            'Matched',
+            '$eligible donors',
+            BrandColors.statusSuccessTint,
+            BrandColors.statusSuccess,
+          ),
+          _buildPill(
+            'Suppressed',
+            '$suppressed',
+            BrandColors.surfaceMuted,
+            BrandColors.textSecondary,
+          ),
+          _buildPill(
+            'Estimated cost',
+            '₹${cost.toStringAsFixed(2)}',
+            BrandColors.accentTint,
+            BrandColors.accent,
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildPill(String label, String value, Color bgColor, Color textColor) {
+  Widget _buildPill(
+    String label,
+    String value,
+    Color bgColor,
+    Color textColor,
+  ) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(

@@ -3,6 +3,7 @@
 // Top-Level Navigation Direct Action Items (Dashboard, Crisis Radar, Queue)
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -30,7 +31,7 @@ class AdminSidebarDirectGroup extends StatelessWidget {
         AdminSidebarDirectItem(
           id: 'dashboard',
           title: 'Dashboard Cockpit',
-          icon: CupertinoIcons.square_grid_2x2_fill,
+          icon: Iconsax.category5,
           isSelected: activePage == 'dashboard',
           isCompact: isSidebarCompact,
           isPermanent: isPermanent,
@@ -39,7 +40,7 @@ class AdminSidebarDirectGroup extends StatelessWidget {
         AdminSidebarDirectItem(
           id: 'crisis_radar',
           title: 'Live Crisis Radar',
-          icon: CupertinoIcons.dot_radiowaves_left_right,
+          icon: Iconsax.radar_25,
           badge: 'LIVE',
           badgeColor: BrandColors.red,
           isSelected: activePage == 'crisis_radar',
@@ -50,7 +51,7 @@ class AdminSidebarDirectGroup extends StatelessWidget {
         AdminSidebarDirectItem(
           id: 'needs_human',
           title: 'Needs Human Queue',
-          icon: CupertinoIcons.bell_fill,
+          icon: Iconsax.notification5,
           badge: 'CRITICAL',
           badgeColor: const Color(0xFFD97706),
           isSelected: activePage == 'needs_human',

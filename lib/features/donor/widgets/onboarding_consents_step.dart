@@ -3,6 +3,7 @@
 // iOS Crimson grouped consents step with Switch.adaptive
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -33,37 +34,37 @@ class OnboardingConsentsStep extends StatelessWidget {
 
   static const List<ConsentItem> consentItems = [
     ConsentItem(
-      icon: CupertinoIcons.phone_arrow_down_left,
+      icon: Iconsax.call_incoming,
       title: 'WhatsApp Emergency Triage',
       description:
           'I agree to receive verified emergency requests and automated response triage via WhatsApp.',
     ),
     ConsentItem(
-      icon: CupertinoIcons.lock_shield_fill,
+      icon: Iconsax.security_safe5,
       title: 'Privacy Shield & Contact Reveal',
       description:
           'My phone number is encrypted and only shared with the family after I voluntarily accept a request.',
     ),
     ConsentItem(
-      icon: CupertinoIcons.heart_fill,
+      icon: Iconsax.heart,
       title: '100% Free & Voluntary',
       description:
           'Blood donation is voluntary and free. BloodNorms never asks for money, banking details, or OTPs.',
     ),
     ConsentItem(
-      icon: CupertinoIcons.bandage_fill,
+      icon: Iconsax.health,
       title: 'Attending Doctor Check',
       description:
           'The attending medical officer at the blood bank conducts final clinical fitness tests before collection.',
     ),
     ConsentItem(
-      icon: CupertinoIcons.person_crop_circle_badge_checkmark,
+      icon: Iconsax.user_tick,
       title: 'Age (18–65) & Weight (>=45 kg)',
       description:
           'I confirm that I am between 18 and 65 years old, weigh at least 45 kg, and meet medical criteria.',
     ),
     ConsentItem(
-      icon: CupertinoIcons.trash_circle,
+      icon: Iconsax.trash,
       title: 'Right to Pause or Erasure',
       description:
           'Under the DPDP Act 2023, I can toggle availability to away, pause alerts, or delete my data anytime.',
@@ -78,7 +79,7 @@ class OnboardingConsentsStep extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Md3AssistCard(
-          icon: CupertinoIcons.doc_text_fill,
+          icon: Iconsax.document_text,
           title: 'Donor Charter & Ethics',
           description:
               'BloodNorms adheres to National Blood Transfusion Council (NBTC) norms and the DPDP Act 2023.',
@@ -100,9 +101,14 @@ class OnboardingConsentsStep extends StatelessWidget {
                 }
               },
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 7,
+                ),
                 decoration: BoxDecoration(
-                  color: allAccepted ? BrandColors.primaryAction : BrandColors.primaryTint,
+                  color: allAccepted
+                      ? BrandColors.primaryAction
+                      : BrandColors.primaryTint,
                   borderRadius: BorderRadius.circular(BrandColors.radiusPill),
                 ),
                 child: Text(
@@ -111,7 +117,9 @@ class OnboardingConsentsStep extends StatelessWidget {
                     fontFamily: BrandTypography.fontFamily,
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: allAccepted ? Colors.white : BrandColors.primaryAction,
+                    color: allAccepted
+                        ? Colors.white
+                        : BrandColors.primaryAction,
                   ),
                 ),
               ),
@@ -143,13 +151,19 @@ class OnboardingConsentsStep extends StatelessWidget {
                           width: 38,
                           height: 38,
                           decoration: BoxDecoration(
-                            color: isChecked ? BrandColors.primaryTint : BrandColors.surfaceSoft,
-                            borderRadius: BorderRadius.circular(BrandColors.radiusSmall),
+                            color: isChecked
+                                ? BrandColors.primaryTint
+                                : BrandColors.surfaceSoft,
+                            borderRadius: BorderRadius.circular(
+                              BrandColors.radiusSmall,
+                            ),
                           ),
                           child: Icon(
                             item.icon,
                             size: 18,
-                            color: isChecked ? BrandColors.primaryAction : BrandColors.textSecondary,
+                            color: isChecked
+                                ? BrandColors.primaryAction
+                                : BrandColors.textSecondary,
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -159,14 +173,16 @@ class OnboardingConsentsStep extends StatelessWidget {
                             children: [
                               Text(
                                 item.title,
-                                style: BrandTypography.title3(color: BrandColors.textPrimary)
-                                    .copyWith(fontSize: 14),
+                                style: BrandTypography.title3(
+                                  color: BrandColors.textPrimary,
+                                ).copyWith(fontSize: 14),
                               ),
                               const SizedBox(height: 3),
                               Text(
                                 item.description,
-                                style: BrandTypography.caption(color: BrandColors.textSecondary)
-                                    .copyWith(height: 1.35),
+                                style: BrandTypography.caption(
+                                  color: BrandColors.textSecondary,
+                                ).copyWith(height: 1.35),
                               ),
                             ],
                           ),

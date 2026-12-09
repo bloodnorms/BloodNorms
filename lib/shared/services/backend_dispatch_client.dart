@@ -12,7 +12,9 @@ class BackendDispatchClient {
   static Uri get _dispatchUri =>
       Uri.parse('${AppConstants.apiBaseUrl}/api/donor-dispatch');
 
-  static Future<Map<String, dynamic>?> _post(Map<String, dynamic> payload) async {
+  static Future<Map<String, dynamic>?> _post(
+    Map<String, dynamic> payload,
+  ) async {
     try {
       final response = await http
           .post(
@@ -39,34 +41,28 @@ class BackendDispatchClient {
   static Future<Map<String, dynamic>?> triggerDispatch(
     String requestId, {
     double radiusKm = 30.0,
-  }) =>
-      _post({
-        'action': 'dispatch',
-        'requestId': requestId,
-        'radiusKm': radiusKm,
-      });
+  }) => _post({
+    'action': 'dispatch',
+    'requestId': requestId,
+    'radiusKm': radiusKm,
+  });
 
   /// Expands radius and triggers alerts for newly matched Wave 2 donors.
   static Future<Map<String, dynamic>?> triggerWiden(
     String requestId,
     double radiusKm,
-  ) =>
-      _post({
-        'action': 'widen',
-        'requestId': requestId,
-        'radiusKm': radiusKm,
-      });
+  ) => _post({'action': 'widen', 'requestId': requestId, 'radiusKm': radiusKm});
 
   /// Cancels any active/ringing donor phone calls when request closes.
   static Future<void> triggerStop(String requestId) async {
-    await _post({
-      'action': 'stop',
-      'requestId': requestId,
-    });
+    await _post({'action': 'stop', 'requestId': requestId});
   }
 
   /// Syncs in-app donor acceptance so active ringing phone call cancels & requester gets WhatsApp update.
-  static Future<void> triggerAcceptSync(String requestId, String donorId) async {
+  static Future<void> triggerAcceptSync(
+    String requestId,
+    String donorId,
+  ) async {
     await _post({
       'action': 'sync_accept',
       'requestId': requestId,

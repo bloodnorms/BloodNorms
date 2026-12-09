@@ -28,22 +28,20 @@ class AdminTelemetryService {
     required double temperature,
     required String guidelines,
     required int dailyMinutesCap,
-  }) =>
-      AdminVoiceAiConfigService().saveAIVoiceConfig(
-        prompt: prompt,
-        persona: persona,
-        language: language,
-        temperature: temperature,
-        guidelines: guidelines,
-        dailyMinutesCap: dailyMinutesCap,
-      );
+  }) => AdminVoiceAiConfigService().saveAIVoiceConfig(
+    prompt: prompt,
+    persona: persona,
+    language: language,
+    temperature: temperature,
+    guidelines: guidelines,
+    dailyMinutesCap: dailyMinutesCap,
+  );
 
   /// WhatsApp Templates & Triggers
   Future<List<Map<String, dynamic>>> getWhatsAppTemplates() =>
       AdminWhatsAppTemplateService().getWhatsAppTemplates();
 
-  Future<bool> saveWhatsAppTemplates(
-          List<Map<String, dynamic>> templates) =>
+  Future<bool> saveWhatsAppTemplates(List<Map<String, dynamic>> templates) =>
       AdminWhatsAppTemplateService().saveWhatsAppTemplates(templates);
 
   /// Telephony Settings
@@ -175,9 +173,8 @@ class AdminTelemetryService {
   Map<String, dynamic> simulateAITriageResponse(
     String userSpeech, {
     String prompt = '',
-  }) =>
-      AdminVoiceAiConfigService().simulateAITriageResponse(
-        userSpeech,
-        prompt: prompt,
-      );
+  }) => AdminVoiceAiConfigService().simulateAITriageResponse(
+    userSpeech,
+    prompt: prompt,
+  );
 }

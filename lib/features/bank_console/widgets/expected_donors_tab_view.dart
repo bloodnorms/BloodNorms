@@ -3,6 +3,7 @@
 // Blood Bank Console: Expected Donors Tab with privacy-safe donor details
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -32,33 +33,53 @@ class ExpectedDonorsTabView extends StatelessWidget {
         showBackButton: false,
         trailing: [
           IconButton(
-            icon: const Icon(CupertinoIcons.refresh, color: BrandColors.primaryAction),
+            icon: const Icon(
+              Iconsax.refresh,
+              color: BrandColors.primaryAction,
+            ),
             onPressed: onRefresh,
           ),
         ],
       ),
       body: SafeArea(
         child: isLoadingExpected
-            ? const Center(child: CircularProgressIndicator(color: BrandColors.primaryAction))
+            ? const Center(
+                child: CircularProgressIndicator(
+                  color: BrandColors.primaryAction,
+                ),
+              )
             : ListView(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 16,
+                ),
                 children: [
                   const SpeechBubble(
-                    icon: CupertinoIcons.person_2_fill,
-                    text: 'Incoming donors confirmed for nearby emergency requests. Keep beds prepared and welcome them with warmth!',
+                    icon: Iconsax.profile_2user5,
+                    text:
+                        'Incoming donors confirmed for nearby emergency requests. Keep beds prepared and welcome them with warmth!',
                   ),
                   const SizedBox(height: 16),
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: BrandColors.background,
-                      borderRadius: BorderRadius.circular(BrandColors.radiusCard),
-                      border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+                      borderRadius: BorderRadius.circular(
+                        BrandColors.radiusCard,
+                      ),
+                      border: Border.all(
+                        color: BrandColors.borderSubtle,
+                        width: 1.0,
+                      ),
                       boxShadow: BrandColors.shadowSubtle,
                     ),
                     child: const Row(
                       children: [
-                        Icon(CupertinoIcons.shield_lefthalf_fill, size: 20, color: BrandColors.primaryAction),
+                        Icon(
+                          Iconsax.shield_tick,
+                          size: 20,
+                          color: BrandColors.primaryAction,
+                        ),
                         SizedBox(width: 12),
                         Expanded(
                           child: Text(
@@ -77,12 +98,15 @@ class ExpectedDonorsTabView extends StatelessWidget {
                   const SizedBox(height: 16),
                   if (expectedDonors.isNotEmpty)
                     ...expectedDonors.map((row) {
-                      final donor = row['donors'] as Map<String, dynamic>? ?? {};
-                      final name = donor['first_name']?.toString() ??
+                      final donor =
+                          row['donors'] as Map<String, dynamic>? ?? {};
+                      final name =
+                          donor['first_name']?.toString() ??
                           donor['full_name']?.toString() ??
                           'Donor';
                       final group = donor['blood_group']?.toString() ?? '—';
-                      final status = (row['status']?.toString() ?? 'accepted').toUpperCase();
+                      final status = (row['status']?.toString() ?? 'accepted')
+                          .toUpperCase();
                       final distKm = (row['ring_km'] as num?)?.toDouble();
                       final eta = distKm != null && distKm > 0
                           ? '~${(distKm * 8).toInt().clamp(10, 45)} min ETA'
@@ -96,14 +120,18 @@ class ExpectedDonorsTabView extends StatelessWidget {
                           group,
                           eta,
                           status,
-                          isAccepted ? BrandColors.primaryAction : BrandColors.statusSuccess,
-                          isAccepted ? BrandColors.primaryTint : BrandColors.statusSuccessTint,
+                          isAccepted
+                              ? BrandColors.primaryAction
+                              : BrandColors.statusSuccess,
+                          isAccepted
+                              ? BrandColors.primaryTint
+                              : BrandColors.statusSuccessTint,
                         ),
                       );
                     })
                   else
                     AppEmptyState(
-                      icon: CupertinoIcons.person_2,
+                      icon: Iconsax.profile_2user,
                       title: 'No Expected Donors Right Now',
                       description:
                           'When nearby volunteer donors accept an emergency request, their name, blood group, and ETA appear here.',
@@ -166,7 +194,12 @@ class ExpectedDonorsTabView extends StatelessWidget {
                   style: BrandTypography.title3(color: BrandColors.textPrimary),
                 ),
                 const SizedBox(height: 2),
-                Text(eta, style: BrandTypography.caption(color: BrandColors.textSecondary)),
+                Text(
+                  eta,
+                  style: BrandTypography.caption(
+                    color: BrandColors.textSecondary,
+                  ),
+                ),
               ],
             ),
           ),

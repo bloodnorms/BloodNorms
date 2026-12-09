@@ -3,6 +3,7 @@
 // Bottom sheet dialog allowing bank staff to switch between blood centers
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -28,8 +29,10 @@ void showBankSelectorSheet({
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Select Blood Bank',
-                style: BrandTypography.title2(color: BrandColors.textPrimary)),
+            Text(
+              'Select Blood Bank',
+              style: BrandTypography.title2(color: BrandColors.textPrimary),
+            ),
             const SizedBox(height: 12),
             ...banks.map((b) {
               final id = b['id']?.toString() ?? '';
@@ -39,10 +42,11 @@ void showBankSelectorSheet({
                 contentPadding: EdgeInsets.zero,
                 leading: Icon(
                   isSel
-                      ? CupertinoIcons.checkmark_circle_fill
-                      : CupertinoIcons.circle,
-                  color:
-                      isSel ? BrandColors.primaryAction : BrandColors.textSecondary,
+                      ? Iconsax.tick_circle
+                      : Iconsax.record_circle,
+                  color: isSel
+                      ? BrandColors.primaryAction
+                      : BrandColors.textSecondary,
                 ),
                 title: Text(
                   name,
@@ -64,4 +68,3 @@ void showBankSelectorSheet({
     ),
   );
 }
-

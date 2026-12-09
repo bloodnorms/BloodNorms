@@ -3,6 +3,7 @@
 // Top App Bar with Navigation Drawer trigger, App Title, & Language Selector
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/constants/app_constants.dart';
@@ -54,12 +55,17 @@ class HomeTopBar extends StatelessWidget implements PreferredSizeWidget {
                       height: 40,
                       decoration: BoxDecoration(
                         color: BrandColors.surfaceSoft,
-                        borderRadius: BorderRadius.circular(BrandColors.radiusPill),
-                        border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+                        borderRadius: BorderRadius.circular(
+                          BrandColors.radiusPill,
+                        ),
+                        border: Border.all(
+                          color: BrandColors.borderSubtle,
+                          width: 1.0,
+                        ),
                       ),
                       child: const Center(
                         child: Icon(
-                          CupertinoIcons.line_horizontal_3,
+                          Iconsax.menu_1,
                           size: 20,
                           color: BrandColors.textPrimary,
                         ),
@@ -104,14 +110,19 @@ class HomeTopBar extends StatelessWidget implements PreferredSizeWidget {
                       ),
                       decoration: BoxDecoration(
                         color: BrandColors.surfaceSoft,
-                        borderRadius: BorderRadius.circular(BrandColors.radiusPill),
-                        border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+                        borderRadius: BorderRadius.circular(
+                          BrandColors.radiusPill,
+                        ),
+                        border: Border.all(
+                          color: BrandColors.borderSubtle,
+                          width: 1.0,
+                        ),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           const Icon(
-                            CupertinoIcons.globe,
+                            Iconsax.global,
                             size: 15,
                             color: BrandColors.textSecondary,
                           ),

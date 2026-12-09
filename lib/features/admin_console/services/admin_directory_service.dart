@@ -40,10 +40,9 @@ class AdminDirectoryService {
   /// Run 60-dialogue synthetic AI evaluation suite
   Future<Map<String, dynamic>> runAIEvaluationSuite({
     required String promptVersionId,
-  }) =>
-      AdminSafetyEvalService().runAIEvaluationSuite(
-        promptVersionId: promptVersionId,
-      );
+  }) => AdminSafetyEvalService().runAIEvaluationSuite(
+    promptVersionId: promptVersionId,
+  );
 
   /// Get safety incidents desk tickets
   Future<List<Map<String, dynamic>>> getSafetyIncidents() =>

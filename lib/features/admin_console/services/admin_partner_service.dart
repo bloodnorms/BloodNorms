@@ -7,8 +7,7 @@ import 'package:flutter/foundation.dart';
 import '../../../shared/services/supabase_service.dart';
 
 class AdminPartnerService {
-  static final AdminPartnerService _instance =
-      AdminPartnerService._internal();
+  static final AdminPartnerService _instance = AdminPartnerService._internal();
   factory AdminPartnerService() => _instance;
   AdminPartnerService._internal();
 

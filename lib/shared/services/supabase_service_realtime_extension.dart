@@ -10,29 +10,23 @@ import 'supabase_service.dart';
 extension SupabaseServiceRealtimeExtension on SupabaseService {
   RealtimeChannel? subscribeToRequestsChannel({
     required void Function(PostgresChangePayload payload) onData,
-  }) =>
-      RealtimeService().subscribeToRequestsChannel(onData: onData);
+  }) => RealtimeService().subscribeToRequestsChannel(onData: onData);
 
   RealtimeChannel? subscribeToStockChannel({
     required void Function(PostgresChangePayload payload) onData,
-  }) =>
-      RealtimeService().subscribeToStockChannel(onData: onData);
+  }) => RealtimeService().subscribeToStockChannel(onData: onData);
 
   RealtimeChannel? subscribeToMessageEventsChannel({
     required void Function(PostgresChangePayload payload) onData,
-  }) =>
-      RealtimeService().subscribeToMessageEventsChannel(onData: onData);
+  }) => RealtimeService().subscribeToMessageEventsChannel(onData: onData);
 
   RealtimeChannel? subscribeToCampsChannel({
     required void Function(PostgresChangePayload payload) onData,
-  }) =>
-      RealtimeService().subscribeToCampsChannel(onData: onData);
+  }) => RealtimeService().subscribeToCampsChannel(onData: onData);
 
   RealtimeChannel? subscribeToNotificationsChannel({
     required void Function(PostgresChangePayload payload) onData,
-  }) =>
-      RealtimeService().subscribeToNotificationsChannel(onData: onData);
+  }) => RealtimeService().subscribeToNotificationsChannel(onData: onData);
 
   void unsubscribeAllChannels() => RealtimeService().unsubscribeAllChannels();
 }
-

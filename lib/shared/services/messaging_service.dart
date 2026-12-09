@@ -41,10 +41,10 @@ class WhatsAppService {
 
   /// Get current WhatsApp Cloud API configuration
   WhatsAppConfigSummary getConfig() => WhatsAppConfigResolver.resolve(
-        runtimePhoneId: _runtimePhoneNumberId,
-        runtimeToken: _runtimeAccessToken,
-        runtimeWabaId: _runtimeBusinessAccountId,
-      );
+    runtimePhoneId: _runtimePhoneNumberId,
+    runtimeToken: _runtimeAccessToken,
+    runtimeWabaId: _runtimeBusinessAccountId,
+  );
 
   /// Normalize phone number to Meta's expected digits-only format
   static String normalizePhone(String rawPhone) =>
@@ -66,8 +66,9 @@ class WhatsAppService {
     if (configErr != null) return configErr;
 
     final toClean = normalizePhone(toPhone);
-    final endpoint =
-        Uri.parse('$_graphApiBase/${config.phoneNumberId}/messages');
+    final endpoint = Uri.parse(
+      '$_graphApiBase/${config.phoneNumberId}/messages',
+    );
 
     final Map<String, dynamic> templatePayload = {
       'name': templateName,
@@ -78,9 +79,10 @@ class WhatsAppService {
       templatePayload['components'] = [
         {
           'type': 'body',
-          'parameters':
-              bodyParameters.map((p) => {'type': 'text', 'text': p}).toList(),
-        }
+          'parameters': bodyParameters
+              .map((p) => {'type': 'text', 'text': p})
+              .toList(),
+        },
       ];
     }
 
@@ -102,8 +104,10 @@ class WhatsAppService {
         body: jsonEncode(requestBody),
       );
 
-      final result =
-          WhatsAppResponseParser.parse(response.statusCode, response.body);
+      final result = WhatsAppResponseParser.parse(
+        response.statusCode,
+        response.body,
+      );
 
       await WhatsAppAuditLogger.logOutboundEvent(
         toClean: toClean,
@@ -145,8 +149,9 @@ class WhatsAppService {
     if (configErr != null) return configErr;
 
     final toClean = normalizePhone(toPhone);
-    final endpoint =
-        Uri.parse('$_graphApiBase/${config.phoneNumberId}/messages');
+    final endpoint = Uri.parse(
+      '$_graphApiBase/${config.phoneNumberId}/messages',
+    );
 
     final Map<String, dynamic> requestBody = {
       'messaging_product': 'whatsapp',
@@ -166,8 +171,10 @@ class WhatsAppService {
         body: jsonEncode(requestBody),
       );
 
-      final result =
-          WhatsAppResponseParser.parse(response.statusCode, response.body);
+      final result = WhatsAppResponseParser.parse(
+        response.statusCode,
+        response.body,
+      );
 
       await WhatsAppAuditLogger.logOutboundEvent(
         toClean: toClean,

@@ -84,7 +84,8 @@ class _VoiceSafetyViewState extends State<VoiceSafetyView> {
               }
               final metrics = snapshot.data![0];
               final config = snapshot.data![1];
-              final used = (metrics['voice_minutes_used'] as num?)?.toInt() ?? 0;
+              final used =
+                  (metrics['voice_minutes_used'] as num?)?.toInt() ?? 0;
               final cap = (config['daily_minutes_cap'] as num?)?.toInt() ?? 60;
               final safeCap = cap > 0 ? cap : 60;
               final ratio = (used / safeCap).clamp(0.0, 1.0);

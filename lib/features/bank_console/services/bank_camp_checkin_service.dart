@@ -23,7 +23,8 @@ class BankCampCheckinService {
     final normalizedPhone = phone != null && phone.trim().isNotEmpty
         ? DonorAuthService.normalizeIndianPhone(phone)
         : null;
-    if ((donorId == null || donorId.trim().isEmpty) && normalizedPhone == null) {
+    if ((donorId == null || donorId.trim().isEmpty) &&
+        normalizedPhone == null) {
       return {
         'ok': false,
         'error': 'Enter a valid 10-digit Indian mobile number or donor ID.',
@@ -39,16 +40,20 @@ class BankCampCheckinService {
     }
 
     try {
-      final res = await client.rpc('bank_check_in_camp_attendee', params: {
-        'p_camp_id': campId,
-        'p_donor_id': donorId,
-        'p_phone': normalizedPhone,
-        'p_units_donated': units,
-      });
+      final res = await client.rpc(
+        'bank_check_in_camp_attendee',
+        params: {
+          'p_camp_id': campId,
+          'p_donor_id': donorId,
+          'p_phone': normalizedPhone,
+          'p_units_donated': units,
+        },
+      );
       if (res is Map && res['ok'] == true) {
         return Map<String, dynamic>.from(res);
       }
-      final errMsg = (res is Map ? res['error']?.toString() : null) ??
+      final errMsg =
+          (res is Map ? res['error']?.toString() : null) ??
           'Unable to verify donor for check-in.';
       return {'ok': false, 'error': errMsg};
     } catch (e) {
@@ -71,7 +76,8 @@ class BankCampCheckinService {
       final res = await client
           .from('camp_signups')
           .select(
-              'camp_id, donor_id, checked_in, checked_in_at, donors(first_name, blood_group)')
+            'camp_id, donor_id, checked_in, checked_in_at, donors(first_name, blood_group)',
+          )
           .eq('camp_id', campId)
           .eq('checked_in', true);
       return List<Map<String, dynamic>>.from(res as List);

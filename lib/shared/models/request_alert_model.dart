@@ -60,12 +60,15 @@ class RequestAlertModel {
       urgency: json['urgency']?.toString() ?? 'now',
       hospitalName: json['hospital_name']?.toString() ?? 'Hospital',
       hospitalArea: json['hospital_area']?.toString() ?? '',
-      lat: (json['hospital_lat'] as num?)?.toDouble() ?? AppConstants.defaultLat,
-      lng: (json['hospital_lng'] as num?)?.toDouble() ?? AppConstants.defaultLng,
+      lat:
+          (json['hospital_lat'] as num?)?.toDouble() ?? AppConstants.defaultLat,
+      lng:
+          (json['hospital_lng'] as num?)?.toDouble() ?? AppConstants.defaultLng,
       requesterName: json['requester_name']?.toString() ?? 'Family',
       requesterPhone: json['requester_phone']?.toString() ?? '',
-      createdAt: json['created_at'] != null ? DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now() : DateTime.now(),
+      createdAt: json['created_at'] != null
+          ? DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now()
+          : DateTime.now(),
     );
   }
 }
-

@@ -3,6 +3,7 @@
 // Modal picker allowing requesters to select Whole Blood, Red Cells, Platelets, etc.
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../../../shared/constants/blood_groups.dart';
@@ -27,8 +28,10 @@ void showBloodComponentPickerSheet({
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Select Component',
-                style: BrandTypography.title2(color: BrandColors.textPrimary)),
+            Text(
+              'Select Component',
+              style: BrandTypography.title2(color: BrandColors.textPrimary),
+            ),
             const SizedBox(height: 16),
             ...BloodComponentType.values.map((c) {
               final isSel = c == selectedComponent;
@@ -49,7 +52,7 @@ void showBloodComponentPickerSheet({
                     ),
                   ),
                   child: Icon(
-                    isSel ? CupertinoIcons.drop_fill : CupertinoIcons.drop,
+                    isSel ? Iconsax.drop : Iconsax.drop,
                     size: 18,
                     color: isSel
                         ? BrandColors.primaryAction
@@ -67,8 +70,10 @@ void showBloodComponentPickerSheet({
                   ),
                 ),
                 trailing: isSel
-                    ? const Icon(CupertinoIcons.checkmark_alt,
-                        color: BrandColors.primaryAction)
+                    ? const Icon(
+                        Iconsax.tick_circle,
+                        color: BrandColors.primaryAction,
+                      )
                     : null,
                 onTap: () {
                   Navigator.pop(ctx);

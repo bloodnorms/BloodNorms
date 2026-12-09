@@ -3,6 +3,7 @@
 // Result card for voice simulator extraction evaluation and star rating
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -80,20 +81,22 @@ class VoiceSimulatorResultCard extends StatelessWidget {
                   color: BrandColors.textSecondary,
                 ),
               ),
-              ...[1, 2, 3, 4, 5].map((star) => InkWell(
-                    borderRadius: BorderRadius.circular(BrandColors.radiusPill),
-                    onTap: () => onRatingChanged(star),
-                    child: Padding(
-                      padding: const EdgeInsets.all(4),
-                      child: Icon(
-                        CupertinoIcons.star_fill,
-                        color: star <= humanRating
-                            ? BrandColors.statusWarning
-                            : BrandColors.borderStrong,
-                        size: 20,
-                      ),
+              ...[1, 2, 3, 4, 5].map(
+                (star) => InkWell(
+                  borderRadius: BorderRadius.circular(BrandColors.radiusPill),
+                  onTap: () => onRatingChanged(star),
+                  child: Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: Icon(
+                      Iconsax.star_1,
+                      color: star <= humanRating
+                          ? BrandColors.statusWarning
+                          : BrandColors.borderStrong,
+                      size: 20,
                     ),
-                  )),
+                  ),
+                ),
+              ),
             ],
           ),
         ],
@@ -101,4 +104,3 @@ class VoiceSimulatorResultCard extends StatelessWidget {
     );
   }
 }
-

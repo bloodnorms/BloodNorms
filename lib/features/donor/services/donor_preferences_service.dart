@@ -33,20 +33,24 @@ class DonorPreferencesService {
     if (client == null) return false;
 
     try {
-      await client.from('donors').update({
-        'city': city,
-        'area': area,
-        'travel_radius_km': travelRadiusKm.toInt(),
-        'max_travel_km': travelRadiusKm.toInt(),
-        'is_away': isAway,
-        'state': isAway ? 'paused' : 'active',
-        'away_reason': isAway ? (awayReason ?? 'out_of_station_app') : null,
-        'updated_at': DateTime.now().toIso8601String(),
-      }).eq('id', donorId);
+      await client
+          .from('donors')
+          .update({
+            'city': city,
+            'area': area,
+            'travel_radius_km': travelRadiusKm.toInt(),
+            'max_travel_km': travelRadiusKm.toInt(),
+            'is_away': isAway,
+            'state': isAway ? 'paused' : 'active',
+            'away_reason': isAway ? (awayReason ?? 'out_of_station_app') : null,
+            'updated_at': DateTime.now().toIso8601String(),
+          })
+          .eq('id', donorId);
 
       if (isAway) {
-        DonorProfileApiClient.notifyPauseStatus(donorId: donorId)
-            .catchError((_) => const DonorProfileApiResult(ok: false, statusCode: 0));
+        DonorProfileApiClient.notifyPauseStatus(donorId: donorId).catchError(
+          (_) => const DonorProfileApiResult(ok: false, statusCode: 0),
+        );
       }
 
       final places = await LocationService.searchPlace('$area, $city');
@@ -77,7 +81,9 @@ class DonorPreferencesService {
   }
 
   /// Read donor location and away preferences
-  Future<Map<String, dynamic>> getDonorLocationPreferences(String donorId) async {
+  Future<Map<String, dynamic>> getDonorLocationPreferences(
+    String donorId,
+  ) async {
     final prefs = await SharedPreferences.getInstance();
     final localCity = prefs.getString('donor_city_$donorId');
     final localArea = prefs.getString('donor_area_$donorId');

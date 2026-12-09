@@ -3,10 +3,11 @@
 // Clean iOS contextual prompt and helper banner with vector icon badge
 // ============================================================================
 
-import 'package:flutter/cupertino.dart';
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/material.dart';
 import '../theme/brand_colors.dart';
 import '../theme/brand_typography.dart';
+import 'rapido_motion.dart';
 
 class SpeechBubble extends StatelessWidget {
   final String text;
@@ -19,7 +20,7 @@ class SpeechBubble extends StatelessWidget {
     super.key,
     required this.text,
     this.emoji,
-    this.icon = CupertinoIcons.drop_fill,
+    this.icon = Iconsax.drop3,
     this.iconColor = BrandColors.primaryAction,
     this.badgeBgColor = BrandColors.primaryTint,
   });
@@ -27,7 +28,7 @@ class SpeechBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
       decoration: BoxDecoration(
         color: BrandColors.background,
         borderRadius: BorderRadius.circular(BrandColors.radiusCard),
@@ -37,23 +38,19 @@ class SpeechBubble extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: badgeBgColor,
-              shape: BoxShape.circle,
-              border: Border.all(color: BrandColors.primaryBorderTint, width: 1.0),
-            ),
-            child: Center(
-              child: Icon(icon, size: 19, color: iconColor),
-            ),
+          RapidoIconBadge(
+            icon: icon,
+            iconColor: iconColor,
+            bgColor: badgeBgColor,
+            borderColor: BrandColors.primaryBorderTint,
+            size: 38,
+            iconSize: 19,
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               text,
-              style: BrandTypography.body(color: BrandColors.textPrimary),
+              style: BrandTypography.body(color: BrandColors.brandInk),
             ),
           ),
         ],

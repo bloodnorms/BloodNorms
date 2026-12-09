@@ -36,11 +36,14 @@ class AdminBankStockService {
         final newUnits = (currentUnits + deltaUnits).clamp(0, 999);
 
         if (existing != null) {
-          await client.from('bank_stock').update({
-            'units': newUnits,
-            'updated_at': DateTime.now().toIso8601String(),
-            'source': 'admin_quick_adjust',
-          }).eq('id', existing['id']);
+          await client
+              .from('bank_stock')
+              .update({
+                'units': newUnits,
+                'updated_at': DateTime.now().toIso8601String(),
+                'source': 'admin_quick_adjust',
+              })
+              .eq('id', existing['id']);
         } else {
           await client.from('bank_stock').insert({
             'bank_id': bankId,
@@ -72,8 +75,14 @@ class AdminBankStockService {
   /// Get Stock Breakdown for All 8 Groups
   Future<Map<String, int>> getBankStockAllGroups(String bankId) async {
     final result = <String, int>{
-      'O+': 0, 'O-': 0, 'A+': 0, 'A-': 0,
-      'B+': 0, 'B-': 0, 'AB+': 0, 'AB-': 0,
+      'O+': 0,
+      'O-': 0,
+      'A+': 0,
+      'A-': 0,
+      'B+': 0,
+      'B-': 0,
+      'AB+': 0,
+      'AB-': 0,
     };
     final client = SupabaseService().client;
     final isInitialized = SupabaseService().isInitialized;
@@ -119,11 +128,14 @@ class AdminBankStockService {
             .maybeSingle();
 
         if (existing != null) {
-          await client.from('bank_stock').update({
-            'units': units,
-            'updated_at': DateTime.now().toIso8601String(),
-            'source': 'admin_direct_set',
-          }).eq('id', existing['id']);
+          await client
+              .from('bank_stock')
+              .update({
+                'units': units,
+                'updated_at': DateTime.now().toIso8601String(),
+                'source': 'admin_direct_set',
+              })
+              .eq('id', existing['id']);
         } else {
           await client.from('bank_stock').insert({
             'bank_id': bankId,

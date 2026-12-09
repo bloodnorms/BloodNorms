@@ -3,29 +3,27 @@
 // Clean, minimal hero card with quick Find Blood action pill
 // ============================================================================
 
-import 'package:flutter/cupertino.dart';
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
-import 'package:latlong2/latlong.dart';
-import '../../../shared/i18n/app_localizations.dart';
+import 'package:latlong2/latlong.dart' hide Path;
 import '../../../shared/services/location_service.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
 import '../../../shared/widgets/app_pill_button.dart';
-import '../../donor/services/donor_auth_service.dart';
+import '../../../shared/widgets/rapido_motion.dart';
 import 'active_request_conflict_dialog.dart';
 
-/// Rapido-style top live GPS map header with floating menu/language pills,
-/// "Your Location" pin, and detected address pill.
+/// Clean Rapido-style expandable live GPS map viewport with callout location pin
+/// anchored directly on [centerPoint] and an inline edit pen button.
 class HomeMapHeader extends StatelessWidget {
   final MapController mapController;
   final LatLng centerPoint;
   final bool hasLocation;
   final bool isDetecting;
-  final VoidCallback onRefreshLocation;
-  final VoidCallback onOpenMenu;
-  final VoidCallback onOpenLanguageModal;
+  final String addressLabel;
+  final VoidCallback onEditLocation;
 
   const HomeMapHeader({
     super.key,
@@ -33,199 +31,238 @@ class HomeMapHeader extends StatelessWidget {
     required this.centerPoint,
     required this.hasLocation,
     required this.isDetecting,
-    required this.onRefreshLocation,
-    required this.onOpenMenu,
-    required this.onOpenLanguageModal,
+    required this.addressLabel,
+    required this.onEditLocation,
   });
 
   @override
   Widget build(BuildContext context) {
-    final langCode =
-        AppLocalizations.of(context).locale.languageCode.toUpperCase();
+    final screenW = MediaQuery.sizeOf(context).width;
+    final markerW = (screenW - 28).clamp(240.0, 380.0);
 
-    return SizedBox(
-      height: 260,
-      width: double.infinity,
-      child: Stack(
+    return SizedBox.expand(
+      child: FlutterMap(
+        mapController: mapController,
+        options: MapOptions(
+          initialCenter: centerPoint,
+          initialZoom: hasLocation ? 14.5 : 4.5,
+        ),
         children: [
-          FlutterMap(
-            mapController: mapController,
-            options: MapOptions(
-              initialCenter: centerPoint,
-              initialZoom: hasLocation ? 14.5 : 4.5,
-            ),
-            children: [
-              TileLayer(
-                urlTemplate: LocationService.osmTileUrl,
-                userAgentPackageName: 'org.bloodnorms.emergency',
-              ),
-              MarkerLayer(
-                markers: [
-                  Marker(
-                    point: centerPoint,
-                    width: 150,
-                    height: 64,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: BrandColors.statusSuccess,
-                            borderRadius:
-                                BorderRadius.circular(BrandColors.radiusPill),
-                          ),
-                          child: Text(
-                            isDetecting ? 'Detecting...' : 'Your Location',
-                            style: const TextStyle(
-                              fontFamily: BrandTypography.fontFamily,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Container(
-                          width: 18,
-                          height: 18,
-                          decoration: BoxDecoration(
-                            color: BrandColors.iosBlue,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white, width: 3),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ],
+          TileLayer(
+            urlTemplate: LocationService.osmTileUrl,
+            userAgentPackageName: 'org.bloodnorms.emergency',
           ),
-          // Top floating Rapido-style controls (Menu left, Language + GPS right)
-          Positioned(
-            top: 0,
-            left: 14,
-            right: 14,
-            child: SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Row(
+          MarkerLayer(
+            markers: [
+              Marker(
+                point: centerPoint,
+                width: markerW,
+                height: 128,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    InkWell(
-                      borderRadius:
-                          BorderRadius.circular(BrandColors.radiusPill),
-                      onTap: onOpenMenu,
-                      child: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: BrandColors.background,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: BrandColors.borderSubtle,
-                            width: 1.0,
-                          ),
-                        ),
-                        child: const Center(
-                          child: Icon(
-                            CupertinoIcons.line_horizontal_3,
-                            size: 19,
-                            color: BrandColors.textPrimary,
+                    _MapLocationCalloutBubble(
+                      hasLocation: hasLocation,
+                      isDetecting: isDetecting,
+                      addressLabel: addressLabel,
+                      onEditLocation: onEditLocation,
+                    ),
+                    const SizedBox(height: 3),
+                    // Concentric green GPS dot aligned directly at Marker vertical center (64px)
+                    Container(
+                      width: 18,
+                      height: 18,
+                      decoration: BoxDecoration(
+                        color: hasLocation
+                            ? const Color(0xFF15803D)
+                            : BrandColors.primaryAction,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 2.5),
+                        boxShadow: BrandColors.shadowFloating,
+                      ),
+                      child: Center(
+                        child: Container(
+                          width: 6,
+                          height: 6,
+                          decoration: const BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
                           ),
                         ),
                       ),
                     ),
-                    const Spacer(),
-                    InkWell(
-                      borderRadius:
-                          BorderRadius.circular(BrandColors.radiusPill),
-                      onTap: onOpenLanguageModal,
-                      child: Container(
-                        height: 40,
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        decoration: BoxDecoration(
-                          color: BrandColors.background,
-                          borderRadius:
-                              BorderRadius.circular(BrandColors.radiusPill),
-                          border: Border.all(
-                            color: BrandColors.borderSubtle,
-                            width: 1.0,
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              CupertinoIcons.globe,
-                              size: 15,
-                              color: BrandColors.textSecondary,
-                            ),
-                            const SizedBox(width: 5),
-                            Text(
-                              langCode,
-                              style: const TextStyle(
-                                fontFamily: BrandTypography.fontFamily,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: BrandColors.textPrimary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    InkWell(
-                      borderRadius:
-                          BorderRadius.circular(BrandColors.radiusPill),
-                      onTap: isDetecting ? null : onRefreshLocation,
-                      child: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: BrandColors.background,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: BrandColors.borderSubtle,
-                            width: 1.0,
-                          ),
-                        ),
-                        child: Center(
-                          child: isDetecting
-                              ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: BrandColors.primaryAction,
-                                  ),
-                                )
-                              : const Icon(
-                                  CupertinoIcons.location_fill,
-                                  size: 18,
-                                  color: BrandColors.primaryAction,
-                                ),
-                        ),
-                      ),
-                    ),
+                    const SizedBox(height: 55),
                   ],
                 ),
               ),
-            ),
+            ],
           ),
-          // Bottom edge clean gradient-free spacer; location confirmation sits clearly above Find Blood button
         ],
       ),
     );
   }
 }
 
-/// Location confirmation banner + Single clean Find Blood button + 4 Rapido-style Explore cards.
+class _MapLocationCalloutBubble extends StatelessWidget {
+  final bool hasLocation;
+  final bool isDetecting;
+  final String addressLabel;
+  final VoidCallback onEditLocation;
+
+  const _MapLocationCalloutBubble({
+    required this.hasLocation,
+    required this.isDetecting,
+    required this.addressLabel,
+    required this.onEditLocation,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cleanLabel = isDetecting
+        ? 'Detecting your location...'
+        : addressLabel.trim();
+    final commaIdx = cleanLabel.indexOf(',');
+    final primaryText = commaIdx > 0
+        ? cleanLabel.substring(0, commaIdx + 1)
+        : cleanLabel;
+    final secondaryText = commaIdx > 0 ? cleanLabel.substring(commaIdx + 1) : '';
+
+    return Center(
+      child: RapidoTapBounce(
+        scaleDown: 0.98,
+        borderRadius: BorderRadius.circular(BrandColors.radiusPill),
+        onTap: onEditLocation,
+        child: CustomPaint(
+          painter: _RapidoCalloutBubblePainter(),
+          child: Container(
+            height: 52,
+            padding: const EdgeInsets.fromLTRB(12, 0, 8, 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 16,
+                  height: 16,
+                  decoration: BoxDecoration(
+                    color: hasLocation
+                        ? const Color(0xFF15803D)
+                        : BrandColors.primaryAction,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Center(
+                    child: Container(
+                      width: 6,
+                      height: 6,
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 9),
+                Flexible(
+                  child: Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: primaryText,
+                          style: const TextStyle(
+                            fontFamily: BrandTypography.fontFamily,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: BrandColors.brandInk,
+                          ),
+                        ),
+                        if (secondaryText.isNotEmpty)
+                          TextSpan(
+                            text: secondaryText,
+                            style: const TextStyle(
+                              fontFamily: BrandTypography.fontFamily,
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w500,
+                              color: BrandColors.textMuted,
+                            ),
+                          ),
+                      ],
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  width: 28,
+                  height: 28,
+                  decoration: const BoxDecoration(
+                    color: BrandColors.surfaceSoft,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Center(
+                    child: Icon(
+                      Icons.edit_rounded,
+                      size: 15,
+                      color: BrandColors.brandInk,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RapidoCalloutBubblePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    const tailH = 8.0;
+    const tailHalfW = 8.5;
+    final pillH = size.height - tailH;
+    final r = pillH / 2;
+    final cx = size.width / 2;
+    final w = size.width;
+
+    final path = Path()
+      ..moveTo(cx - tailHalfW, pillH)
+      ..lineTo(r, pillH)
+      ..arcTo(
+        Rect.fromLTWH(0, 0, pillH, pillH),
+        1.5707963267948966,
+        3.141592653589793,
+        false,
+      )
+      ..lineTo(w - r, 0)
+      ..arcTo(
+        Rect.fromLTWH(w - pillH, 0, pillH, pillH),
+        -1.5707963267948966,
+        3.141592653589793,
+        false,
+      )
+      ..lineTo(cx + tailHalfW, pillH)
+      ..quadraticBezierTo(cx + 2.5, pillH + 1.5, cx, size.height)
+      ..quadraticBezierTo(cx - 2.5, pillH + 1.5, cx - tailHalfW, pillH)
+      ..close();
+
+    canvas.drawShadow(path, const Color(0x28000000), 6.0, false);
+    canvas.drawPath(path, Paint()..color = BrandColors.background);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = BrandColors.borderSubtle
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.1,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// Clean separated location prompt + Rapido search & voice bar + primary Find Blood CTA
+/// + Featured 2x2 Rapido-style cards.
 class HeroCard extends StatelessWidget {
   final Map<String, dynamic>? activeRequest;
   final String addressLabel;
@@ -255,251 +292,35 @@ class HeroCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // 0. Clear Location Confirmation Prompt before Find Blood
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            color: hasLocation
-                ? BrandColors.statusSuccessTint.withValues(alpha: 0.55)
-                : BrandColors.surfaceSoft,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: hasLocation
-                  ? BrandColors.statusSuccess.withValues(alpha: 0.25)
-                  : BrandColors.borderSubtle,
-              width: 1.0,
-            ),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: BrandColors.background,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: BrandColors.borderSubtle),
-                ),
-                child: Center(
-                  child: isDetectingLocation
-                      ? const SizedBox(
-                          width: 15,
-                          height: 15,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: BrandColors.statusSuccess,
-                          ),
-                        )
-                      : Icon(
-                          CupertinoIcons.location_solid,
-                          size: 17,
-                          color: hasLocation
-                              ? BrandColors.statusSuccess
-                              : BrandColors.primaryAction,
-                        ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      isDetectingLocation
-                          ? 'Detecting your location...'
-                          : (hasLocation
-                              ? 'We detected your location. Find blood here?'
-                              : 'Location not detected yet'),
-                      style: BrandTypography.caption(
-                        color: BrandColors.textSecondary,
-                      ).copyWith(fontWeight: FontWeight.w600, fontSize: 11.5),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      addressLabel,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: BrandTypography.body(
-                        color: BrandColors.textPrimary,
-                      ).copyWith(fontWeight: FontWeight.w700, fontSize: 13.5),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              InkWell(
-                borderRadius: BorderRadius.circular(BrandColors.radiusPill),
-                onTap: onChangeLocation,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 7,
-                  ),
-                  decoration: BoxDecoration(
-                    color: BrandColors.background,
-                    borderRadius: BorderRadius.circular(BrandColors.radiusPill),
-                    border: Border.all(
-                      color: BrandColors.borderStrong,
-                      width: 1.0,
-                    ),
-                  ),
-                  child: const Text(
-                    'Change',
-                    style: TextStyle(
-                      fontFamily: BrandTypography.fontFamily,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: BrandColors.textPrimary,
-                    ),
-                  ),
-                ),
-              ),
-            ],
+        // 1. Centered Clean Status Prompt (Location pill stays floating cleanly on map above)
+        Center(
+          child: Text(
+            isDetectingLocation
+                ? 'Detecting your current location...'
+                : (hasLocation
+                      ? 'Location detected • Find blood here?'
+                      : 'Pin your location above to start search'),
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: BrandTypography.caption(
+              color: BrandColors.textSecondary,
+            ).copyWith(fontWeight: FontWeight.w600, fontSize: 12.5),
           ),
         ),
         const SizedBox(height: 12),
 
-        // 1. Single Clean "Find Blood" Primary Button -> opens Blood Group Selection
+        // 2. Single Clean Fully-Rounded Find Blood CTA Pill
         AppPillButton(
           label: 'Find Blood',
-          icon: CupertinoIcons.drop_fill,
+          icon: Iconsax.drop3,
           variant: AppPillButtonVariant.primary,
           isFullWidth: true,
-          height: 52,
+          height: 54,
+          borderRadius: BrandColors.radiusPill,
           onPressed: () => _onFindBlood(context),
         ),
-        const SizedBox(height: 20),
-
-        // 2. 4 Clean Rapido-style Service Cards
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'Explore',
-              style: BrandTypography.title(color: BrandColors.textPrimary)
-                  .copyWith(fontSize: 15.5, fontWeight: FontWeight.w700),
-            ),
-            GestureDetector(
-              onTap: () => context.push('/b'),
-              child: Row(
-                children: [
-                  Text(
-                    'View All',
-                    style: BrandTypography.caption(
-                      color: BrandColors.textSecondary,
-                    ).copyWith(fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(width: 2),
-                  const Icon(
-                    CupertinoIcons.chevron_right,
-                    size: 13,
-                    color: BrandColors.textSecondary,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            _QuickServiceTile(
-              icon: CupertinoIcons.drop_fill,
-              label: 'Find Blood',
-              iconColor: BrandColors.primaryAction,
-              bgColor: BrandColors.primaryTint,
-              onTap: () => _onFindBlood(context),
-            ),
-            const SizedBox(width: 10),
-            _QuickServiceTile(
-              icon: CupertinoIcons.building_2_fill,
-              label: 'Blood Banks',
-              iconColor: BrandColors.iosBlue,
-              bgColor: BrandColors.iosBlueTint,
-              onTap: () => context.push('/b'),
-            ),
-            const SizedBox(width: 10),
-            _QuickServiceTile(
-              icon: CupertinoIcons.calendar_today,
-              label: 'Camps',
-              iconColor: BrandColors.statusWarning,
-              bgColor: BrandColors.statusWarningTint,
-              onTap: () => context.push('/donor/camps'),
-            ),
-            const SizedBox(width: 10),
-            _QuickServiceTile(
-              icon: CupertinoIcons.heart_fill,
-              label: 'Donor',
-              iconColor: BrandColors.statusSuccess,
-              bgColor: BrandColors.statusSuccessTint,
-              onTap: () async {
-                final isAuthed = await DonorAuthService.isAuthenticated();
-                if (!context.mounted) return;
-                context.push(isAuthed ? '/donor' : '/donor/login');
-              },
-            ),
-          ],
-        ),
       ],
-    );
-  }
-}
-
-class _QuickServiceTile extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final Color iconColor;
-  final Color bgColor;
-  final VoidCallback onTap;
-
-  const _QuickServiceTile({
-    required this.icon,
-    required this.label,
-    required this.iconColor,
-    required this.bgColor,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: double.infinity,
-              height: 68,
-              decoration: BoxDecoration(
-                color: BrandColors.surfaceSoft,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
-              ),
-              child: Center(
-                child: Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: bgColor,
-                    borderRadius: BorderRadius.circular(13),
-                  ),
-                  child: Icon(icon, size: 22, color: iconColor),
-                ),
-              ),
-            ),
-            const SizedBox(height: 7),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: BrandTypography.caption(color: BrandColors.textPrimary)
-                  .copyWith(fontWeight: FontWeight.w600, fontSize: 12),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

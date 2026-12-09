@@ -3,6 +3,7 @@
 // Modern Minimal Telecom & Messaging Rate Cards View (INR Cost Ledger)
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -64,14 +65,12 @@ class _WhatsAppTelecomViewState extends State<WhatsAppTelecomView> {
               if (snapshot.connectionState == ConnectionState.waiting) {
                 return const Padding(
                   padding: EdgeInsets.symmetric(vertical: 20),
-                  child: Center(
-                    child: CupertinoActivityIndicator(),
-                  ),
+                  child: Center(child: CupertinoActivityIndicator()),
                 );
               }
               if (snapshot.hasError) {
                 return const AppEmptyState(
-                  icon: CupertinoIcons.exclamationmark_triangle_fill,
+                  icon: Iconsax.warning_2,
                   title: 'Unable to load rate cards',
                   description:
                       'Check your Supabase connection and admin permissions.',
@@ -80,7 +79,7 @@ class _WhatsAppTelecomViewState extends State<WhatsAppTelecomView> {
               final rows = snapshot.data ?? const [];
               if (rows.isEmpty) {
                 return const AppEmptyState(
-                  icon: CupertinoIcons.money_dollar_circle,
+                  icon: Iconsax.money_2,
                   title: 'No rate cards configured',
                   description:
                       'Insert entries into cost_rate_cards to track live INR telecom spend.',
@@ -103,14 +102,17 @@ class _WhatsAppTelecomViewState extends State<WhatsAppTelecomView> {
 
   Widget _buildRateRow(Map<String, dynamic> row) {
     final service = (row['service_name'] ?? 'service').toString();
-    final isVoice = service.toLowerCase().contains('voice') ||
+    final isVoice =
+        service.toLowerCase().contains('voice') ||
         service.toLowerCase().contains('twilio');
     final unitRate =
         (row['unit_cost_inr'] as num?)?.toDouble() ??
-            (row['rate_inr'] as num?)?.toDouble() ??
-            0.0;
-    final unitLabel = (row['unit_label'] ?? (isVoice ? 'min' : 'msg')).toString();
-    final description = (row['description'] ?? 'Configured network rate card').toString();
+        (row['rate_inr'] as num?)?.toDouble() ??
+        0.0;
+    final unitLabel = (row['unit_label'] ?? (isVoice ? 'min' : 'msg'))
+        .toString();
+    final description = (row['description'] ?? 'Configured network rate card')
+        .toString();
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -129,8 +131,8 @@ class _WhatsAppTelecomViewState extends State<WhatsAppTelecomView> {
             ),
             child: Icon(
               isVoice
-                  ? CupertinoIcons.phone_fill
-                  : CupertinoIcons.chat_bubble_2_fill,
+                  ? Iconsax.call5
+                  : Iconsax.message_25,
               size: 16,
               color: BrandColors.accent,
             ),

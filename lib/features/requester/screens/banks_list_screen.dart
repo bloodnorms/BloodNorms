@@ -3,6 +3,7 @@
 // Nearest Blood Banks list with Interactive Map — Thin Screen Composing Map & Cards
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -108,10 +109,13 @@ class _BanksListScreenState extends State<BanksListScreen> {
       if (pos != null && mounted) {
         _centerLat = pos.latitude;
         _centerLng = pos.longitude;
-        final label =
-            await LocationService.reverseGeocode(pos.latitude, pos.longitude);
-        _activePlaceLabel =
-            (label != null && label.isNotEmpty) ? label : 'Current GPS Location';
+        final label = await LocationService.reverseGeocode(
+          pos.latitude,
+          pos.longitude,
+        );
+        _activePlaceLabel = (label != null && label.isNotEmpty)
+            ? label
+            : 'Current GPS Location';
         globalRequestFlow.setLocation(
           lat: _centerLat,
           lng: _centerLng,
@@ -148,8 +152,10 @@ class _BanksListScreenState extends State<BanksListScreen> {
         setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-              content: Text(
-                  'Could not locate "$q". Try hospital + city or 6-digit pincode.')),
+            content: Text(
+              'Could not locate "$q". Try hospital + city or 6-digit pincode.',
+            ),
+          ),
         );
       }
     } catch (_) {
@@ -226,10 +232,7 @@ class _BanksListScreenState extends State<BanksListScreen> {
 
     return Scaffold(
       backgroundColor: BrandColors.surfaceSoft,
-      appBar: ScreenHeader(
-        title: loc.t('banks.title'),
-        showBackButton: true,
-      ),
+      appBar: ScreenHeader(title: loc.t('banks.title'), showBackButton: true),
       body: SafeArea(
         child: Column(
           children: [
@@ -237,10 +240,14 @@ class _BanksListScreenState extends State<BanksListScreen> {
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
               child: AppTextField(
                 controller: _searchController,
-                hintText: 'Search Hospital, City, or 6-digit Pincode (e.g. KIMS Vizag)',
-                prefixIcon: CupertinoIcons.search,
+                hintText:
+                    'Search Hospital, City, or 6-digit Pincode (e.g. KIMS Vizag)',
+                prefixIcon: Iconsax.search_normal_1,
                 suffix: IconButton(
-                  icon: const Icon(CupertinoIcons.location_fill, color: BrandColors.primaryAction),
+                  icon: const Icon(
+                    Iconsax.location,
+                    color: BrandColors.primaryAction,
+                  ),
                   onPressed: _resolveGpsThenLoad,
                 ),
                 onSubmitted: _searchPlace,
@@ -248,13 +255,21 @@ class _BanksListScreenState extends State<BanksListScreen> {
             ),
             Expanded(
               child: _isLoading
-                  ? const Center(child: CircularProgressIndicator(color: BrandColors.primaryAction))
+                  ? const Center(
+                      child: CircularProgressIndicator(
+                        color: BrandColors.primaryAction,
+                      ),
+                    )
                   : ListView(
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 12,
+                      ),
                       children: [
                         const SpeechBubble(
-                          icon: CupertinoIcons.building_2_fill,
-                          text: 'Check nearest blood banks first. If stock is available, call before you travel.',
+                          icon: Iconsax.building_4,
+                          text:
+                              'Check nearest blood banks first. If stock is available, call before you travel.',
                         ),
                         const SizedBox(height: 16),
                         BanksMapWidget(
@@ -271,18 +286,22 @@ class _BanksListScreenState extends State<BanksListScreen> {
                         const SizedBox(height: 20),
                         Text(
                           loc.t('banks.title'),
-                          style: BrandTypography.title2(color: BrandColors.textPrimary),
+                          style: BrandTypography.title2(
+                            color: BrandColors.textPrimary,
+                          ),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           _isCentroid
                               ? 'Search a hospital, city, or pincode above (or tap GPS) to locate nearby blood banks'
                               : _banks.isEmpty
-                                  ? 'No blood banks listed near $_activePlaceLabel'
-                                  : _banks.every((b) => !b.isPartnerVerified)
-                                      ? 'Nearest public blood banks near $_activePlaceLabel (${_banks.length}) via OpenStreetMap'
-                                      : 'Nearest blood banks near $_activePlaceLabel (${_banks.length})',
-                          style: BrandTypography.subhead(color: BrandColors.textSecondary),
+                              ? 'No blood banks listed near $_activePlaceLabel'
+                              : _banks.every((b) => !b.isPartnerVerified)
+                              ? 'Nearest public blood banks near $_activePlaceLabel (${_banks.length}) via OpenStreetMap'
+                              : 'Nearest blood banks near $_activePlaceLabel (${_banks.length})',
+                          style: BrandTypography.subhead(
+                            color: BrandColors.textSecondary,
+                          ),
                         ),
                         const SizedBox(height: 16),
                         if (_isCentroid)
@@ -290,12 +309,20 @@ class _BanksListScreenState extends State<BanksListScreen> {
                             padding: const EdgeInsets.all(20),
                             decoration: BoxDecoration(
                               color: BrandColors.background,
-                              borderRadius: BorderRadius.circular(BrandColors.radiusCard),
-                              border: Border.all(color: BrandColors.borderSubtle),
+                              borderRadius: BorderRadius.circular(
+                                BrandColors.radiusCard,
+                              ),
+                              border: Border.all(
+                                color: BrandColors.borderSubtle,
+                              ),
                             ),
                             child: Column(
                               children: [
-                                const Icon(CupertinoIcons.location, size: 36, color: BrandColors.primaryAction),
+                                const Icon(
+                                  Iconsax.location,
+                                  size: 36,
+                                  color: BrandColors.primaryAction,
+                                ),
                                 const SizedBox(height: 10),
                                 const Text(
                                   'Choose your hospital or city first',
@@ -320,7 +347,7 @@ class _BanksListScreenState extends State<BanksListScreen> {
                                 const SizedBox(height: 12),
                                 AppPillButton(
                                   label: 'Pick Hospital / Location',
-                                  icon: CupertinoIcons.placemark,
+                                  icon: Iconsax.location,
                                   variant: AppPillButtonVariant.secondary,
                                   onPressed: _openLocationPicker,
                                 ),
@@ -332,15 +359,20 @@ class _BanksListScreenState extends State<BanksListScreen> {
                             padding: const EdgeInsets.all(20),
                             decoration: BoxDecoration(
                               color: BrandColors.background,
-                              borderRadius:
-                                  BorderRadius.circular(BrandColors.radiusCard),
-                              border:
-                                  Border.all(color: BrandColors.borderSubtle),
+                              borderRadius: BorderRadius.circular(
+                                BrandColors.radiusCard,
+                              ),
+                              border: Border.all(
+                                color: BrandColors.borderSubtle,
+                              ),
                             ),
                             child: Column(
                               children: [
-                                const Icon(CupertinoIcons.wifi_slash,
-                                    size: 32, color: BrandColors.statusError),
+                                const Icon(
+                                  Iconsax.wifi_square,
+                                  size: 32,
+                                  color: BrandColors.statusError,
+                                ),
                                 const SizedBox(height: 10),
                                 Text(
                                   _loadError!,
@@ -354,7 +386,7 @@ class _BanksListScreenState extends State<BanksListScreen> {
                                 const SizedBox(height: 12),
                                 AppPillButton(
                                   label: 'Retry',
-                                  icon: CupertinoIcons.refresh,
+                                  icon: Iconsax.refresh,
                                   variant: AppPillButtonVariant.secondary,
                                   onPressed: () {
                                     setState(() => _isLoading = true);
@@ -369,12 +401,20 @@ class _BanksListScreenState extends State<BanksListScreen> {
                             padding: const EdgeInsets.all(20),
                             decoration: BoxDecoration(
                               color: BrandColors.background,
-                              borderRadius: BorderRadius.circular(BrandColors.radiusCard),
-                              border: Border.all(color: BrandColors.borderSubtle),
+                              borderRadius: BorderRadius.circular(
+                                BrandColors.radiusCard,
+                              ),
+                              border: Border.all(
+                                color: BrandColors.borderSubtle,
+                              ),
                             ),
                             child: Column(
                               children: const [
-                                Icon(CupertinoIcons.plus_circle, size: 36, color: BrandColors.textSecondary),
+                                Icon(
+                                  Iconsax.add_circle,
+                                  size: 36,
+                                  color: BrandColors.textSecondary,
+                                ),
                                 SizedBox(height: 10),
                                 Text(
                                   'No blood banks found immediately near this pin',
@@ -413,7 +453,11 @@ class _BanksListScreenState extends State<BanksListScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Icon(CupertinoIcons.info_circle_fill, size: 16, color: BrandColors.textSecondary),
+                            const Icon(
+                              Iconsax.info_circle,
+                              size: 16,
+                              color: BrandColors.textSecondary,
+                            ),
                             const SizedBox(width: 6),
                             Flexible(
                               child: Text(
@@ -437,16 +481,20 @@ class _BanksListScreenState extends State<BanksListScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
               decoration: const BoxDecoration(
                 color: BrandColors.background,
-                border: Border(top: BorderSide(color: BrandColors.borderSubtle, width: 1.0)),
+                border: Border(
+                  top: BorderSide(color: BrandColors.borderSubtle, width: 1.0),
+                ),
               ),
               child: SafeArea(
                 top: false,
                 child: AppPillButton(
                   label: 'Search Verified Donors',
+                  icon: Iconsax.flash_15,
                   variant: AppPillButtonVariant.primary,
                   isFullWidth: true,
                   onPressed: () {
-                    if (_selectedBankIndex != null && _selectedBankIndex! < _banks.length) {
+                    if (_selectedBankIndex != null &&
+                        _selectedBankIndex! < _banks.length) {
                       final bank = _banks[_selectedBankIndex!];
                       if (globalRequestFlow.state.hospitalName.isEmpty) {
                         globalRequestFlow.setHospitalDetails(

@@ -3,6 +3,7 @@
 // Agreed donors list matching reference with counter pill & waiting dots
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/services/supabase_service.dart';
@@ -38,8 +39,9 @@ class LiveTrackingDonorsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final agreedDonors = donors.where((d) => d.isAccepted).toList();
-    final waitingDonors =
-        donors.where((d) => !d.isAccepted && !d.isDeclined).toList();
+    final waitingDonors = donors
+        .where((d) => !d.isAccepted && !d.isDeclined)
+        .toList();
     final totalMatched = agreedDonors.length + waitingDonors.length;
 
     return Column(
@@ -60,10 +62,15 @@ class LiveTrackingDonorsSection extends StatelessWidget {
               children: [
                 if (totalMatched > 0) ...[
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: BrandColors.primaryTint,
-                      borderRadius: BorderRadius.circular(BrandColors.radiusPill),
+                      borderRadius: BorderRadius.circular(
+                        BrandColors.radiusPill,
+                      ),
                     ),
                     child: Text(
                       '$totalMatched nearby',
@@ -78,7 +85,10 @@ class LiveTrackingDonorsSection extends StatelessWidget {
                   const SizedBox(width: 6),
                 ],
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: BrandColors.surfaceSoft,
                     borderRadius: BorderRadius.circular(BrandColors.radiusPill),
@@ -107,15 +117,24 @@ class LiveTrackingDonorsSection extends StatelessWidget {
         if (isLoading)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 24),
-            child: Center(child: CircularProgressIndicator(color: BrandColors.primaryAction)),
+            child: Center(
+              child: CircularProgressIndicator(
+                color: BrandColors.primaryAction,
+              ),
+            ),
           )
         else ...[
           if (agreedDonors.isNotEmpty) ...[
-            ...agreedDonors.map((d) => LiveTrackingDonorCard(donor: d, onCallDonor: () => onCallDonor(d))),
+            ...agreedDonors.map(
+              (d) => LiveTrackingDonorCard(
+                donor: d,
+                onCallDonor: () => onCallDonor(d),
+              ),
+            ),
             const SizedBox(height: 4),
             AppPillButton(
               label: 'Verify 6-Digit Donor Pass Code',
-              icon: CupertinoIcons.checkmark_shield_fill,
+              icon: Iconsax.shield_tick5,
               variant: AppPillButtonVariant.tonal,
               isFullWidth: true,
               height: 44,
@@ -130,7 +149,11 @@ class LiveTrackingDonorsSection extends StatelessWidget {
             if (agreedDonors.isNotEmpty) const SizedBox(height: 6),
             Row(
               children: [
-                const Icon(CupertinoIcons.dot_radiowaves_left_right, size: 16, color: BrandColors.primaryAction),
+                const Icon(
+                  Iconsax.radar_2,
+                  size: 16,
+                  color: BrandColors.primaryAction,
+                ),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
@@ -146,7 +169,12 @@ class LiveTrackingDonorsSection extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 10),
-            ...waitingDonors.map((d) => LiveTrackingDonorCard(donor: d, onCallDonor: () => onCallDonor(d))),
+            ...waitingDonors.map(
+              (d) => LiveTrackingDonorCard(
+                donor: d,
+                onCallDonor: () => onCallDonor(d),
+              ),
+            ),
           ],
           if (totalMatched == 0)
             LiveTrackingEmptyCard(
@@ -159,7 +187,11 @@ class LiveTrackingDonorsSection extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(CupertinoIcons.checkmark_circle_fill, size: 16, color: Color(0xFF10B981)),
+                const Icon(
+                  Iconsax.tick_circle,
+                  size: 16,
+                  color: Color(0xFF10B981),
+                ),
                 const SizedBox(width: 6),
                 Text(
                   '${agreedDonors.length} Donors Confirmed · Search Complete',
@@ -176,11 +208,32 @@ class LiveTrackingDonorsSection extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Container(width: 6, height: 6, decoration: const BoxDecoration(color: Color(0xFFE57373), shape: BoxShape.circle)),
+                Container(
+                  width: 6,
+                  height: 6,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFE57373),
+                    shape: BoxShape.circle,
+                  ),
+                ),
                 const SizedBox(width: 4),
-                Container(width: 6, height: 6, decoration: const BoxDecoration(color: Color(0xFFE57373), shape: BoxShape.circle)),
+                Container(
+                  width: 6,
+                  height: 6,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFE57373),
+                    shape: BoxShape.circle,
+                  ),
+                ),
                 const SizedBox(width: 4),
-                Container(width: 6, height: 6, decoration: const BoxDecoration(color: Color(0xFFE57373), shape: BoxShape.circle)),
+                Container(
+                  width: 6,
+                  height: 6,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFE57373),
+                    shape: BoxShape.circle,
+                  ),
+                ),
                 const SizedBox(width: 8),
                 const Text(
                   'Waiting for more, please be patient',

@@ -3,6 +3,7 @@
 // Modern Minimal Quick Actions Bottom Sheet Modal
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -17,7 +18,9 @@ void showQuickActionsSheet({
     context: context,
     backgroundColor: BrandColors.background,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(BrandColors.radiusDialog)),
+      borderRadius: BorderRadius.vertical(
+        top: Radius.circular(BrandColors.radiusDialog),
+      ),
     ),
     builder: (ctx) => SafeArea(
       child: Padding(
@@ -35,7 +38,11 @@ void showQuickActionsSheet({
               ),
             ),
             const ListTile(
-              leading: Icon(CupertinoIcons.bolt_fill, color: BrandColors.accent, size: 22),
+              leading: Icon(
+                Iconsax.flash_1,
+                color: BrandColors.accent,
+                size: 22,
+              ),
               title: Text(
                 'Quick actions',
                 style: TextStyle(
@@ -56,7 +63,7 @@ void showQuickActionsSheet({
             ),
             const Divider(color: BrandColors.borderSubtle),
             _buildActionTile(
-              icon: CupertinoIcons.bell_fill,
+              icon: Iconsax.notification5,
               iconColor: BrandColors.accent,
               title: 'Dispatch regional broadcast',
               onTap: () {
@@ -65,7 +72,7 @@ void showQuickActionsSheet({
               },
             ),
             _buildActionTile(
-              icon: CupertinoIcons.calendar_today,
+              icon: Iconsax.calendar_1,
               iconColor: BrandColors.statusSuccess,
               title: 'Schedule new blood donation drive',
               onTap: () {
@@ -74,7 +81,7 @@ void showQuickActionsSheet({
               },
             ),
             _buildActionTile(
-              icon: CupertinoIcons.checkmark_shield_fill,
+              icon: Iconsax.shield_tick5,
               iconColor: BrandColors.accent,
               title: 'Open four-eyes approvals queue',
               onTap: () {
@@ -83,7 +90,7 @@ void showQuickActionsSheet({
               },
             ),
             _buildActionTile(
-              icon: CupertinoIcons.power,
+              icon: Iconsax.logout,
               iconColor: BrandColors.statusError,
               title: 'Toggle platform emergency killswitch',
               onTap: () {
@@ -122,7 +129,11 @@ Widget _buildActionTile({
         color: BrandColors.textPrimary,
       ),
     ),
-    trailing: const Icon(CupertinoIcons.chevron_forward, size: 16, color: BrandColors.textMuted),
+    trailing: const Icon(
+      Iconsax.arrow_right_3,
+      size: 16,
+      color: BrandColors.textMuted,
+    ),
     onTap: onTap,
   );
 }

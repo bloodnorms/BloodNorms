@@ -3,6 +3,7 @@
 // Search bar and quick landmark chips for the location picker
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/theme/brand_colors.dart';
@@ -30,7 +31,9 @@ class LocationSearchHeader extends StatelessWidget {
     return Container(
       decoration: const BoxDecoration(
         color: BrandColors.background,
-        border: Border(bottom: BorderSide(color: BrandColors.borderSubtle, width: 1.0)),
+        border: Border(
+          bottom: BorderSide(color: BrandColors.borderSubtle, width: 1.0),
+        ),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Column(
@@ -38,9 +41,12 @@ class LocationSearchHeader extends StatelessWidget {
           AppTextField(
             controller: searchController,
             hintText: hintText,
-            prefixIcon: CupertinoIcons.search,
+            prefixIcon: Iconsax.search_normal_1,
             suffix: IconButton(
-              icon: const Icon(CupertinoIcons.arrow_right, color: BrandColors.primaryAction),
+              icon: const Icon(
+                Iconsax.arrow_right_3,
+                color: BrandColors.primaryAction,
+              ),
               onPressed: () => onSearchSubmitted(searchController.text),
             ),
             onSubmitted: (val) => onSearchSubmitted(val),
@@ -55,27 +61,28 @@ class LocationSearchHeader extends StatelessWidget {
                   child: GestureDetector(
                     onTap: () => onSelectQuickLocation(q),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
                       decoration: BoxDecoration(
                         color: BrandColors.surfaceSoft,
-                        borderRadius: BorderRadius.circular(BrandColors.radiusPill),
-                        border: Border.all(color: BrandColors.borderSubtle, width: 1.0),
+                        borderRadius: BorderRadius.circular(
+                          BrandColors.radiusPill,
+                        ),
+                        border: Border.all(
+                          color: BrandColors.borderSubtle,
+                          width: 1.0,
+                        ),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(CupertinoIcons.location_fill, size: 14, color: BrandColors.statusError),
-                          const SizedBox(width: 6),
-                          Text(
-                            q['name'],
-                            style: const TextStyle(
-                              fontFamily: BrandTypography.fontFamily,
-                              color: BrandColors.textPrimary,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
+                      child: Text(
+                        q['name'],
+                        style: const TextStyle(
+                          fontFamily: BrandTypography.fontFamily,
+                          color: BrandColors.brandInk,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 12,
+                        ),
                       ),
                     ),
                   ),
@@ -88,4 +95,3 @@ class LocationSearchHeader extends StatelessWidget {
     );
   }
 }
-

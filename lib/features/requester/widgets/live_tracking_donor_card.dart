@@ -3,6 +3,7 @@
 // Donor Card matching reference: Avatar with check badge, Call, & WhatsApp
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -25,12 +26,16 @@ class LiveTrackingDonorCard extends StatelessWidget {
     final rawPhone = donor.phone?.replaceAll(RegExp(r'[\s+-]'), '') ?? '';
     if (rawPhone.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Donor phone will be shared once confirmed.')),
+        const SnackBar(
+          content: Text('Donor phone will be shared once confirmed.'),
+        ),
       );
       return;
     }
     final toPhone = rawPhone.length == 10 ? '91$rawPhone' : rawPhone;
-    final msg = Uri.encodeComponent('Namaste ${donor.firstName}! BloodNorms emergency request for blood donation.');
+    final msg = Uri.encodeComponent(
+      'Namaste ${donor.firstName}! BloodNorms emergency request for blood donation.',
+    );
     final uri = Uri.parse('https://wa.me/$toPhone?text=$msg');
     try {
       if (await canLaunchUrl(uri)) {
@@ -85,7 +90,9 @@ class LiveTrackingDonorCard extends StatelessWidget {
         color: isAccepted ? BrandColors.background : BrandColors.surfaceSoft,
         borderRadius: BorderRadius.circular(BrandColors.radiusCard),
         border: Border.all(
-          color: isAccepted ? BrandColors.statusSuccess : BrandColors.borderSubtle,
+          color: isAccepted
+              ? BrandColors.statusSuccess
+              : BrandColors.borderSubtle,
           width: isAccepted ? 1.5 : 1.0,
         ),
       ),
@@ -124,7 +131,7 @@ class LiveTrackingDonorCard extends StatelessWidget {
                               ),
                             )
                           : const Icon(
-                              CupertinoIcons.person_fill,
+                              Iconsax.user5,
                               size: 22,
                               color: BrandColors.textMuted,
                             ),
@@ -145,7 +152,9 @@ class LiveTrackingDonorCard extends StatelessWidget {
                       ),
                       child: Center(
                         child: Icon(
-                          isAccepted ? CupertinoIcons.checkmark : CupertinoIcons.clock,
+                          isAccepted
+                              ? Iconsax.tick_circle
+                              : Iconsax.clock,
                           size: 10,
                           color: Colors.white,
                         ),
@@ -180,12 +189,17 @@ class LiveTrackingDonorCard extends StatelessWidget {
                               ),
                               const SizedBox(width: 8),
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 2,
+                                ),
                                 decoration: BoxDecoration(
                                   color: isAccepted
                                       ? BrandColors.primaryTint
                                       : BrandColors.surfaceMuted,
-                                  borderRadius: BorderRadius.circular(BrandColors.radiusPill),
+                                  borderRadius: BorderRadius.circular(
+                                    BrandColors.radiusPill,
+                                  ),
                                 ),
                                 child: Text(
                                   donor.bloodGroup,
@@ -204,12 +218,17 @@ class LiveTrackingDonorCard extends StatelessWidget {
                         ),
                         const SizedBox(width: 8),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
                           decoration: BoxDecoration(
                             color: isAccepted
                                 ? BrandColors.statusSuccessTint
                                 : BrandColors.surfaceMuted,
-                            borderRadius: BorderRadius.circular(BrandColors.radiusPill),
+                            borderRadius: BorderRadius.circular(
+                              BrandColors.radiusPill,
+                            ),
                           ),
                           child: Text(
                             isAccepted ? 'Confirmed' : 'Awaiting',
@@ -228,8 +247,9 @@ class LiveTrackingDonorCard extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(
                       subtitleText,
-                      style: BrandTypography.caption(color: BrandColors.textSecondary)
-                          .copyWith(fontSize: 13),
+                      style: BrandTypography.caption(
+                        color: BrandColors.textSecondary,
+                      ).copyWith(fontSize: 13),
                     ),
                   ],
                 ),
@@ -249,10 +269,16 @@ class LiveTrackingDonorCard extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: BrandColors.background,
                       border: Border.all(color: BrandColors.borderSubtle),
-                      borderRadius: BorderRadius.circular(BrandColors.radiusSmall),
+                      borderRadius: BorderRadius.circular(
+                        BrandColors.radiusSmall,
+                      ),
                     ),
                     child: const Center(
-                      child: Icon(CupertinoIcons.share, size: 18, color: BrandColors.textPrimary),
+                      child: Icon(
+                        Iconsax.share,
+                        size: 18,
+                        color: BrandColors.textPrimary,
+                      ),
                     ),
                   ),
                 ),
@@ -266,10 +292,16 @@ class LiveTrackingDonorCard extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       side: const BorderSide(color: BrandColors.borderSubtle),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(BrandColors.radiusPill),
+                        borderRadius: BorderRadius.circular(
+                          BrandColors.radiusPill,
+                        ),
                       ),
                     ),
-                    icon: const Icon(CupertinoIcons.phone, size: 16, color: BrandColors.textPrimary),
+                    icon: const Icon(
+                      Iconsax.call,
+                      size: 16,
+                      color: BrandColors.textPrimary,
+                    ),
                     label: const Text(
                       'Call',
                       style: TextStyle(
@@ -292,10 +324,16 @@ class LiveTrackingDonorCard extends StatelessWidget {
                       elevation: 0,
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(BrandColors.radiusPill),
+                        borderRadius: BorderRadius.circular(
+                          BrandColors.radiusPill,
+                        ),
                       ),
                     ),
-                    icon: const Icon(CupertinoIcons.chat_bubble_fill, size: 15, color: Colors.white),
+                    icon: const Icon(
+                      Iconsax.message5,
+                      size: 15,
+                      color: Colors.white,
+                    ),
                     label: const Text(
                       'WhatsApp',
                       style: TextStyle(

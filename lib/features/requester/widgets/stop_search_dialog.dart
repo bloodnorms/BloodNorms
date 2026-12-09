@@ -3,11 +3,13 @@
 // Confirmation dialog to cancel an active emergency blood request
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/services/supabase_service.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
 import '../../../shared/widgets/app_pill_button.dart';
+import '../../../shared/widgets/rapido_motion.dart';
 import '../providers/request_flow_provider.dart';
 
 void showStopEmergencySearchDialog({
@@ -16,31 +18,47 @@ void showStopEmergencySearchDialog({
   required VoidCallback onSearchStopped,
 }) {
   bool isClosing = false;
-  showDialog(
+  showIosBottomSheet(
     context: context,
     builder: (ctx) => StatefulBuilder(
-      builder: (ctx, setDialogState) => AlertDialog(
-        backgroundColor: BrandColors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(BrandColors.radiusDialog),
-          side: const BorderSide(color: BrandColors.borderSubtle, width: 1.0),
-        ),
-        title: Text(
-          'Stop Search?',
-          style: BrandTypography.title2(color: BrandColors.statusError),
-        ),
-        content: Text(
-          'This will cancel the active request in BloodNorms and notify contacted donors that blood is no longer needed.',
-          style: BrandTypography.body(color: BrandColors.textSecondary),
-        ),
-        actions: [
+      builder: (ctx, setDialogState) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const RapidoIconBadge(
+                icon: Iconsax.close_circle5,
+                iconColor: BrandColors.statusError,
+                bgColor: BrandColors.statusErrorTint,
+                size: 42,
+                iconSize: 21,
+                radius: 12,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Stop Search?',
+                  style: BrandTypography.title2(
+                    color: BrandColors.statusError,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Text(
+            'This will cancel the active request in BloodNorms and notify contacted donors that blood is no longer needed.',
+            style: BrandTypography.body(color: BrandColors.textSecondary),
+          ),
+          const SizedBox(height: 22),
           Row(
             children: [
               Expanded(
                 child: AppPillButton(
                   text: 'Keep Searching',
                   variant: AppPillButtonVariant.secondary,
-                  height: 44,
+                  height: 48,
                   onPressed: isClosing ? null : () => Navigator.pop(ctx),
                 ),
               ),
@@ -50,7 +68,7 @@ void showStopEmergencySearchDialog({
                   text: 'Stop',
                   isLoading: isClosing,
                   variant: AppPillButtonVariant.destructive,
-                  height: 44,
+                  height: 48,
                   onPressed: isClosing
                       ? null
                       : () async {
@@ -67,7 +85,9 @@ void showStopEmergencySearchDialog({
                             if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(
-                                  content: Text('Failed to cancel request. Check your connection and try again.'),
+                                  content: Text(
+                                    'Failed to cancel request. Check your connection and try again.',
+                                  ),
                                   backgroundColor: BrandColors.statusError,
                                 ),
                               );
@@ -80,7 +100,9 @@ void showStopEmergencySearchDialog({
                           if (context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
-                                content: Text('Active blood request cancelled.'),
+                                content: Text(
+                                  'Active blood request cancelled.',
+                                ),
                                 backgroundColor: BrandColors.primaryAction,
                               ),
                             );

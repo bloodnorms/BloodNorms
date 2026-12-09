@@ -61,7 +61,8 @@ class AdminWhatsAppTemplateService {
   }
 
   Future<bool> saveWhatsAppTemplates(
-      List<Map<String, dynamic>> templates) async {
+    List<Map<String, dynamic>> templates,
+  ) async {
     final client = SupabaseService().client;
     final isInitialized = SupabaseService().isInitialized;
 
@@ -70,8 +71,7 @@ class AdminWhatsAppTemplateService {
         await client.from('app_settings').upsert({
           'key': 'whatsapp_templates',
           'value': {'templates': templates},
-          'description':
-              'WhatsApp Cloud API pre-approved message templates',
+          'description': 'WhatsApp Cloud API pre-approved message templates',
           'updated_at': DateTime.now().toIso8601String(),
         });
         await client.from('audit_logs').insert({

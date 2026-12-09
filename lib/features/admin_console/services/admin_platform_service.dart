@@ -23,11 +23,7 @@ class AdminPlatformService {
         final dRes = await client.from('donors').count(CountOption.exact);
         final bRes = await client.from('blood_banks').count(CountOption.exact);
         final cRes = await client.from('bank_camps').count(CountOption.exact);
-        return {
-          'donors': dRes,
-          'banks': bRes,
-          'camps': cRes,
-        };
+        return {'donors': dRes, 'banks': bRes, 'camps': cRes};
       } catch (e) {
         debugPrint('getPlatformStats error: $e');
       }
@@ -97,7 +93,9 @@ class AdminPlatformService {
 
         final reqs = await client
             .from('requests')
-            .select('id, hospital_name, blood_group, units_needed, status, created_at')
+            .select(
+              'id, hospital_name, blood_group, units_needed, status, created_at',
+            )
             .order('created_at', ascending: false)
             .limit(5);
 

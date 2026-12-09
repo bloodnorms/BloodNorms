@@ -3,6 +3,7 @@
 // Interactive card widget displaying camp details, progress meter, and RSVP CTA
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -37,7 +38,8 @@ class DonorCampCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final month = DateFormat('MMM').format(camp.startsAt).toUpperCase();
     final day = DateFormat('dd').format(camp.startsAt);
-    final time = '${DateFormat('hh:mm a').format(camp.startsAt)} – ${DateFormat('hh:mm a').format(camp.endsAt)}';
+    final time =
+        '${DateFormat('hh:mm a').format(camp.startsAt)} – ${DateFormat('hh:mm a').format(camp.endsAt)}';
     final count = baseRegistered;
     final inTravelZone = distanceKm <= donorTravelRadius;
 
@@ -47,9 +49,12 @@ class DonorCampCard extends StatelessWidget {
         color: BrandColors.background,
         borderRadius: BorderRadius.circular(BrandColors.radiusCard),
         border: Border.all(
-          color: isJoined ? BrandColors.statusSuccess.withValues(alpha: 0.4) : BrandColors.borderSubtle,
+          color: isJoined
+              ? BrandColors.statusSuccess.withValues(alpha: 0.4)
+              : BrandColors.borderSubtle,
           width: 1.0,
         ),
+        boxShadow: BrandColors.shadowSubtle,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -58,11 +63,7 @@ class DonorCampCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Date Box
-              CampDateBox(
-                month: month,
-                day: day,
-                isJoined: isJoined,
-              ),
+              CampDateBox(month: month, day: day, isJoined: isJoined),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -70,17 +71,25 @@ class DonorCampCard extends StatelessWidget {
                   children: [
                     Text(
                       camp.title,
-                      style: BrandTypography.title2(color: BrandColors.textPrimary),
+                      style: BrandTypography.title2(
+                        color: BrandColors.textPrimary,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     Row(
                       children: [
-                        const Icon(CupertinoIcons.location, size: 14, color: BrandColors.statusError),
+                        const Icon(
+                          Iconsax.location,
+                          size: 14,
+                          color: BrandColors.statusError,
+                        ),
                         const SizedBox(width: 4),
                         Expanded(
                           child: Text(
                             '${camp.venue}, ${camp.area} (${camp.city})',
-                            style: BrandTypography.caption(color: BrandColors.textSecondary),
+                            style: BrandTypography.caption(
+                              color: BrandColors.textSecondary,
+                            ),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -89,11 +98,17 @@ class DonorCampCard extends StatelessWidget {
                     const SizedBox(height: 3),
                     Row(
                       children: [
-                        const Icon(CupertinoIcons.clock, size: 14, color: BrandColors.textSecondary),
+                        const Icon(
+                          Iconsax.clock,
+                          size: 14,
+                          color: BrandColors.textSecondary,
+                        ),
                         const SizedBox(width: 4),
                         Text(
                           time,
-                          style: BrandTypography.caption(color: BrandColors.textSecondary),
+                          style: BrandTypography.caption(
+                            color: BrandColors.textSecondary,
+                          ),
                         ),
                       ],
                     ),
@@ -127,7 +142,9 @@ class DonorCampCard extends StatelessWidget {
               ),
               Text(
                 'Cap: ${camp.capacity}',
-                style: BrandTypography.caption(color: BrandColors.textSecondary),
+                style: BrandTypography.caption(
+                  color: BrandColors.textSecondary,
+                ),
               ),
             ],
           ),
@@ -138,7 +155,9 @@ class DonorCampCard extends StatelessWidget {
               value: (count / camp.capacity).clamp(0.0, 1.0),
               backgroundColor: BrandColors.surfaceMuted,
               valueColor: AlwaysStoppedAnimation<Color>(
-                isJoined ? BrandColors.statusSuccess : BrandColors.primaryAction,
+                isJoined
+                    ? BrandColors.statusSuccess
+                    : BrandColors.primaryAction,
               ),
               minHeight: 6,
             ),
@@ -148,8 +167,12 @@ class DonorCampCard extends StatelessWidget {
           // Action Button
           AppPillButton(
             label: isJoined ? 'Registered ✓' : 'Join Camp',
-            icon: isJoined ? CupertinoIcons.checkmark_circle : CupertinoIcons.add_circled,
-            variant: isJoined ? AppPillButtonVariant.tonal : AppPillButtonVariant.primary,
+            icon: isJoined
+                ? Iconsax.tick_circle
+                : Iconsax.add_circle,
+            variant: isJoined
+                ? AppPillButtonVariant.tonal
+                : AppPillButtonVariant.primary,
             isFullWidth: true,
             onPressed: onToggleJoin,
           ),

@@ -3,6 +3,7 @@
 // iOS-style in-app notifications announcement bottom sheet
 // ============================================================================
 
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../models/notification_model.dart';
@@ -74,7 +75,7 @@ void showNotificationsSheet(
                               ),
                             ),
                             child: const Icon(
-                              CupertinoIcons.bell_fill,
+                              Iconsax.notification5,
                               color: BrandColors.primaryAction,
                               size: 20,
                             ),
@@ -130,7 +131,7 @@ void showNotificationsSheet(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 const Icon(
-                                  CupertinoIcons.bell_slash,
+                                  Iconsax.notification_bing,
                                   size: 44,
                                   color: BrandColors.textMuted,
                                 ),

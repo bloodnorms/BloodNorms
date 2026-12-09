@@ -3,7 +3,7 @@
 // Patient details form screen — Thin Screen Composing Form & Validation
 // ============================================================================
 
-import 'package:flutter/cupertino.dart';
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../shared/constants/app_constants.dart';
@@ -11,6 +11,7 @@ import '../../../shared/services/supabase_service.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
 import '../../../shared/widgets/app_pill_button.dart';
+import '../../../shared/widgets/rapido_motion.dart';
 import '../../../shared/widgets/screen_header.dart';
 import '../../../shared/widgets/speech_bubble.dart';
 import '../../donor/services/donor_auth_service.dart';
@@ -39,13 +40,14 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
     _hospitalController.text = state.hospitalName.isNotEmpty
         ? state.hospitalName
         : (state.placeLabel.isNotEmpty && !state.placeLabel.startsWith('Select')
-            ? state.placeLabel.split(',').first.trim()
-            : '');
+              ? state.placeLabel.split(',').first.trim()
+              : '');
     _patientController.text = state.patientFirstName;
     _phoneController.text = state.requesterPhone;
     _noteController.text = state.note;
     _allowCompatible = state.allowCompatible;
-    final isCentroid = (state.lat - AppConstants.defaultLat).abs() < 0.001 &&
+    final isCentroid =
+        (state.lat - AppConstants.defaultLat).abs() < 0.001 &&
         (state.lng - AppConstants.defaultLng).abs() < 0.001;
     if (!isCentroid) {
       _loadNearbyBankNames(state.lat, state.lng);
@@ -109,7 +111,8 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
       return;
     }
 
-    final derivedArea = globalRequestFlow.state.placeLabel.isNotEmpty &&
+    final derivedArea =
+        globalRequestFlow.state.placeLabel.isNotEmpty &&
             !globalRequestFlow.state.placeLabel.startsWith('Select')
         ? globalRequestFlow.state.placeLabel
         : hosp;
@@ -133,31 +136,55 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
       body: SafeArea(
         child: Column(
           children: [
+            const RapidoStepTracker(
+              currentStep: 4,
+              totalSteps: 5,
+              label: 'Patient & hospital details',
+            ),
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 16,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const SpeechBubble(
-                      icon: CupertinoIcons.lock_shield_fill,
-                      text: 'Your contact details stay safe. They are only revealed to donors who accept your request.',
+                    const RapidoEntrance(
+                      index: 0,
+                      child: SpeechBubble(
+                        icon: Iconsax.security_safe5,
+                        text:
+                            'Your contact details stay safe. They are only revealed to donors who accept your request.',
+                      ),
                     ),
                     const SizedBox(height: 20),
-                    Text(
-                      'Patient & Hospital',
-                      style: BrandTypography.title2(color: BrandColors.textPrimary),
-                    ),
-                    const SizedBox(height: 16),
-                    RequestDetailsForm(
-                      hospitalController: _hospitalController,
-                      patientController: _patientController,
-                      phoneController: _phoneController,
-                      noteController: _noteController,
-                      allowCompatible: _allowCompatible,
-                      nearbyHospitals: _nearbyHospitalChips,
-                      onToggleCompatible: (val) => setState(() => _allowCompatible = val),
-                      onSelectHospitalChip: (hosp) => setState(() => _hospitalController.text = hosp),
+                    RapidoEntrance(
+                      index: 1,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Patient & Hospital',
+                            style: BrandTypography.title2(
+                              color: BrandColors.brandInk,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          RequestDetailsForm(
+                            hospitalController: _hospitalController,
+                            patientController: _patientController,
+                            phoneController: _phoneController,
+                            noteController: _noteController,
+                            allowCompatible: _allowCompatible,
+                            nearbyHospitals: _nearbyHospitalChips,
+                            onToggleCompatible: (val) =>
+                                setState(() => _allowCompatible = val),
+                            onSelectHospitalChip: (hosp) =>
+                                setState(() => _hospitalController.text = hosp),
+                          ),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 24),
                   ],
@@ -168,7 +195,9 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
               decoration: const BoxDecoration(
                 color: BrandColors.background,
-                border: Border(top: BorderSide(color: BrandColors.borderSubtle, width: 1.0)),
+                border: Border(
+                  top: BorderSide(color: BrandColors.borderSubtle, width: 1.0),
+                ),
               ),
               child: SafeArea(
                 top: false,

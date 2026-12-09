@@ -30,8 +30,14 @@ class AdminConsoleController extends ChangeNotifier
   Map<String, dynamic> _dailySpend = {};
 
   final Map<String, int> _stockMatrix = {
-    'A+': 0, 'A-': 0, 'B+': 0, 'B-': 0,
-    'O+': 0, 'O-': 0, 'AB+': 0, 'AB-': 0,
+    'A+': 0,
+    'A-': 0,
+    'B+': 0,
+    'B-': 0,
+    'O+': 0,
+    'O-': 0,
+    'AB+': 0,
+    'AB-': 0,
   };
 
   // Getters
@@ -110,7 +116,10 @@ class AdminConsoleController extends ChangeNotifier
   }
 
   Future<void> closeRequest(String reqId) async {
-    final ok = await SupabaseService().closeRequest(reqId, outcome: 'admin_closed');
+    final ok = await SupabaseService().closeRequest(
+      reqId,
+      outcome: 'admin_closed',
+    );
     if (!ok) return;
     _liveRequests.removeWhere((r) => r['id'].toString() == reqId);
     _auditLogs.insert(0, {
@@ -209,7 +218,8 @@ class AdminConsoleController extends ChangeNotifier
       _auditLogs.insert(0, {
         'time': 'Just now',
         'action': approve ? 'approval.granted' : 'approval.rejected',
-        'detail': '${approve ? "Approved" : "Rejected"} request #$id by Checker',
+        'detail':
+            '${approve ? "Approved" : "Rejected"} request #$id by Checker',
       });
       notifyListeners();
     }

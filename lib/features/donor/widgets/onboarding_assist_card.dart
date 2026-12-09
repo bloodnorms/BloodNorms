@@ -47,11 +47,7 @@ class Md3AssistCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(BrandColors.radiusInput),
               border: Border.all(color: BrandColors.primaryBorderTint),
             ),
-            child: Icon(
-              icon,
-              size: 22,
-              color: effectiveColor,
-            ),
+            child: Icon(icon, size: 22, color: effectiveColor),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -63,7 +59,9 @@ class Md3AssistCard extends StatelessWidget {
                     Expanded(
                       child: Text(
                         title,
-                        style: BrandTypography.title3(color: BrandColors.textPrimary),
+                        style: BrandTypography.title3(
+                          color: BrandColors.textPrimary,
+                        ),
                       ),
                     ),
                     if (badgeText != null) ...[
@@ -75,7 +73,9 @@ class Md3AssistCard extends StatelessWidget {
                         ),
                         decoration: BoxDecoration(
                           color: BrandColors.primaryTint,
-                          borderRadius: BorderRadius.circular(BrandColors.radiusPill),
+                          borderRadius: BorderRadius.circular(
+                            BrandColors.radiusPill,
+                          ),
                         ),
                         child: Text(
                           badgeText!,
@@ -93,8 +93,9 @@ class Md3AssistCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   description,
-                  style: BrandTypography.caption(color: BrandColors.textSecondary)
-                      .copyWith(fontSize: 13, height: 1.4),
+                  style: BrandTypography.caption(
+                    color: BrandColors.textSecondary,
+                  ).copyWith(fontSize: 13, height: 1.4),
                 ),
               ],
             ),

@@ -31,17 +31,16 @@ extension SupabaseServicePlatformExtension on SupabaseService {
     bool respectTravelCap = true,
     String bloodGroup = 'All',
     String channel = 'whatsapp',
-  }) =>
-      AdminBroadcastService().previewBroadcastAudience(
-        campId: campId,
-        targetCity: targetCity,
-        centerLat: centerLat,
-        centerLng: centerLng,
-        radiusKm: radiusKm,
-        respectTravelCap: respectTravelCap,
-        bloodGroup: bloodGroup,
-        channel: channel,
-      );
+  }) => AdminBroadcastService().previewBroadcastAudience(
+    campId: campId,
+    targetCity: targetCity,
+    centerLat: centerLat,
+    centerLng: centerLng,
+    radiusKm: radiusKm,
+    respectTravelCap: respectTravelCap,
+    bloodGroup: bloodGroup,
+    channel: channel,
+  );
 
   Future<Map<String, dynamic>> broadcastRegionalMessage({
     required String title,
@@ -57,29 +56,30 @@ extension SupabaseServicePlatformExtension on SupabaseService {
     String? areaFilter,
     String channel = 'whatsapp',
     String? approvalId,
-  }) =>
-      AdminBroadcastService().broadcastRegionalMessage(
-        title: title,
-        message: message,
-        broadcastType: broadcastType,
-        campId: campId,
-        targetCity: targetCity,
-        centerLat: centerLat,
-        centerLng: centerLng,
-        radiusKm: radiusKm,
-        respectTravelCap: respectTravelCap,
-        bloodGroupFilter: bloodGroupFilter,
-        areaFilter: areaFilter,
-        channel: channel,
-        approvalId: approvalId,
-      );
+  }) => AdminBroadcastService().broadcastRegionalMessage(
+    title: title,
+    message: message,
+    broadcastType: broadcastType,
+    campId: campId,
+    targetCity: targetCity,
+    centerLat: centerLat,
+    centerLng: centerLng,
+    radiusKm: radiusKm,
+    respectTravelCap: respectTravelCap,
+    bloodGroupFilter: bloodGroupFilter,
+    areaFilter: areaFilter,
+    channel: channel,
+    approvalId: approvalId,
+  );
 
   // Milestone Badges & Camp Checkin
   Future<List<DonorBadgeModel>> getDonorBadges(
     String donorId, {
     int donationsCount = 0,
-  }) =>
-      DonorMilestoneService().getDonorBadges(donorId, donationsCount: donationsCount);
+  }) => DonorMilestoneService().getDonorBadges(
+    donorId,
+    donationsCount: donationsCount,
+  );
 
   Future<bool> awardDonorBadge({
     required String donorId,
@@ -87,27 +87,25 @@ extension SupabaseServicePlatformExtension on SupabaseService {
     required String badgeName,
     required String description,
     String? certificateUrl,
-  }) =>
-      DonorMilestoneService().awardDonorBadge(
-        donorId: donorId,
-        badgeCode: badgeCode,
-        badgeName: badgeName,
-        description: description,
-        certificateUrl: certificateUrl,
-      );
+  }) => DonorMilestoneService().awardDonorBadge(
+    donorId: donorId,
+    badgeCode: badgeCode,
+    badgeName: badgeName,
+    description: description,
+    certificateUrl: certificateUrl,
+  );
 
   Future<Map<String, dynamic>> checkInCampAttendee({
     required String campId,
     String? donorId,
     String? phone,
     int units = 1,
-  }) =>
-      BankCampCheckinService().checkInCampAttendee(
-        campId: campId,
-        donorId: donorId,
-        phone: phone,
-        units: units,
-      );
+  }) => BankCampCheckinService().checkInCampAttendee(
+    campId: campId,
+    donorId: donorId,
+    phone: phone,
+    units: units,
+  );
 
   Future<List<Map<String, dynamic>>> getCampAttendees(String campId) =>
       BankCampCheckinService().getCampAttendees(campId);
@@ -117,12 +115,11 @@ extension SupabaseServicePlatformExtension on SupabaseService {
     String? recipientId,
     String? recipientRole,
     int limit = 30,
-  }) =>
-      NotificationService().getNotifications(
-        recipientId: recipientId,
-        recipientRole: recipientRole,
-        limit: limit,
-      );
+  }) => NotificationService().getNotifications(
+    recipientId: recipientId,
+    recipientRole: recipientRole,
+    limit: limit,
+  );
 
   Future<bool> markNotificationAsRead(String notificationId) =>
       NotificationService().markNotificationAsRead(notificationId);
@@ -134,14 +131,12 @@ extension SupabaseServicePlatformExtension on SupabaseService {
     required String body,
     required String category,
     Map<String, dynamic>? payload,
-  }) =>
-      NotificationService().sendInAppNotification(
-        recipientId: recipientId,
-        recipientRole: recipientRole,
-        title: title,
-        body: body,
-        category: category,
-        payload: payload,
-      );
+  }) => NotificationService().sendInAppNotification(
+    recipientId: recipientId,
+    recipientRole: recipientRole,
+    title: title,
+    body: body,
+    category: category,
+    payload: payload,
+  );
 }
-
