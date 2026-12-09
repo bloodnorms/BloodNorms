@@ -26,6 +26,7 @@ class DonorHomeTabView extends StatelessWidget {
   final ValueChanged<bool> onToggleAvailability;
   final ValueChanged<int>? onPauseWithDuration;
   final ValueChanged<int> onOpenTab;
+  final bool embedded;
 
   const DonorHomeTabView({
     super.key,
@@ -40,10 +41,49 @@ class DonorHomeTabView extends StatelessWidget {
     required this.onToggleAvailability,
     this.onPauseWithDuration,
     required this.onOpenTab,
+    this.embedded = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    final content = ListView(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      children: [
+        SpeechBubble(
+          text:
+              'Welcome back, $donorName. You are currently ${isAvailable ? "active and ready to save lives" : "paused"} in the live donor network.',
+        ),
+        const SizedBox(height: 20),
+        Text(
+          'Hi, $donorName',
+          style: BrandTypography.headline(color: BrandColors.textPrimary),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Verified BloodNorms Donor ($donorGroup)',
+          style: BrandTypography.subhead(color: BrandColors.textSecondary),
+        ),
+        const SizedBox(height: 18),
+        DonorStatusAvailabilityCard(
+          isAvailable: isAvailable,
+          reliabilityScore: reliabilityScore,
+          onToggleAvailability: onToggleAvailability,
+          onPauseWithDuration: onPauseWithDuration,
+          donorBloodGroup: donorGroup,
+        ),
+        const SizedBox(height: 20),
+        DonorImpactBadgesRow(
+          donationsCount: donationsCount,
+          reliabilityScore: reliabilityScore,
+        ),
+        const SizedBox(height: 20),
+        _buildPassShortcut(context),
+        const SizedBox(height: 20),
+      ],
+    );
+
+    if (embedded) return content;
+
     return Scaffold(
       backgroundColor: BrandColors.surfaceSoft,
       appBar: ScreenHeader(
@@ -82,41 +122,9 @@ class DonorHomeTabView extends StatelessWidget {
         ],
       ),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-          children: [
-            SpeechBubble(
-              text:
-                  'Welcome back, $donorName. You are currently ${isAvailable ? "active and ready to save lives" : "paused"} in the live donor network.',
-            ),
-            const SizedBox(height: 20),
-            Text(
-              'Hi, $donorName',
-              style: BrandTypography.headline(color: BrandColors.textPrimary),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Verified BloodNorms Donor ($donorGroup)',
-              style: BrandTypography.subhead(color: BrandColors.textSecondary),
-            ),
-            const SizedBox(height: 18),
-            DonorStatusAvailabilityCard(
-              isAvailable: isAvailable,
-              reliabilityScore: reliabilityScore,
-              onToggleAvailability: onToggleAvailability,
-              onPauseWithDuration: onPauseWithDuration,
-              donorBloodGroup: donorGroup,
-            ),
-            const SizedBox(height: 20),
-            DonorImpactBadgesRow(
-              donationsCount: donationsCount,
-              reliabilityScore: reliabilityScore,
-            ),
-            const SizedBox(height: 20),
-            _buildPassShortcut(context),
-            const SizedBox(height: 20),
-          ],
-        ),
+        top: false,
+        bottom: false,
+        child: content,
       ),
     );
   }

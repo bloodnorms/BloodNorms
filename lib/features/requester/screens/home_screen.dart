@@ -20,7 +20,6 @@ import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
 import '../../../shared/widgets/app_nav_bar.dart';
 import '../../../shared/widgets/rapido_motion.dart';
-import '../../donor/services/donor_auth_service.dart';
 import '../providers/request_flow_provider.dart';
 import '../widgets/index.dart';
 
@@ -539,41 +538,17 @@ class _HomeScreenState extends State<HomeScreen> {
           );
         },
       ),
-      bottomNavigationBar: AppNavBar(
+      bottomNavigationBar: MainAppNavBar(
         currentIndex: 0,
-        onTap: (index) async {
-          if (index == 1) {
-            context.push('/b');
-          } else if (index == 2) {
-            context.push('/donor/camps');
-          } else if (index == 3) {
-            final isAuthed = await DonorAuthService.isAuthenticated();
-            if (!context.mounted) return;
-            context.push(isAuthed ? '/donor' : '/donor/login');
+        onSameTabTap: (_) {
+          if (_scrollCtrl.hasClients && _scrollCtrl.offset > 0) {
+            _scrollCtrl.animateTo(
+              0,
+              duration: BrandColors.motionBase,
+              curve: Curves.easeOutCubic,
+            );
           }
         },
-        items: const [
-          DuoNavItem(
-            icon: Icons.near_me_rounded,
-            activeIcon: Icons.near_me_rounded,
-            label: 'Find',
-          ),
-          DuoNavItem(
-            icon: Icons.local_hospital_rounded,
-            activeIcon: Icons.local_hospital_rounded,
-            label: 'Banks',
-          ),
-          DuoNavItem(
-            icon: Icons.calendar_month_rounded,
-            activeIcon: Icons.calendar_month_rounded,
-            label: 'Camps',
-          ),
-          DuoNavItem(
-            icon: Icons.person_rounded,
-            activeIcon: Icons.person_rounded,
-            label: 'Donor',
-          ),
-        ],
       ),
     );
   }

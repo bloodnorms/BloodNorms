@@ -12,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../shared/services/supabase_service.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/widgets/app_empty_state.dart';
+import '../../../shared/widgets/app_nav_bar.dart';
 import '../../../shared/widgets/app_pill_button.dart';
 import '../../../shared/widgets/screen_header.dart';
 import '../../../shared/widgets/speech_bubble.dart';
@@ -23,7 +24,8 @@ import '../widgets/donor_profile_header.dart';
 import '../widgets/donor_profile_location_sheet.dart';
 
 class DonorProfileScreen extends StatefulWidget {
-  const DonorProfileScreen({super.key});
+  final bool embedded;
+  const DonorProfileScreen({super.key, this.embedded = false});
 
   @override
   State<DonorProfileScreen> createState() => _DonorProfileScreenState();
@@ -181,107 +183,114 @@ class _DonorProfileScreenState extends State<DonorProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final content = _isLoading
+        ? const Center(
+            child: CircularProgressIndicator(
+              color: BrandColors.primaryAction,
+            ),
+          )
+        : _loadError != null
+        ? Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: AppEmptyState(
+                icon: Iconsax.warning_2,
+                title: 'Profile Unavailable',
+                description: _loadError!,
+                actionLabel: 'Retry',
+                onAction: _loadProfile,
+              ),
+            ),
+          )
+        : RefreshIndicator(
+            color: BrandColors.primaryAction,
+            onRefresh: _loadProfile,
+            child: ListView(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 20,
+                vertical: 16,
+              ),
+              children: [
+                const SpeechBubble(
+                  icon: Iconsax.drop,
+                  text:
+                      'Every donation can save up to three lives. Check your milestones and keep your availability accurate.',
+                ),
+                const SizedBox(height: 20),
+                DonorProfileHeader(
+                  name: _name,
+                  phone: _phone,
+                  bloodGroup: _bloodGroup,
+                  weightKg: _weightKg,
+                  donationsCount: _donationsCount,
+                  trustScore: _trustScore,
+                  city: _city,
+                  area: _area,
+                  travelRadiusKm: _travelRadiusKm,
+                  isAway: _isAway,
+                  onOpenLocationSettings: _openLocationSettings,
+                ),
+                const SizedBox(height: 20),
+                DonorProfileBadgesSection(
+                  badges: _badges,
+                  donationsCount: _donationsCount,
+                  donorName: _name,
+                  bloodGroup: _bloodGroup,
+                  donorId: _donorId,
+                ),
+                const SizedBox(height: 20),
+                DonorPrivacyCard(
+                  healthClear: _healthClear,
+                  onExportData: () => showDonorExportDialog(
+                    context,
+                    _name,
+                    donorId: _donorId,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                AppPillButton(
+                  label: 'Edit Name / Group / All Details',
+                  icon: Iconsax.edit_2,
+                  variant: AppPillButtonVariant.tonal,
+                  isFullWidth: true,
+                  onPressed: () async {
+                    await context.push('/donor/edit');
+                    if (mounted) _loadProfile();
+                  },
+                ),
+                const SizedBox(height: 20),
+                AppPillButton(
+                  label: 'Delete My Account',
+                  icon: Iconsax.trash,
+                  variant: AppPillButtonVariant.destructive,
+                  isFullWidth: true,
+                  onPressed: () =>
+                      showDonorConfirmDeleteDialog(context, _donorId),
+                ),
+                const SizedBox(height: 12),
+                AppPillButton(
+                  label: 'Sign Out',
+                  icon: Iconsax.export_1,
+                  variant: AppPillButtonVariant.secondary,
+                  isFullWidth: true,
+                  onPressed: _signOut,
+                ),
+                const SizedBox(height: 20),
+              ],
+            ),
+          );
+
+    if (widget.embedded) return content;
+
     return Scaffold(
       backgroundColor: BrandColors.surfaceSoft,
-      appBar: const ScreenHeader(title: 'Profile', showBackButton: false),
+      appBar: const ScreenHeader(title: 'Profile', showBackButton: true),
       body: SafeArea(
-        child: _isLoading
-            ? const Center(
-                child: CircularProgressIndicator(
-                  color: BrandColors.primaryAction,
-                ),
-              )
-            : _loadError != null
-            ? Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: AppEmptyState(
-                    icon: Iconsax.warning_2,
-                    title: 'Profile Unavailable',
-                    description: _loadError!,
-                    actionLabel: 'Retry',
-                    onAction: _loadProfile,
-                  ),
-                ),
-              )
-            : RefreshIndicator(
-                color: BrandColors.primaryAction,
-                onRefresh: _loadProfile,
-                child: ListView(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 16,
-                  ),
-                  children: [
-                    const SpeechBubble(
-                      icon: Iconsax.drop,
-                      text:
-                          'Every donation can save up to three lives. Check your milestones and keep your availability accurate.',
-                    ),
-                    const SizedBox(height: 20),
-                    DonorProfileHeader(
-                      name: _name,
-                      phone: _phone,
-                      bloodGroup: _bloodGroup,
-                      weightKg: _weightKg,
-                      donationsCount: _donationsCount,
-                      trustScore: _trustScore,
-                      city: _city,
-                      area: _area,
-                      travelRadiusKm: _travelRadiusKm,
-                      isAway: _isAway,
-                      onOpenLocationSettings: _openLocationSettings,
-                    ),
-                    const SizedBox(height: 20),
-                    DonorProfileBadgesSection(
-                      badges: _badges,
-                      donationsCount: _donationsCount,
-                      donorName: _name,
-                      bloodGroup: _bloodGroup,
-                      donorId: _donorId,
-                    ),
-                    const SizedBox(height: 20),
-                    DonorPrivacyCard(
-                      healthClear: _healthClear,
-                      onExportData: () => showDonorExportDialog(
-                        context,
-                        _name,
-                        donorId: _donorId,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    AppPillButton(
-                      label: 'Edit Name / Group / All Details',
-                      icon: Iconsax.edit_2,
-                      variant: AppPillButtonVariant.tonal,
-                      isFullWidth: true,
-                      onPressed: () async {
-                        await context.push('/donor/edit');
-                        if (mounted) _loadProfile();
-                      },
-                    ),
-                    const SizedBox(height: 20),
-                    AppPillButton(
-                      label: 'Delete My Account',
-                      icon: Iconsax.trash,
-                      variant: AppPillButtonVariant.destructive,
-                      isFullWidth: true,
-                      onPressed: () =>
-                          showDonorConfirmDeleteDialog(context, _donorId),
-                    ),
-                    const SizedBox(height: 12),
-                    AppPillButton(
-                      label: 'Sign Out',
-                      icon: Iconsax.export_1,
-                      variant: AppPillButtonVariant.secondary,
-                      isFullWidth: true,
-                      onPressed: _signOut,
-                    ),
-                    const SizedBox(height: 20),
-                  ],
-                ),
-              ),
+        top: false,
+        bottom: false,
+        child: content,
       ),
+      bottomNavigationBar: const MainAppNavBar(currentIndex: 3),
     );
   }
 }

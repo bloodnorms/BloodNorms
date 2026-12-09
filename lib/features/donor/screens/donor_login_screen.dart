@@ -13,6 +13,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../shared/constants/app_constants.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
+import '../../../shared/widgets/app_nav_bar.dart';
 import '../../../shared/widgets/app_pill_button.dart';
 import '../../../shared/widgets/rapido_motion.dart';
 import '../../../shared/widgets/screen_header.dart';
@@ -191,12 +192,13 @@ class _DonorLoginScreenState extends State<DonorLoginScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: BrandColors.surfaceSoft,
-      appBar: ScreenHeader(
+      appBar: const ScreenHeader(
         title: 'Donor Sign In',
         showBackButton: true,
-        onBackOverride: () => context.go('/'),
       ),
       body: SafeArea(
+        top: false,
+        bottom: false,
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
@@ -492,6 +494,7 @@ class _DonorLoginScreenState extends State<DonorLoginScreen> {
           ),
         ),
       ),
+      bottomNavigationBar: const MainAppNavBar(currentIndex: 3),
     );
   }
 }

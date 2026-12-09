@@ -17,6 +17,7 @@ import '../../../shared/services/location_service.dart';
 import '../../../shared/services/supabase_service.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
+import '../../../shared/widgets/app_nav_bar.dart';
 import '../../../shared/widgets/app_pill_button.dart';
 import '../../../shared/widgets/app_text_field.dart';
 import '../../../shared/widgets/screen_header.dart';
@@ -196,6 +197,8 @@ class _PublicBanksScreenState extends State<PublicBanksScreen> {
       backgroundColor: BrandColors.surfaceSoft,
       appBar: ScreenHeader(title: loc.t('banks.title'), showBackButton: true),
       body: SafeArea(
+        top: false,
+        bottom: false,
         child: Column(
           children: [
             Padding(
@@ -336,45 +339,43 @@ class _PublicBanksScreenState extends State<PublicBanksScreen> {
                     ),
             ),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
               decoration: const BoxDecoration(
                 color: BrandColors.background,
                 border: Border(
                   top: BorderSide(color: BrandColors.borderSubtle, width: 1.0),
                 ),
               ),
-              child: SafeArea(
-                top: false,
-                child: Row(
-                  children: [
-                    Expanded(
-                      flex: 3,
-                      child: AppPillButton(
-                        label: 'Need Blood',
-                        icon: Iconsax.drop3,
-                        variant: AppPillButtonVariant.primary,
-                        isFullWidth: true,
-                        onPressed: () => context.push('/group'),
-                      ),
+              child: Row(
+                children: [
+                  Expanded(
+                    flex: 3,
+                    child: AppPillButton(
+                      label: 'Need Blood',
+                      icon: Icons.bloodtype_rounded,
+                      variant: AppPillButtonVariant.primary,
+                      isFullWidth: true,
+                      onPressed: () => context.push('/group'),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      flex: 2,
-                      child: AppPillButton(
-                        label: 'WhatsApp',
-                        icon: Iconsax.message5,
-                        variant: AppPillButtonVariant.secondary,
-                        isFullWidth: true,
-                        onPressed: _launchWhatsApp,
-                      ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    flex: 2,
+                    child: AppPillButton(
+                      label: 'WhatsApp',
+                      icon: Icons.chat_bubble_rounded,
+                      variant: AppPillButtonVariant.secondary,
+                      isFullWidth: true,
+                      onPressed: _launchWhatsApp,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ],
         ),
       ),
+      bottomNavigationBar: const MainAppNavBar(currentIndex: 1),
     );
   }
 }

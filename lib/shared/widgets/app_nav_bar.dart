@@ -6,6 +6,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
+import '../../features/donor/services/donor_auth_service.dart';
 import '../theme/brand_colors.dart';
 import '../theme/brand_typography.dart';
 
@@ -123,6 +125,74 @@ class AppNavBar extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Shared 4-tab Rapido-style primary bottom navigation bar used across
+/// Find (/), Banks (/b), Camps (/donor/camps), and Donor (/donor | /donor/login).
+class MainAppNavBar extends StatelessWidget {
+  final int currentIndex;
+  final ValueChanged<int>? onSameTabTap;
+
+  const MainAppNavBar({
+    super.key,
+    required this.currentIndex,
+    this.onSameTabTap,
+  });
+
+  static const List<DuoNavItem> primaryItems = [
+    DuoNavItem(
+      icon: Icons.near_me_rounded,
+      activeIcon: Icons.near_me_rounded,
+      label: 'Find',
+    ),
+    DuoNavItem(
+      icon: Icons.local_hospital_rounded,
+      activeIcon: Icons.local_hospital_rounded,
+      label: 'Banks',
+    ),
+    DuoNavItem(
+      icon: Icons.calendar_month_rounded,
+      activeIcon: Icons.calendar_month_rounded,
+      label: 'Camps',
+    ),
+    DuoNavItem(
+      icon: Icons.person_rounded,
+      activeIcon: Icons.person_rounded,
+      label: 'Donor',
+    ),
+  ];
+
+  Future<void> _handleTap(BuildContext context, int index) async {
+    if (index == currentIndex) {
+      onSameTabTap?.call(index);
+      return;
+    }
+    switch (index) {
+      case 0:
+        context.go('/');
+        break;
+      case 1:
+        context.go('/b');
+        break;
+      case 2:
+        context.go('/donor/camps');
+        break;
+      case 3:
+        final isAuthed = await DonorAuthService.isAuthenticated();
+        if (!context.mounted) return;
+        context.go(isAuthed ? '/donor' : '/donor/login');
+        break;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AppNavBar(
+      currentIndex: currentIndex,
+      onTap: (index) => _handleTap(context, index),
+      items: primaryItems,
     );
   }
 }

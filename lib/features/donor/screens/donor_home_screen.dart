@@ -8,11 +8,13 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../shared/services/supabase_service.dart';
 import '../../../shared/theme/brand_colors.dart';
+import '../../../shared/theme/brand_typography.dart';
 import '../../../shared/widgets/app_nav_bar.dart';
+import '../../../shared/widgets/rapido_motion.dart';
+import '../../../shared/widgets/screen_header.dart';
 import '../services/donor_auth_service.dart';
 import '../widgets/donor_home_tab_view.dart';
 import 'donor_alerts_screen.dart';
-import 'donor_camps_screen.dart';
 import 'donor_profile_screen.dart';
 
 class DonorHomeScreen extends StatefulWidget {
@@ -40,7 +42,7 @@ class _DonorHomeScreenState extends State<DonorHomeScreen> {
   @override
   void initState() {
     super.initState();
-    _currentTabIndex = widget.initialTab;
+    _currentTabIndex = widget.initialTab.clamp(0, 2);
     _loadDonorStats();
   }
 
@@ -48,7 +50,7 @@ class _DonorHomeScreenState extends State<DonorHomeScreen> {
   void didUpdateWidget(covariant DonorHomeScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.initialTab != widget.initialTab) {
-      setState(() => _currentTabIndex = widget.initialTab);
+      setState(() => _currentTabIndex = widget.initialTab.clamp(0, 2));
     }
   }
 
@@ -177,64 +179,190 @@ class _DonorHomeScreenState extends State<DonorHomeScreen> {
     );
   }
 
+  String get _headerTitle {
+    switch (_currentTabIndex) {
+      case 1:
+        return 'Emergency Alerts';
+      case 2:
+        return 'Donor Profile';
+      default:
+        return 'Donor Portal';
+    }
+  }
+
+  Widget _buildDonorSubTabBar() {
+    const tabs = [
+      (icon: Icons.favorite_rounded, label: 'Overview'),
+      (icon: Icons.notifications_rounded, label: 'Alerts'),
+      (icon: Icons.person_rounded, label: 'Profile'),
+    ];
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+      decoration: const BoxDecoration(
+        color: BrandColors.background,
+        border: Border(
+          bottom: BorderSide(color: BrandColors.borderSubtle, width: 1.0),
+        ),
+      ),
+      child: Row(
+        children: List.generate(tabs.length, (idx) {
+          final tab = tabs[idx];
+          final active = _currentTabIndex == idx;
+          return Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(right: idx < tabs.length - 1 ? 8 : 0),
+              child: RapidoTapBounce(
+                scaleDown: 0.96,
+                borderRadius: BorderRadius.circular(BrandColors.radiusPill),
+                onTap: () => setState(() => _currentTabIndex = idx),
+                child: AnimatedContainer(
+                  duration: BrandColors.motionFast,
+                  curve: Curves.easeOutCubic,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 9,
+                  ),
+                  decoration: BoxDecoration(
+                    color: active
+                        ? BrandColors.primaryTint
+                        : BrandColors.surfaceSoft,
+                    borderRadius: BorderRadius.circular(BrandColors.radiusPill),
+                    border: Border.all(
+                      color: active
+                          ? BrandColors.primaryBorderTint
+                          : BrandColors.borderSubtle,
+                      width: 1.0,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        tab.icon,
+                        size: 16,
+                        color: active
+                            ? BrandColors.primaryAction
+                            : BrandColors.textMuted,
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          tab.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: BrandTypography.caption(
+                            color: active
+                                ? BrandColors.primaryAction
+                                : BrandColors.textSecondary,
+                          ).copyWith(
+                            fontWeight: active
+                                ? FontWeight.w700
+                                : FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        }),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: BrandColors.surfaceSoft,
+      appBar: ScreenHeader(
+        title: _headerTitle,
+        showBackButton: true,
+        trailing: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: BrandColors.primaryTint,
+              borderRadius: BorderRadius.circular(BrandColors.radiusPill),
+              border: Border.all(
+                color: BrandColors.primaryBorderTint,
+                width: 1.0,
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.favorite_rounded,
+                  size: 15,
+                  color: BrandColors.primaryAction,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  '$_donationsCount',
+                  style: BrandTypography.fieldLabel(
+                    color: BrandColors.primaryDark,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
       body: _isCheckingAuth
           ? const Center(
               child: CircularProgressIndicator(
                 color: BrandColors.primaryAction,
               ),
             )
-          : IndexedStack(
-              index: _currentTabIndex,
-              children: [
-                DonorHomeTabView(
-                  donorName: _donorName.isNotEmpty ? _donorName : 'Donor',
-                  donorGroup: _donorGroup.isNotEmpty ? _donorGroup : '--',
-                  isAvailable: _isAvailable,
-                  donationsCount: _donationsCount,
-                  reliabilityScore: _reliabilityScore,
-                  latestRequestId: _latestRequestId,
-                  latestRequestHospital: _latestRequestHospital,
-                  latestRequestGroup: _latestRequestGroup,
-                  onToggleAvailability: (val) => _toggleAvailability(val),
-                  onPauseWithDuration: (days) =>
-                      _toggleAvailability(false, pauseDays: days),
-                  onOpenTab: (index) =>
-                      setState(() => _currentTabIndex = index),
-                ),
-                const DonorAlertsScreen(),
-                const DonorCampsScreen(),
-                const DonorProfileScreen(),
-              ],
+          : SafeArea(
+              top: false,
+              bottom: false,
+              child: Column(
+                children: [
+                  _buildDonorSubTabBar(),
+                  Expanded(
+                    child: IndexedStack(
+                      index: _currentTabIndex,
+                      children: [
+                        DonorHomeTabView(
+                          donorName: _donorName.isNotEmpty
+                              ? _donorName
+                              : 'Donor',
+                          donorGroup: _donorGroup.isNotEmpty
+                              ? _donorGroup
+                              : '--',
+                          isAvailable: _isAvailable,
+                          donationsCount: _donationsCount,
+                          reliabilityScore: _reliabilityScore,
+                          latestRequestId: _latestRequestId,
+                          latestRequestHospital: _latestRequestHospital,
+                          latestRequestGroup: _latestRequestGroup,
+                          onToggleAvailability: (val) =>
+                              _toggleAvailability(val),
+                          onPauseWithDuration: (days) =>
+                              _toggleAvailability(false, pauseDays: days),
+                          onOpenTab: (index) => setState(
+                            () => _currentTabIndex = index.clamp(0, 2),
+                          ),
+                          embedded: true,
+                        ),
+                        const DonorAlertsScreen(embedded: true),
+                        const DonorProfileScreen(embedded: true),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-      bottomNavigationBar: AppNavBar(
-        currentIndex: _currentTabIndex,
-        onTap: (index) => setState(() => _currentTabIndex = index),
-        items: const [
-          AppNavItem(
-            icon: Icons.home_rounded,
-            activeIcon: Icons.home_rounded,
-            label: 'Home',
-          ),
-          AppNavItem(
-            icon: Icons.notifications_rounded,
-            activeIcon: Icons.notifications_rounded,
-            label: 'Alerts',
-          ),
-          AppNavItem(
-            icon: Icons.calendar_month_rounded,
-            activeIcon: Icons.calendar_month_rounded,
-            label: 'Camps',
-          ),
-          AppNavItem(
-            icon: Icons.person_rounded,
-            activeIcon: Icons.person_rounded,
-            label: 'Profile',
-          ),
-        ],
+      bottomNavigationBar: MainAppNavBar(
+        currentIndex: 3,
+        onSameTabTap: (_) {
+          if (_currentTabIndex != 0) {
+            setState(() => _currentTabIndex = 0);
+          }
+        },
       ),
     );
   }

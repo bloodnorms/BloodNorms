@@ -11,6 +11,7 @@ import '../shared/widgets/rapido_motion.dart';
 import '../shared/widgets/staff_access_gate.dart';
 import '../../features/admin_console/screens/admin_console_screen.dart';
 import '../../features/bank_console/screens/bank_console_screen.dart';
+import '../../features/donor/screens/donor_camps_screen.dart';
 import '../../features/donor/screens/donor_edit_verified_screen.dart';
 import '../../features/donor/screens/donor_home_screen.dart';
 import '../../features/donor/screens/donor_login_screen.dart';
@@ -188,10 +189,7 @@ GoRouter createRouter({
         path: '/donor/camps',
         pageBuilder: (context, state) => buildRapidoTransitionPage(
           state: state,
-          child: DonorHomeScreen(
-            initialTab: 2,
-            donorId: state.uri.queryParameters['donorId'],
-          ),
+          child: const DonorCampsScreen(),
         ),
       ),
       GoRoute(
@@ -199,7 +197,7 @@ GoRouter createRouter({
         pageBuilder: (context, state) => buildRapidoTransitionPage(
           state: state,
           child: DonorHomeScreen(
-            initialTab: 3,
+            initialTab: 2,
             donorId: state.uri.queryParameters['donorId'],
           ),
         ),

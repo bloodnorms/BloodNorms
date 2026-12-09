@@ -5,13 +5,16 @@
 // ============================================================================
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../shared/constants/app_constants.dart';
 import '../../../shared/services/location_service.dart';
 import '../../../shared/services/supabase_service.dart';
 import '../../../shared/theme/brand_colors.dart';
 import '../../../shared/theme/brand_typography.dart';
+import '../../../shared/widgets/app_nav_bar.dart';
 import '../../../shared/widgets/screen_header.dart';
+import '../services/donor_auth_service.dart';
 import '../widgets/donor_camp_card.dart';
 import '../widgets/donor_camp_directions_sheet.dart';
 import '../widgets/donor_camps_city_sheet.dart';
@@ -65,7 +68,8 @@ class _DonorCampsScreenState extends State<DonorCampsScreen> {
     });
     try {
       final prefs = await SharedPreferences.getInstance();
-      _donorId = prefs.getString('current_donor_id');
+      final isAuthed = await DonorAuthService.isAuthenticated();
+      _donorId = isAuthed ? prefs.getString(DonorAuthService.kDonorIdKey) : null;
       final locPrefs = (_donorId != null && _donorId!.isNotEmpty)
           ? await SupabaseService().getDonorLocationPreferences(_donorId!)
           : <String, dynamic>{};
@@ -118,7 +122,20 @@ class _DonorCampsScreenState extends State<DonorCampsScreen> {
   }
 
   Future<void> _toggleJoin(String id) async {
-    if (_donorId == null || _donorId!.isEmpty) return;
+    final isAuthed = await DonorAuthService.isAuthenticated();
+    if (!isAuthed || _donorId == null || _donorId!.isEmpty) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Please sign in as a donor to register for a donation camp.',
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      context.push('/donor/login');
+      return;
+    }
     final willJoin = !_joinedCampIds.contains(id);
     setState(() {
       if (willJoin) {
@@ -228,9 +245,11 @@ class _DonorCampsScreenState extends State<DonorCampsScreen> {
       backgroundColor: BrandColors.surfaceSoft,
       appBar: const ScreenHeader(
         title: 'Donation Camps',
-        showBackButton: false,
+        showBackButton: true,
       ),
       body: SafeArea(
+        top: false,
+        bottom: false,
         child: RefreshIndicator(
           color: BrandColors.primaryAction,
           onRefresh: _loadDonorLocationAndCamps,
@@ -311,6 +330,7 @@ class _DonorCampsScreenState extends State<DonorCampsScreen> {
           ),
         ),
       ),
+      bottomNavigationBar: const MainAppNavBar(currentIndex: 2),
     );
   }
 }
